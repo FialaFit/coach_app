@@ -298,6 +298,7 @@ body.coachw main{max-width:1120px}
 .ctab{flex:1 0 auto;min-height:44px;padding:8px 12px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mut);font:600 15px "IBM Plex Sans Hebrew",sans-serif;white-space:nowrap}
 .ctab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}.ctab .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mid);margin-inline-start:5px;vertical-align:middle}
 .cbody{padding-top:4px}
+.cs.flash{outline:2px solid var(--mid);outline-offset:2px}
 .cs{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}.cs h2{font:700 16px "IBM Plex Sans Hebrew";margin:0 0 8px}.cs .hrow h2{margin:0}
 .cs .hrow{margin-bottom:8px}
 .ok{color:var(--up);font-weight:600}
@@ -1312,7 +1313,7 @@ function cSum(id){
 const ciDone=x=>x.handled===false?false:!!(x.handled||(x.feedback||'').trim());
 function cAttn(s){
   const a=[];
-  if(s.bugs)a.push({lv:2,sub:'settings',t:s.bugs===1?'דיווח באג פתוח':s.bugs+' דיווחי באגים פתוחים'});
+  if(s.bugs)a.push({lv:2,sub:'settings|bugs',t:s.bugs===1?'דיווח באג פתוח':s.bugs+' דיווחי באגים פתוחים'});
   s.waitFb.slice(0,3).forEach(w=>a.push({lv:2,sub:'ci',t:"צ'ק-אין של השבוע שמתחיל ב-"+heDate(w)+' מחכה לטיפול שלך'}));
   if(s.ciMissed)a.push({lv:1,sub:'ci',t:"הצ'ק-אין של השבוע עוד לא הגיע. הוא היה אמור להגיע ביום "+DAYS[s.cdy]});
   if(s.sick)a.push({lv:1,sub:'log',t:'סימן סימני מחלה ביומן של '+heDate(s.sick)});
@@ -1463,7 +1464,7 @@ function cWait(id,s){
     (setup.length?setup.map(x=>'<button class="arow" data-cgo="'+esc(id+'|'+x.sub)+'"><span class="adot" aria-hidden="true"></span><span class="at small muted">'+esc(x.t)+'</span><span aria-hidden="true" class="muted">‹</span></button>').join(''):'')+'</section>';
   const bl=Object.values(s.cd.bugs||{}).filter(x=>!x.handled).map(x=>({...x,cid:id})).sort((a,b)=>(b.at||0)-(a.at||0));
   const bd=Object.values(s.cd.bugs||{}).filter(x=>x.handled).map(x=>({...x,cid:id})).sort((a,b)=>(b.handledAt||b.at||0)-(a.handledAt||a.at||0));
-  if(bl.length||bd.length)L+='<section class="cs"><h2>דיווחי באגים'+(bl.length?' <span class="num">('+bl.length+')</span>':'')+'</h2>'+(bl.length?bl.map(bugItem).join(''):'<div class="small muted">אין דיווחים פתוחים.</div>')+
+  if(bl.length||bd.length)L+='<section class="cs" id="bugsec"><h2>דיווחי באגים'+(bl.length?' <span class="num">('+bl.length+')</span>':'')+'</h2>'+(bl.length?bl.map(bugItem).join(''):'<div class="small muted">אין דיווחים פתוחים.</div>')+
      (bd.length?'<button class="btn ghost sm" data-bugall="1" style="margin-top:8px">'+(bugShowDone?'הסתרת דיווחים שטופלו':'דיווחים שטופלו ('+bd.length+')')+'</button>'+(bugShowDone?'<div style="margin-top:8px">'+bd.slice(0,20).map(bugItem).join('')+'</div>':''):'')+'</section>';
   return L}
 function cWeek(id,s){
@@ -1643,7 +1644,7 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
   if(b.dataset.delno){delAsk=null;keepScroll(renderCoach);return true}
   if(b.dataset.delgo){const id=b.dataset.delgo,c=S.clients[id];if(!c||!c.archived)return true;
     b.disabled=true;try{await wipeClient(id);delete S.clients[id];delAsk=null;keepScroll(renderCoach);toast(c.name+' נמחק לצמיתות')}catch(e){b.disabled=false;toast('המחיקה לא הושלמה. אפשר לנסות שוב')}return true}
-  if(b.dataset.cgo){const [id,sub]=b.dataset.cgo.split('|');S.coachCid=id;store.set('coachCid',id);S.coachSub=sub;coachDay=null;phPick=null;snap();renderCoach();scrollTo(0,0);return true}
+  if(b.dataset.cgo){const [id,sub,to]=b.dataset.cgo.split('|');S.coachCid=id;store.set('coachCid',id);S.coachSub=sub;coachDay=null;phPick=null;snap();renderCoach();scrollTo(0,0);if(to==='bugs'){const x=$('#bugsec');if(x){const hd=$('.chead'),st=hd&&getComputedStyle(hd).position==='sticky'?hd.offsetHeight+(parseFloat(getComputedStyle(hd).top)||0):0;scrollTo({top:Math.max(0,x.getBoundingClientRect().top+scrollY-st-12),behavior:'smooth'});x.classList.add('flash');setTimeout(()=>x.classList.remove('flash'),2000)}}return true}
   if(b.dataset.tview){trainView=b.dataset.tview==='plan'?'plan':'done';snap();renderCoach();return true}
   if(b.dataset.csub){S.coachSub=b.dataset.csub;coachDay=null;pdelArm=null;snap();renderCoach();scrollTo(0,0);return true}
   if(b.dataset.cwt){wCid=b.dataset.cwt;shAll=false;wRange=phaseOn(wCid,today())?'ph':'3m';showWeight();return true}
