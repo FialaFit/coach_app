@@ -17,7 +17,7 @@
     '#login .box{width:100%;max-width:380px}#login h1{font:800 28px Rubik,Heebo,sans-serif;margin:0 0 4px}#login p{color:var(--mut,#666);margin:0 0 16px}'+
     '#login label{display:block;font-size:14px;margin:10px 0 4px}#login input{width:100%;box-sizing:border-box;min-height:48px;font-size:16px;border:1px solid var(--line,#ccc);border-radius:12px;padding:10px 12px;background:var(--field,#fff);color:inherit}'+
     '#login button{width:100%;min-height:50px;border:0;border-radius:14px;font:700 17px Heebo,sans-serif;margin-top:16px;cursor:pointer}#login .pri{background:var(--acc,#ff5a1f);color:#fff}#login .lnk{background:none;color:var(--acc,#ff5a1f);margin-top:10px;min-height:40px;font-weight:600}'+
-    '#login .eye{width:auto;min-height:44px;margin-top:0;padding:0 4px;font-size:15px}#login .err{color:var(--dn,#c62828);font-size:14px;min-height:20px;margin-top:8px}#logout{background:none;border:0;color:var(--mut,#666);font-size:13px;padding:6px;cursor:pointer;white-space:nowrap}';
+    '#login .eye{width:auto;min-height:44px;margin-top:0;padding:0 4px;font-size:15px}#login .err{color:var(--dn,#c62828);font-size:14px;min-height:20px;margin-top:8px}#logout,#chpw{background:none;border:0;color:var(--mut,#666);font-size:13px;padding:6px;cursor:pointer;white-space:nowrap}';
   function css(){if(!document.getElementById('logincss')){const st=document.createElement('style');st.id='logincss';st.textContent=CSS;document.head.appendChild(st)}}
   function signInScreen(){
     css();
@@ -49,13 +49,14 @@
   }
   function eye(o){o.querySelector('#leye').onclick=()=>{const i=o.querySelector('#lpw'),b=o.querySelector('#leye'),show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'הסתרת הסיסמה':'הצגת הסיסמה';b.setAttribute('aria-pressed',show)}}
   // after a reset link: choose a new password, then go on into the app
-  function newPasswordScreen(){css();return new Promise(done=>{
-    const o=overlay('<form class="box" novalidate><h1>סיסמה חדשה</h1><p>בוחרים סיסמה חדשה וממשיכים לאפליקציה.</p><label for="lpw">סיסמה (לפחות 6 תווים)</label><input id="lpw" type="password" autocomplete="new-password" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" required>'+
-      '<button class="lnk eye" type="button" id="leye" aria-pressed="false">הצגת הסיסמה</button><div class="err" role="alert"></div><button class="pri" type="submit">שמירה וכניסה</button></form>');
-    eye(o);
+  function newPasswordScreen(inApp){css();return new Promise(done=>{
+    const o=overlay('<form class="box" novalidate><h1>סיסמה חדשה</h1><p>'+(inApp?'מהיום נכנסים עם הסיסמה הזו בכל מכשיר.':'בוחרים סיסמה חדשה וממשיכים לאפליקציה.')+'</p><label for="lpw">סיסמה (לפחות 6 תווים)</label><input id="lpw" type="password" autocomplete="new-password" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" required>'+
+      '<button class="lnk eye" type="button" id="leye" aria-pressed="false">הצגת הסיסמה</button><div class="err" role="alert"></div><button class="pri" type="submit">'+(inApp?'שמירת הסיסמה':'שמירה וכניסה')+'</button>'+(inApp?'<button class="lnk" type="button" id="lback">ביטול</button>':'')+'</form>');
+    eye(o);if(inApp)o.querySelector('#lback').onclick=()=>{o.remove();done(false)};
     o.querySelector('form').onsubmit=async e=>{e.preventDefault();const pw=o.querySelector('#lpw').value,b=o.querySelector('.pri'),er=o.querySelector('.err');
       if(pw.length<6){er.textContent='הסיסמה צריכה להיות לפחות 6 תווים.';return}b.disabled=true;let x;try{x=(await sb.auth.updateUser({password:pw})).error}catch(y){x=y}
-      if(x){b.disabled=false;er.textContent=/different|same/i.test(x.message||'')?'זו הסיסמה הקודמת. צריך לבחור אחרת.':'השמירה לא הצליחה. אפשר לנסות שוב.';return}o.remove();done()}})}
+      if(x){b.disabled=false;er.textContent=/different|same/i.test(x.message||'')?'זו הסיסמה הקודמת. צריך לבחור אחרת.':'השמירה לא הצליחה. אפשר לנסות שוב.';return}
+      if(inApp){o.innerHTML='<div class="box"><h1>הסיסמה הוחלפה</h1><p role="status">מעכשיו נכנסים עם הסיסמה החדשה.</p><button class="pri" type="button">חזרה לאפליקציה</button></div>';o.querySelector('.pri').onclick=()=>{o.remove();done(true)};return}o.remove();done(true)}})}
   async function session(){
     if(!sb){overlay('<div class="box"><h1>האתר עוד לא מחובר</h1><p>צריך למלא את הכתובת והמפתח בקובץ config.js.</p></div>');return new Promise(()=>{})}
     const {data}=await sb.auth.getSession();let s=data.session;if(s&&RESET)await newPasswordScreen();if(!s)s=await signInScreen();
@@ -65,7 +66,8 @@
     addLogout();return s;
   }
   function addLogout(){if(document.getElementById('logout'))return;const h=document.querySelector('header');if(!h)return;const b=document.createElement('button');b.id='logout';b.type='button';b.textContent='יציאה';
-    b.onclick=async()=>{if(!confirmLogout())return;await sb.auth.signOut();try{localStorage.removeItem('pkey')}catch{}location.hash='';location.reload()};h.appendChild(b)}
+    b.onclick=async()=>{if(!confirmLogout())return;await sb.auth.signOut();try{localStorage.removeItem('pkey')}catch{}location.hash='';location.reload()};
+    css();const c=document.createElement('button');c.id='chpw';c.type='button';c.textContent='החלפת סיסמה';c.onclick=()=>newPasswordScreen(true);h.appendChild(c);h.appendChild(b)}
   function confirmLogout(){try{return window.confirm('לצאת מהחשבון בטלפון הזה?')}catch{return true}}
 
   // ---------- data: documents addressed by path, like before ----------
