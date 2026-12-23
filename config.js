@@ -4,5 +4,5 @@ window.APP_CONFIG={
   url:'https://mtwqfcgygwudzlnryfek.supabase.co',
   key:'sb_publishable_eRR3yL140Tzr7C0hPUCcTA_zh4udF6H',
   // the Drive script's web app address (ends with /exec). Leave empty to keep photos and videos in Supabase instead.
-  drive:''
+  drive:'https://script.google.com/macros/s/AKfycbwo0PpQk8LnILoiRFTgZdr2CJ-D9c2D36-OH_h5igRASayPGlXFda2TW5KyR-qhLKvQCA/exec'
 };
