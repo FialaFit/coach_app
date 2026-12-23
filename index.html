@@ -7,6 +7,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="מעקב אימונים">
 <meta name="theme-color" content="#ff5a1f">
+<script>
+// always the newest version: browsers keep a copy of the page for about 10 minutes, so ask the site once per opening and reload if ours is older
+(()=>{if(!/^https?:/.test(location.protocol)||/access_token=|type=recovery|error_code=/.test(location.hash))return;const t0=Date.now();
+  fetch(location.pathname,{cache:'reload'}).then(r=>{const h=r.ok&&r.headers.get('last-modified'),now=h?Date.parse(h):0,mine=Date.parse(document.lastModified);
+    if(!now||!mine||now-mine<2000||Date.now()-t0>4000)return;
+    try{if(sessionStorage.getItem('fresh')===h)return;sessionStorage.setItem('fresh',h)}catch{return}location.reload()}).catch(()=>{})})();
+</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <title>מעקב אימונים</title>
@@ -361,9 +368,9 @@ nav{background:rgb(0 0 0/.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:
   <button data-tab="coach" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></svg>מאמן</button>
 </nav>
 
-<script src="config.js"></script>
+<script>document.write('<script src="config.js?t='+Math.floor(Date.now()/6e4)+'"><\/script>')</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="backend.js"></script>
+<script>document.write('<script src="backend.js?t='+Math.floor(Date.now()/6e4)+'"><\/script>')</script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
