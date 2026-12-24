@@ -1556,7 +1556,7 @@ function ckSweep(){if(ckBusy)return ckBusy;if(ckOld||!CKT.length||!S.db||!window
     const ref=draft||sent,rep=(ref?.media||[]).find(x=>x.kind===it.kind);if(!rep||!/^drive:/.test(rep.url||''))continue; // the new photo isn't in Drive yet
     try{await window.APP_DRIVE.trashPhoto(it.id);CKT=CKT.filter(y=>y.id!==it.id)}
     catch(e){const c=String(e.code||'');if(c==='unknown'){ckOld=true;break} // the Drive script is still the older one: the list waits on the phone
-      if(/denied|in use/.test(c))CKT=CKT.filter(y=>y.id!==it.id);else break}
+      if(c==='denied')CKT=CKT.filter(y=>y.id!==it.id);else break} // 'in use': the sent check-in still shows it, so it stays on the list for later
     store.set('cktrash',CKT)}store.set('cktrash',CKT)})().finally(()=>{ckBusy=null})}
 addEventListener('online',()=>{ckSweep()});addEventListener('uploaddone',()=>setTimeout(ckSweep,2500));
 // the check-in was sent while a photo was still on its way: the photo joins it by itself, instead of staying behind in a draft
