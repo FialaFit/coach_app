@@ -5,7 +5,9 @@
   const ready=C.url&&C.key&&!/YOUR_/.test(C.url+C.key);
   // read before the client below clears it: a password-reset link brings the person back with type=recovery, an old one with an error code
   const RESET=/(^|[#&?])type=recovery(&|$)/.test(location.hash),RESET_BAD=/error_code=otp_expired|error=access_denied/.test(location.hash);
-  const sb=ready&&window.supabase?window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+  const sb=ready&&window.supabase?window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},
+    // a request that hangs on a weak connection gives up after 20 seconds, so it can be tried again
+    global:{fetch:(u,o={})=>{if(!/\/rest\/v1\//.test(String(u))||o.signal)return fetch(u,o);const a=new AbortController(),t=setTimeout(()=>a.abort(),20000);return fetch(u,{...o,signal:a.signal}).finally(()=>clearTimeout(t))}}}):null;
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const parent=p=>p.replace(/\/[^/]+$/,''),idOf=p=>p.slice(p.lastIndexOf('/')+1);
 
@@ -23,14 +25,14 @@
     css();
     return new Promise(done=>{
       let mode=pendingKey()?'up':'in';
-      const draw=(msg)=>{const up=mode==='up';const o=overlay('<form class="box" novalidate><h1>'+(up?'הרשמה':'כניסה')+'</h1><p>'+(up?'פעם אחת בלבד. אחר כך האפליקציה זוכרת אותך בטלפון הזה.':'עם האימייל והסיסמה שבחרת בהרשמה.')+'</p>'+
+      const draw=(msg)=>{const up=mode==='up',em0=document.getElementById('lem')?.value||'';const o=overlay('<form class="box" novalidate><h1>'+(up?'הרשמה':'כניסה')+'</h1><p>'+(up?'פעם אחת בלבד. אחר כך האפליקציה זוכרת אותך בטלפון הזה.':'עם האימייל והסיסמה שבחרת בהרשמה.')+'</p>'+
         '<label for="lem">אימייל</label><input id="lem" type="email" autocomplete="email" inputmode="email" dir="ltr" required>'+
         '<label for="lpw">סיסמה'+(up?' (לפחות 6 תווים)':'')+'</label><input id="lpw" type="password" autocomplete="'+(up?'new-password':'current-password')+'" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" required>'+
         '<button class="lnk eye" type="button" id="leye" aria-pressed="false">הצגת הסיסמה</button>'+
         '<div class="err" role="alert">'+esc(msg||'')+'</div><button class="pri" type="submit">'+(up?'הרשמה וכניסה':'כניסה')+'</button>'+
         '<button class="lnk" type="button" id="lsw">'+(up?'כבר נרשמתי, לכניסה':'עוד לא נרשמתי, להרשמה')+'</button>'+
         (up?'':'<button class="lnk" type="button" id="lforgot" style="margin-top:0">שכחתי סיסמה</button>')+'</form>');
-        eye(o);
+        eye(o);o.querySelector('#lem').value=em0; // the address typed before switching between sign-in and sign-up stays
         const fg=o.querySelector('#lforgot');if(fg)fg.onclick=async()=>{const em=o.querySelector('#lem').value.trim(),er=o.querySelector('.err');
           if(!em){er.textContent='קודם כותבים את האימייל, ואז לוחצים שוב על "שכחתי סיסמה".';o.querySelector('#lem').focus();return}
           fg.disabled=true;er.textContent='';let e;try{e=(await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname})).error}catch(x){e=x}fg.disabled=false;
@@ -38,10 +40,11 @@
         o.querySelector('#lsw').onclick=()=>{mode=up?'in':'up';draw()};
         o.querySelector('form').onsubmit=async e=>{e.preventDefault();const em=o.querySelector('#lem').value.trim(),pw=o.querySelector('#lpw').value,b=o.querySelector('.pri'),er=o.querySelector('.err');
           if(!em||!pw){er.textContent='צריך למלא אימייל וסיסמה';return}b.disabled=true;b.textContent='רגע…';
-          const r=up?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
+          let r;try{r=up?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw})}catch(x){r={error:x}}
           if(r.error||!r.data?.session){b.disabled=false;b.textContent=up?'הרשמה וכניסה':'כניסה';
             const m=(r.error?.message||'').toLowerCase();
             er.textContent=!r.error&&up?'ההרשמה התקבלה, אבל צריך לאשר אותה במייל. אפשר לבקש מהמאמן לבדוק את ההגדרות.':
+              netErr(r.error)?'אין חיבור לאינטרנט כרגע. אפשר לנסות שוב עוד רגע.':/rate|too many|seconds/.test(m)||r.error?.status===429?'היו יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות.':/not confirmed/.test(m)?'ההרשמה עוד לא אושרה במייל. אפשר לבדוק את תיבת המייל, גם בספאם, או לפנות למאמן.':
               /already|registered|exists/.test(m)?'האימייל הזה כבר רשום. אפשר לעבור לכניסה.':/invalid login|credentials/.test(m)?'האימייל או הסיסמה לא נכונים.':/password/.test(m)?'הסיסמה צריכה להיות לפחות 6 תווים.':/email/.test(m)?'האימייל לא נראה תקין.':'משהו לא הצליח. אפשר לנסות שוב.';return}
           o.remove();done(r.data.session)}};
       draw(RESET_BAD?'הקישור לאיפוס כבר לא תקף. אפשר לבקש קישור חדש ב"שכחתי סיסמה".':'');
@@ -57,16 +60,26 @@
       if(pw.length<6){er.textContent='הסיסמה צריכה להיות לפחות 6 תווים.';return}b.disabled=true;let x;try{x=(await sb.auth.updateUser({password:pw})).error}catch(y){x=y}
       if(x){b.disabled=false;er.textContent=/different|same/i.test(x.message||'')?'זו הסיסמה הקודמת. צריך לבחור אחרת.':'השמירה לא הצליחה. אפשר לנסות שוב.';return}
       if(inApp){o.innerHTML='<div class="box"><h1>הסיסמה הוחלפה</h1><p role="status">מעכשיו נכנסים עם הסיסמה החדשה.</p><button class="pri" type="button">חזרה לאפליקציה</button></div>';o.querySelector('.pri').onclick=()=>{o.remove();done(true)};return}o.remove();done(true)}})}
+  // no connection while opening: say so and go on by itself when it is back, instead of asking for a password
+  const netErr=e=>!!e&&(e.name==='AuthRetryableFetchError'||!e.code&&/fetch|network|load failed|abort|time/i.test(e.message||''));
+  function noNet(){css();const o=overlay('<div class="box"><h1>אין חיבור כרגע</h1><p>האפליקציה תמשיך לבד כשהחיבור יחזור.</p><button class="pri" type="button" id="retry">לנסות שוב</button></div>');
+    const go=()=>fetch('config.js?p='+Date.now(),{cache:'no-store'}).then(r=>{if(r.ok)location.reload()}).catch(()=>{}); // start again only once the site answers
+    addEventListener('online',go);setInterval(go,10000);o.querySelector('#retry').onclick=go;return new Promise(()=>{})}
   async function session(){
+    if(!sb&&(!window.APP_CONFIG||!window.supabase))return noNet(); // a file didn't arrive
     if(!sb){overlay('<div class="box"><h1>האתר עוד לא מחובר</h1><p>צריך למלא את הכתובת והמפתח בקובץ config.js.</p></div>');return new Promise(()=>{})}
-    const {data}=await sb.auth.getSession();let s=data.session;if(s&&RESET)await newPasswordScreen();if(!s)s=await signInScreen();
+    let data,error;for(;;){({data,error}=await sb.auth.getSession());if(data?.session||!netErr(error))break;await noNet()}let s=data?.session;if(s&&RESET)await newPasswordScreen();if(!s)s=await signInScreen();
     // a client's personal link connects this login to their data, once
-    const k=pendingKey();if(k){try{const r=await sb.rpc('claim_client',{k});if(r.data)try{localStorage.removeItem('pkey')}catch{}}catch{}}
+    const k=pendingKey();if(k){try{let r=await sb.rpc('claim_client',{k});for(let i=0;i<3&&netErr(r.error);i++){await new Promise(z=>setTimeout(z,1500));r=await sb.rpc('claim_client',{k})}if(r.data)try{localStorage.removeItem('pkey')}catch{}}catch{}}
     try{const e=await sb.rpc('ended');window.APP_ENDED=!!e.data}catch{}
     addLogout();return s;
   }
   function addLogout(){if(document.getElementById('logout'))return;const h=document.querySelector('header');if(!h)return;const b=document.createElement('button');b.id='logout';b.type='button';b.textContent='יציאה';
-    b.onclick=async()=>{if(!confirmLogout())return;await sb.auth.signOut();try{localStorage.removeItem('pkey')}catch{}location.hash='';location.reload()};
+    b.onclick=async()=>{if(!confirmLogout())return;b.disabled=true;
+      try{await Promise.race([window.APP_PUSH?.forget?.(),new Promise(r=>setTimeout(r,2500))])}catch{} // no more notifications here for this account
+      let r;try{r=await sb.auth.signOut({scope:'local'})}catch(e){r={error:e}} // only this phone, as the question says; other devices stay signed in
+      try{if(r?.error)Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k)); // no connection: sign out here all the same
+        localStorage.removeItem('pkey')}catch{}location.hash='';location.reload()};
     css();const c=document.createElement('button');c.id='chpw';c.type='button';c.textContent='החלפת סיסמה';c.onclick=()=>newPasswordScreen(true);h.appendChild(c);h.appendChild(b)}
   function confirmLogout(){try{return window.confirm('לצאת מהחשבון בטלפון הזה?')}catch{return true}}
 
@@ -76,18 +89,31 @@
   const snapCol=rows=>{const docs=[...rows.entries()].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(([p,d])=>snapDoc(p,d));return{docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}}};
   function emitPath(p,d){ // d undefined = removed
     const ds=docL.get(p);if(ds)ds.forEach(l=>{try{l(snapDoc(p,d))}catch(e){console.error(e)}});
-    const c=colL.get(parent(p));if(c&&c.loaded){if(d===undefined)c.rows.delete(p);else c.rows.set(p,d);c.subs.forEach(l=>{try{l(snapCol(c.rows))}catch(e){console.error(e)}})}}
+    const c=colL.get(parent(p));if(c&&c.over)c.over.set(p,d);if(c&&c.loaded){if(d===undefined)c.rows.delete(p);else c.rows.set(p,d);c.subs.forEach(l=>{try{l(snapCol(c.rows))}catch(e){console.error(e)}})}}
   async function fetchCol(col){const rows=new Map();for(let from=0;;from+=1000){const {data,error}=await sb.from('docs').select('path,data').eq('col',col).order('path').range(from,from+999);if(error)throw error;data.forEach(r=>rows.set(r.path,r.data));if(data.length<1000)break}return rows}
   async function fetchDoc(p){const {data,error}=await sb.from('docs').select('data').eq('path',p).maybeSingle();if(error)throw error;return data?data.data:undefined}
-  async function loadCol(col){const c=colL.get(col);if(!c)return;try{c.rows=await fetchCol(col);c.loaded=true;c.subs.forEach(l=>l(snapCol(c.rows)))}catch(e){c.errs.forEach(f=>f(e))}}
-  async function loadDoc(p){const ds=docL.get(p);if(!ds)return;try{const d=await fetchDoc(p);ds.forEach(l=>l(snapDoc(p,d)))}catch(e){}}
+  // This phone's own writes: one at a time per document, in the order they were made. Until they are through, and after, an older
+  // answer that arrives late (a slow read, or the live channel repeating an earlier save) must not bring back the previous state.
+  const W=new Map();let seq=0;
+  const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort((a,b)=>a[0]<b[0]?-1:1)):v);
+  const mine=p=>{let w=W.get(p);if(!w)W.set(p,w={q:Promise.resolve(),n:0,s:0,t:0,c:null,v:undefined,old:[]});return w};
+  function wrote(p,d){const w=mine(p);if(w.c!=null)w.old=[...w.old.slice(-19),w.c];w.v=d;w.c=d===undefined?'':canon(d);w.s=++seq;w.t=Date.now()}
+  function write(p,f){const w=mine(p);w.n++;const r=w.q.then(f);w.q=r.then(()=>{},()=>{});
+    return r.then(async d=>{w.n--;wrote(p,d);if(!w.n)emitPath(p,d)},async e=>{w.n--;if(!w.n&&w.s)after(p);throw e})}
+  const lateEcho=(p,d)=>{const w=W.get(p);if(!w)return false;if(w.n)return true;const c=d===undefined?'':canon(d);return c!==w.c&&Date.now()-w.t<30000&&w.old.includes(c)};
+  async function loadCol(col){const c=colL.get(col);if(!c)return;const s0=seq,k=c.k=(c.k||0)+1;c.over=new Map();try{const rows=await fetchCol(col);if(c.k!==k)return; // a newer read is on its way
+    c.over.forEach((d,p)=>{if(d===undefined)rows.delete(p);else rows.set(p,d)});
+    W.forEach((w,p)=>{if(parent(p)===col&&(w.n||w.s>s0)&&w.c!=null){if(w.v===undefined)rows.delete(p);else rows.set(p,w.v)}});c.over=null;c.rows=rows;c.loaded=true;c.wait=0;c.subs.forEach(l=>l(snapCol(c.rows)))}catch(e){c.errs.forEach(f=>f(e));
+    if(!c.loaded){c.wait=Math.min(15000,(c.wait||1000)*2);clearTimeout(c.re);c.re=setTimeout(()=>{if(colL.get(col)===c&&!c.loaded)loadCol(col)},c.wait)}}} // the first read failed: try again by itself
+  async function loadDoc(p){const ds=docL.get(p);if(!ds)return;const s0=seq;try{const d=await fetchDoc(p),w=W.get(p);if(w&&(w.n||w.s>s0))return;ds.forEach(l=>l(snapDoc(p,d)))}catch(e){}}
   const clean=d=>JSON.parse(JSON.stringify(d??{}));
   async function after(p){try{emitPath(p,await fetchDoc(p))}catch{}} // show our own write at once, without waiting for the live channel
   function doc(p){return{id:idOf(p),path:p,
     get:async()=>snapDoc(p,await fetchDoc(p)),
-    set:async d=>{const {error}=await sb.from('docs').upsert({path:p,data:clean(d)});if(error)throw error;emitPath(p,clean(d))},
-    update:async d=>{const {data,error}=await sb.rpc('merge_doc',{p,patch:clean(d)});if(error)throw error;if(!data)throw new Error('not-found');await after(p)},
-    delete:async()=>{const {error}=await sb.from('docs').delete().eq('path',p);if(error)throw error;emitPath(p,undefined)},
+    set:d=>{const v=clean(d);return write(p,async()=>{const {error}=await sb.from('docs').upsert({path:p,data:v});if(error)throw error;return v})},
+    update:d=>{const v=clean(d);return write(p,async()=>{const {data,error}=await sb.rpc('merge_doc',{p,patch:v});if(error)throw error;if(!data)throw new Error('not-found');
+      try{return await fetchDoc(p)}catch{const c=colL.get(parent(p));return{...(c?.rows.get(p)||{}),...v}}})},
+    delete:()=>write(p,async()=>{const {error}=await sb.from('docs').delete().eq('path',p);if(error)throw error;return undefined}),
     onSnapshot:(cb,err)=>{let s=docL.get(p);if(!s)docL.set(p,s=new Set());s.add(cb);loadDoc(p);return()=>s.delete(cb)}}}
   function collection(col){return{path:col,doc:id=>doc(col+'/'+id),
     get:async()=>snapCol(await fetchCol(col)),
@@ -95,7 +121,7 @@
       if(c.loaded)setTimeout(()=>cb(snapCol(c.rows)),0);else if(c.subs.size===1)loadCol(col);return()=>{c.subs.delete(cb);if(err)c.errs.delete(err);if(!c.subs.size)colL.delete(col)}}}}
   let live=null;
   function goLive(){if(live)return;live=sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},m=>{
-      if(m.eventType==='DELETE'){const p=m.old?.path;if(p)emitPath(p,undefined)}else if(m.new?.path)emitPath(m.new.path,m.new.data)}).subscribe()}
+      if(m.eventType==='DELETE'){const p=m.old?.path;if(p&&!lateEcho(p,undefined))emitPath(p,undefined)}else if(m.new?.path&&!lateEcho(m.new.path,m.new.data))emitPath(m.new.path,m.new.data)}).subscribe()}
   // when the phone comes back to the app, read again whatever is on screen, in case a live update was missed
   function refreshAll(){colL.forEach((c,col)=>loadCol(col));docL.forEach((s,p)=>loadDoc(p))}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAll()});addEventListener('online',refreshAll);
@@ -110,8 +136,11 @@
   // Each client has a folder with "תמונות צ'ק-אין" (one folder per week) and "סרטוני טכניקה". Files stay private in his Drive.
   const DRIVE=C.drive||'';const CH=8*1024*1024; // 8 MB pieces: Google's upload needs multiples of 256 KB, the script takes up to about 50 MB a call
   const tok=async()=>{const {data}=await sb.auth.getSession();return data?.session?.access_token||''};
-  const call=async q=>{const r=await fetch(DRIVE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q)});const j=await r.json();
-    if(j.error)throw new Error({size:'הקובץ גדול מדי (עד 300MB)',denied:'אין הרשאה',login:'צריך להתחבר מחדש'}[j.error]||'שמירה בדרייב נכשלה');return j};
+  // one dropped piece doesn't lose the whole upload: each piece is tried up to 4 times
+  const again=async f=>{for(let i=0;;i++){try{return await f()}catch(e){if(i>=3||e.fin)throw e;await new Promise(r=>setTimeout(r,[1000,3000,7000][i]))}}};
+  let starts=Promise.resolve(); // folders are made one upload at a time: two photos sent together could make the same folder twice
+  const call=async q=>{let r,j;try{r=await fetch(DRIVE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q)});j=await r.json()}catch(e){throw new Error('החיבור נותק. אפשר לנסות שוב כשהקליטה טובה יותר')}
+    if(j.error){const m={size:'הקובץ גדול מדי (עד 300MB)',denied:'אין הרשאה',login:'צריך להתחבר מחדש'}[j.error],e=new Error(m||'שמירה בדרייב נכשלה');e.fin=!!m;throw e}return j};
   const readBuf=bl=>bl.arrayBuffer?bl.arrayBuffer():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsArrayBuffer(bl)});
   const b64=buf=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
   const shrink=f=>new Promise(res=>{ // a phone photo is 3-8 MB; 1600 px is plenty to compare check-ins and saves Drive space
@@ -120,8 +149,8 @@
       c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b?new File([b],'photo.jpg',{type:'image/jpeg'}):f),'image/jpeg',.85)};
     im.onerror=()=>{URL.revokeObjectURL(u);res(f)};setTimeout(()=>res(f),8000);im.src=u});
   const driveUp=async(file,ctx)=>{const f=ctx.type==='checkin'?await shrink(file):file;
-    const st=await call({a:'start',t:await tok(),cid:ctx.cid,type:ctx.type,week:ctx.week,label:ctx.label,ex:ctx.ex,day:ctx.day,size:f.size,mime:f.type||'',fname:f.name||''});
-    let s0=0,id=null;while(!id){const part=await readBuf(f.slice(s0,Math.min(s0+CH,f.size)));const r=await call({a:'chunk',u:st.u,s:s0,n:f.size,d:b64(part)});
+    const st=await(starts=starts.catch(()=>{}).then(()=>again(async()=>call({a:'start',t:await tok(),cid:ctx.cid,type:ctx.type,week:ctx.week,label:ctx.label,ex:ctx.ex,day:ctx.day,size:f.size,mime:f.type||'',fname:f.name||''}))));
+    let s0=0,id=null;while(!id){const part=await readBuf(f.slice(s0,Math.min(s0+CH,f.size)));const r=await again(()=>call({a:'chunk',u:st.u,s:s0,n:f.size,d:b64(part)}));
       if(r.id)id=r.id;else if(r.next>s0)s0=r.next;else throw new Error('שמירה בדרייב נכשלה')}
     return{id,url:'drive:'+id}};
   window.APP_DRIVE=DRIVE?{folders:async cid=>call({a:'folders',t:await tok(),cid}),trash:async cid=>call({a:'trash',t:await tok(),cid})}:null;
@@ -141,14 +170,51 @@
   const upload0=assets.upload;assets.upload=async(file,ctx)=>{ctx=typeof ctx==='object'&&ctx?ctx:{cid:ctx,type:/^video/.test(file.type||'')?'video':'checkin'};return DRIVE?driveUp(file,ctx):upload0(file,ctx.cid)};
 
   let sess=null;
-  const user={isOwner:async()=>{const {data}=await sb.rpc('is_owner');return!!data},id:async()=>sess?.user?.id||null,email:()=>sess?.user?.email||''};
+  const user={isOwner:async()=>{const {data,error}=await sb.rpc('is_owner');if(error)throw error;return!!data},id:async()=>sess?.user?.id||null,email:()=>sess?.user?.email||''};
   const removeFiles=async cid=>{ // a client's photos and videos, before a permanent delete
     if(window.APP_DRIVE)await window.APP_DRIVE.trash(cid);
     const st=sb.storage.from('media');for(;;){const {data,error}=await st.list(cid,{limit:1000});if(error)throw error;if(!data||!data.length)return;
       const {error:e2}=await st.remove(data.map(f=>cid+'/'+f.name));if(e2)throw e2;if(data.length<1000)return}};
-  const dbApi={doc,collection,removeFiles,rpc:async(n,a)=>{const {data,error}=await sb.rpc(n,a);if(error)throw error;return data}};
+  const dbApi={doc,collection,removeFiles,refresh:refreshAll,rpc:async(n,a)=>{const {data,error}=await sb.rpc(n,a);if(error)throw error;return data}};
   let boot=null;
   const start=()=>boot||(boot=session().then(s=>{sess=s;goLive();sb.auth.onAuthStateChange((ev,ns)=>{sess=ns;if(ev==='SIGNED_OUT')location.reload()});return true}));
   window.claude={use:async n=>{if(!['db','assets','user'].includes(n))return null;await start();return n==='db'?dbApi:n==='assets'?assets:user}};
+  // ---------- phone notifications: end of a rest, and reminders the client turns on (sw.js shows them) ----------
+  // iPhone: only from the Home Screen icon (iOS 16.4 or later), and only after the person allows it with a tap.
+  (()=>{
+    const FN=C.url+'/functions/v1/rest-push';
+    const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const home=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+    const can=ready&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&window.isSecureContext!==false;
+    let reg=null,key=null,on=false,busy=false;
+    try{key=localStorage.getItem('vapid')}catch{}
+    // until the server side of the notifications is set up, the app doesn't offer them: a button that can only fail is worse than none
+    let srv=!!key;const ask=()=>{if(!srv)getKey().then(k=>{if(k&&!srv){srv=true;fire()}})};
+    const fire=()=>{try{dispatchEvent(new Event('apppush'))}catch{}};
+    const u8=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+    const getKey=()=>key?Promise.resolve(key):fetch(FN+'?key').then(r=>r.json()).then(j=>{if(j&&j.key){key=j.key;try{localStorage.setItem('vapid',key)}catch{}}return key}).catch(()=>null);
+    const tell=async sub=>{const j=sub.toJSON();await start();const {data,error}=await sb.rpc('push_subscribe',{ep:j.endpoint,pk:j.keys.p256dh,au:j.keys.auth});if(error)throw error;return!!data};
+    // on every opening: if this phone already allowed it, make sure the server still knows it
+    const sync=async()=>{if(!can||!reg)return;try{const sub=await reg.pushManager.getSubscription();on=!!(sub&&Notification.permission==='granted'&&await tell(sub))}catch{on=false}fire()};
+    if(can){navigator.serviceWorker.register('sw.js').then(r=>{reg=r;ask();return start().then(sync)}).catch(()=>{});}else ask();
+    addEventListener('online',ask);
+    const state=()=>!srv?'unsupported':!can?(ios&&!home?'home':'unsupported'):busy?'busy':Notification.permission==='denied'?'denied':on?'on':'off';
+    const enable=()=>{ // call straight from the tap
+      if(!can)return Promise.resolve(state());busy=true;fire();
+      const opts=k=>({userVisibleOnly:true,applicationServerKey:u8(k)});
+      const slow=()=>Notification.requestPermission().then(async perm=>{if(perm!=='granted')throw new Error(perm);const r=reg||await navigator.serviceWorker.ready;reg=r;const k=await getKey();if(!k)throw new Error('nokey');return r.pushManager.subscribe(opts(k))});
+      const p=reg&&key?reg.pushManager.subscribe(opts(key)).catch(e=>Notification.permission==='denied'?Promise.reject(e):slow()) // iPhone wants the subscribe call right in the tap
+        :slow();
+      return p.then(tell).then(ok=>{on=ok}).catch(()=>{on=false}).then(()=>{busy=false;fire();return state()});
+    };
+    const disable=async()=>{try{const sub=reg&&await reg.pushManager.getSubscription();if(sub){await start();await sb.rpc('push_unsubscribe',{ep:sub.endpoint});await sub.unsubscribe()}}catch{}on=false;fire()};
+    const schedule=(sec,label)=>{if(!on)return;start().then(()=>sb.rpc('rest_schedule',{sec:Math.round(sec*10)/10,msg:label?'הזמן לסט הבא: '+label:'הזמן לסט הבא'})).catch(()=>{})};
+    const cancel=()=>{if(!on)return;start().then(()=>sb.rpc('rest_cancel')).catch(()=>{})};
+    const tz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Jerusalem'}catch{return'Asia/Jerusalem'}};
+    const reminders={get:async()=>{await start();const {data,error}=await sb.rpc('reminder_get');if(error)throw error;const o={};(data||[]).forEach(r=>o[r.kind]=r.hours||[]);return o},
+      set:async(kind,hours)=>{await start();const {data,error}=await sb.rpc('reminder_set',{k:kind,hrs:hours,z:tz()});if(error)throw error;return!!data}};
+    const forget=async()=>{if(!reg)return;const sub=await reg.pushManager.getSubscription();if(sub)await sb.rpc('push_unsubscribe',{ep:sub.endpoint})}; // signing out: the server forgets this phone; signing in again brings it back
+    window.APP_PUSH={state,enable,disable,schedule,cancel,reminders,forget};
+  })();
   window.APP_STANDALONE=true;
 })();
