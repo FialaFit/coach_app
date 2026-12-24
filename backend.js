@@ -154,7 +154,8 @@
       if(r.id)id=r.id;else if(r.next>s0)s0=r.next;else throw new Error('שמירה בדרייב נכשלה')}
     return{id,url:'drive:'+id}};
   window.APP_DRIVE=DRIVE?{folders:async cid=>call({a:'folders',t:await tok(),cid}),trash:async cid=>call({a:'trash',t:await tok(),cid}),
-    trashPhoto:async id=>call({a:'trashck',t:await tok(),id})}:null; // a replaced check-in photo; the script itself checks it is a photo of this login's client that no sent check-in shows
+    trashPhoto:async id=>call({a:'trashck',t:await tok(),id}),
+    bugCopy:async(cid,id)=>call({a:'bug',t:await tok(),cid,id})}:null; // a copy of a bug report as a text file in the coach's Drive; the script reads the report itself from the database // a replaced check-in photo; the script itself checks it is a photo of this login's client that no sent check-in shows
   // showing them: a photo is fetched through the script; a video opens in Drive for the head coach
   const seen=new Map();let ownerP=null;
   const show=async el=>{const id=el.getAttribute('src').slice(6);el.removeAttribute('src');

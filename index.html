@@ -1347,10 +1347,24 @@ let BQ=store.get('bugq',null)||{},bugBusy=null,bugT=null,bugWait=0;
 function bugKeep(){store.set('bugd',S.bugOpen&&S.bugTxt.trim()?{cid:S.cid,t:S.bugTxt,scr:S.bugScr}:null)}
 function bugFlush(){return bugBusy||(bugBusy=(async()=>{clearTimeout(bugT);let sent=0,bad=0;
   for(const p of Object.keys(BQ)){if(!S.db||!S.clients[BQ[p].cid])continue;const d=S.db.doc(p);
-    try{if(BQ[p].again&&(await d.get()).exists){delete BQ[p]}else{const {again,...x}=BQ[p];BQ[p].again=1;store.set('bugq',BQ);await d.set(x);delete BQ[p]}store.set('bugq',BQ);sent++}catch(e){bad++}}
+    try{if(BQ[p].again&&(await d.get()).exists){delete BQ[p]}else{const {again,...x}=BQ[p];BQ[p].again=1;store.set('bugq',BQ);await d.set(x);delete BQ[p]}store.set('bugq',BQ);sent++;bcAdd([p])}catch(e){bad++}}
   if(sent){toast('תודה, הדיווח נשלח למאמן');if(S.tab==='home')softRender()}
   bugWait=bad?Math.min(60000,(bugWait||2500)*2):0;if(bad)bugT=setTimeout(bugFlush,bugWait)})().finally(()=>{bugBusy=null}))}
 addEventListener('online',()=>{bugFlush()});
+// ---------- every bug report also goes to a text file in the coach's Drive (Claude reads it there and starts fixing) ----------
+// Only after the report is saved for the coach screen. A copy that fails is tried again later; the Drive script skips a report it already has.
+// The client never sees this: no message, no error. Until the Drive script knows how, the list waits and the coach's phone copies what is missing.
+let BC=store.get('bugcp',null)||[],bcBusy=null,bcT=null,bcWait=0,bcOld=false;const bcDone=new Set();
+function bcAdd(paths){let n=0;for(const p of paths)if(!BC.includes(p)&&!bcDone.has(p)){BC.push(p);n++}if(n)store.set('bugcp',BC);bcFlush()}
+function bcFlush(){if(bcBusy||bcOld||!BC.length||!S.db||!window.APP_STANDALONE||!window.APP_DRIVE?.bugCopy)return bcBusy;
+  return bcBusy=(async()=>{clearTimeout(bcT);let bad=0;
+    for(const p of BC.slice()){const [,cid,,id]=p.split('/');
+      try{await window.APP_DRIVE.bugCopy(cid,id);bcDone.add(p);BC=BC.filter(x=>x!==p);store.set('bugcp',BC);S.db.doc(p).update({copied:Date.now()}).catch(()=>{})}
+      catch(e){const c=String(e.code||'');if(c==='unknown'){bcOld=true;break} // the Drive script is the older one
+        if(c==='denied'||c==='missing'){BC=BC.filter(x=>x!==p);store.set('bugcp',BC)}else bad++}}
+    bcWait=bad?Math.min(300000,(bcWait||5000)*2):0;if(bad)bcT=setTimeout(bcFlush,bcWait)})().finally(()=>{bcBusy=null})}
+addEventListener('online',()=>{bcFlush()});
+
 function renderDaily(){
   const m=$('#main');if(!client()){m.innerHTML='<div class="empty">טוען…</div>';return}
   // wait for the saved days: a draft built before they arrive looks empty and differs from the saved day
@@ -1596,6 +1610,7 @@ function coachLoad(){ // each client's data is read once and then follows change
   for(const id of ids){if(coachSubs.has(id))continue;const us=[];coachSubs.set(id,us);coachData[id]=coachData[id]||{sessions:[],daily:{},checkins:{},bugs:{},todo:{}};
     for(const k of['sessions','daily','checkins','bugs','todo'])us.push(S.db.collection('clients/'+id+'/'+k).onSnapshot(q=>{
       const o=q.docs.map(d=>({id:d.id,...d.data()}));if(!coachData[id]['_'+k]){coachData[id]['_'+k]=1;coachData[id]._n=(coachData[id]._n||0)+1}coachData[id][k]=k==='sessions'?o:Object.fromEntries(o.map(x=>[x.id,x]));
+      if(k==='bugs'&&S.lead)bcAdd(o.filter(x=>!x.copied).map(x=>'clients/'+id+'/bugs/'+x.id));
       if(S.tab==='coach')softRender()},()=>{}));}
 }
 function stuck(cid){ // exercises with no green set 3 sessions in a row
