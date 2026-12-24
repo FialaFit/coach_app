@@ -139,6 +139,8 @@ details.cue p{margin:4px 0 0;color:var(--ink);opacity:.9}
 @media (prefers-reduced-motion:reduce){#rest.end .in{animation:none}#rest .bar{transition:none}}
 .restpick{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:0 2px 12px}
 .restpick .chip{min-height:36px;padding:5px 12px;font-size:14px}
+.upcard .uprow{padding:6px 0}.upbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}.upbar i{display:block;height:100%;background:var(--acc);transition:width .9s linear}
+.uppill{position:fixed;inset-inline:0;margin:0 auto;width:max-content;max-width:92vw;bottom:calc(var(--navh,64px) + 10px + env(safe-area-inset-bottom));z-index:7;background:var(--card,#151515);color:var(--ink,#fff);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;min-height:36px}
 .remcard .remrow{padding:8px 0;border-top:1px solid var(--line)}.remcard .remrow:first-of-type{border-top:0}.remsw{display:flex;gap:8px;align-items:center;font-weight:600;min-height:40px}.remsw input{width:22px;height:22px;accent-color:var(--acc)}.remhrs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.remhrs .chip{min-height:34px;padding:4px 10px;font-size:13px}
 .pushrow{display:flex;flex-direction:column;gap:8px;margin:-4px 0 12px;padding:10px 12px}.pushbtns{display:flex;gap:12px;align-items:center}.pushbtns .btn{min-height:40px}
 #rw{position:fixed;inset:0;z-index:40;background:#0008;display:flex;align-items:flex-end;justify-content:center}
@@ -233,6 +235,11 @@ table.wk tr.on td{background:var(--acc2)}table.wk tr.avg td{font-weight:700;bord
 .macin input{width:100%;max-width:7em;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:6px 8px;font-size:16px;text-align:center}
 #leave{position:fixed;inset:0;z-index:45;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
 #leave .lvb{background:var(--card);border-radius:18px;padding:18px;width:min(380px,100%);box-shadow:0 10px 40px #0005}
+#vtrim{position:fixed;inset:0;z-index:46;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px}
+#vtrim .tb{background:var(--card);border-radius:18px;padding:14px;width:min(440px,100%);max-height:100%;overflow:auto;box-shadow:0 10px 40px #0005}
+#vtrim h3{margin:0 0 8px;font-size:17px}#vtrim video{width:100%;max-height:42vh;background:#000;border-radius:12px;display:block}
+#vtrim .tr{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-top:10px}#vtrim .tr input{width:100%;accent-color:var(--acc)}
+#vtrim .col{display:flex;flex-direction:column;gap:8px;margin-top:12px}#vtrim .col .btn{width:100%;min-height:46px}#vtrim .note{margin-top:8px}
 #leave p{margin:0 0 14px;font-weight:700;font-size:17px;line-height:1.4}#leave .col{display:flex;flex-direction:column;gap:8px}#leave .btn{width:100%;min-height:46px}
 .calstat .cv{margin-top:2px}
 .card.hl{border-color:var(--acc);background:var(--acc2)}
@@ -889,7 +896,7 @@ function workoutClick(b){
   if(b.dataset.day){$('#askfin').hidden=true;S.dayKey=b.dataset.day;S.cur=null;renderWorkout();scrollTo(0,0);savePos();return}
   if(b.id==='restset'){openWheel();return}
   if(b.dataset.vsoon){const st=$('[data-vst="'+b.dataset.vsoon+'"]');if(st)st.textContent='העלאת סרטונים על ידי מתאמנים תיפתח בגרסה הבאה.';return}
-  if(b.dataset.vdel){const e=S.cur.ex[+b.dataset.vdel];delete e.video;dirty();keepScroll(renderWorkout);return}
+  if(b.dataset.vdel){const e=S.cur.ex[+b.dataset.vdel];if(e.video?.q)window.APP_QUEUE?.remove(e.video.q);delete e.video;dirty();keepScroll(renderWorkout);return}
   if(b.dataset.rest){store.set('restLen',+b.dataset.rest);$$('[data-rest]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
   if(b.classList.contains('ok')){
     const i=+b.closest('[data-e]').dataset.e,j=+b.closest('[data-s]').dataset.s,e=S.cur.ex[i],s=e.sets[j];
@@ -983,15 +990,172 @@ async function shrinkVid(f,say){let raf=0,rec=null,ac=null;try{
   if(!out.size||out.size>=f.size)return f;
   return new File([out],(f.name||'video').replace(/\.[^.]+$/,'')+(type.includes('webm')?'.webm':'.mp4'),{type})}catch(e){cancelAnimationFrame(raf);try{if(rec&&rec.state!=='inactive')rec.stop()}catch{}try{ac&&ac.close()}catch{}return f}}
 // an upload takes a while: it stays tied to the workout and exercise it was picked for, whatever is on the screen when it ends
+// the queue gets a 4K video down to 1080p before it goes up, while the app is open (the workout doesn't wait for it)
+if(window.APP_QUEUE)window.APP_QUEUE.prepare=(f,say)=>/^video/.test(f.type||'')||/\.(mov|mp4|m4v)$/i.test(f.name||'')?shrinkVid(f,say):Promise.resolve(f);
+// ---------- a quick trim before a technique video goes up: start and end of the set ----------
+// The phone's own file is cut without re-recording it, so it takes a second and the screen can turn off. The start moves to the nearest full picture, up to about a second earlier.
+// Cut an MP4 / MOV (iPhone video) between two times without re-encoding.
+// The start moves back to the nearest full picture (keyframe) at or before it, so nothing is lost; the end is where it was asked.
+// Only the video and sound tracks are kept. The result plays from the start (index first, "fast start").
+// read(offset,length) -> Promise<Uint8Array>; size = file size; returns {parts:[Uint8Array | {o,n}], start, end, size}
+async function mp4Plan(read,size){
+  const u32=(b,o)=>((b[o]<<24)>>>0)+(b[o+1]<<16)+(b[o+2]<<8)+b[o+3],u64=(b,o)=>u32(b,o)*4294967296+u32(b,o+4),tp=(b,o)=>String.fromCharCode(b[o],b[o+1],b[o+2],b[o+3]);
+  // top level boxes
+  let off=0,moov=null,top=[];
+  while(off+8<=size){const h=await read(off,16);let n=u32(h,0),t=tp(h,4),hl=8;if(n===1){n=u64(h,8);hl=16}else if(n===0)n=size-off;if(n<hl)throw new Error('box');
+    top.push({t,o:off,n});if(t==='moov'){if(n>64*1024*1024)throw new Error('moov big');moov=await read(off,n)}off+=n}
+  if(!moov)throw new Error('no moov');if(top.some(b=>b.t==='moof'))throw new Error('fragmented');
+  const kids=(b,s,e)=>{const r=[];let o=s;while(o+8<=e){let n=u32(b,o),hl=8;const t=tp(b,o+4);if(n===1){n=u64(b,o+8);hl=16}else if(n===0)n=e-o;if(n<8||o+n>e)throw new Error('bad box '+t);r.push({t,o,n,s:o+hl,e:o+n});o+=n}return r};
+  const C=['moov','trak','mdia','minf','stbl','edts','dinf','udta'];
+  const tree=(b,s,e)=>kids(b,s,e).map(x=>C.includes(x.t)?{...x,c:tree(b,x.s,x.e)}:x);
+  const root=tree(moov,8,moov.length),find=(x,t)=>(x.c||[]).find(y=>y.t===t),path=(x,...ts)=>ts.reduce((a,t)=>a&&find(a,t),x);
+  const mvhd=find({c:root},'mvhd'),mvTs=u32(moov,mvhd.s+(moov[mvhd.s]===1?20:12));
+  const tracks=[];
+  for(const tk of root.filter(x=>x.t==='trak')){
+    const hdlr=path(tk,'mdia','hdlr'),kind=hdlr&&tp(moov,hdlr.s+8);if(kind!=='vide'&&kind!=='soun')continue;if(tracks.some(t=>t.kind===kind))continue;
+    const mdhd=path(tk,'mdia','mdhd'),ts=u32(moov,mdhd.s+(moov[mdhd.s]===1?20:12)),stbl=path(tk,'mdia','minf','stbl'),g=t=>find(stbl,t);
+    const n=u32(moov,g('stsz').s+8),fixed=u32(moov,g('stsz').s+4),sz=new Array(n);for(let i=0;i<n;i++)sz[i]=fixed||u32(moov,g('stsz').s+12+i*4);
+    const dts=new Array(n),dur=new Array(n);{const b=g('stts'),k=u32(moov,b.s+4);let i=0,t=0;for(let j=0;j<k;j++){const c=u32(moov,b.s+8+j*8),d=u32(moov,b.s+12+j*8);for(let m=0;m<c&&i<n;m++){dts[i]=t;dur[i]=d;t+=d;i++}}if(i<n)throw new Error('stts')}
+    const cts=new Array(n).fill(0);{const b=g('ctts');if(b){const v=moov[b.s],k=u32(moov,b.s+4);let i=0;for(let j=0;j<k;j++){const c=u32(moov,b.s+8+j*8);let d=u32(moov,b.s+12+j*8);if(v===1&&d>0x7fffffff)d-=4294967296;for(let m=0;m<c&&i<n;m++)cts[i++]=d}}}
+    let sync=null;{const b=g('stss');if(b){sync=new Set();const k=u32(moov,b.s+4);for(let j=0;j<k;j++)sync.add(u32(moov,b.s+8+j*4)-1)}}
+    const co=g('stco')||g('co64'),big=co.t==='co64',nc=u32(moov,co.s+4),chunk=new Array(nc);for(let j=0;j<nc;j++)chunk[j]=big?u64(moov,co.s+8+j*8):u32(moov,co.s+8+j*4);
+    const fo=new Array(n);{const b=g('stsc'),k=u32(moov,b.s+4),E=[];for(let j=0;j<k;j++)E.push([u32(moov,b.s+8+j*12)-1,u32(moov,b.s+12+j*12)]);let i=0;
+      for(let j=0;j<k;j++){const last=j+1<k?E[j+1][0]:nc;for(let c=E[j][0];c<last;c++){let o=chunk[c];for(let m=0;m<E[j][1]&&i<n;m++){fo[i]=o;o+=sz[i];i++}}}if(i<n)throw new Error('stsc')}
+    const sdtp=g('sdtp');
+    // where the track starts on screen: an edit list with an empty edit first (a pause) or a skipped start
+    let mt=0,empty=0;{const el=path(tk,'edts','elst');if(el){const v=moov[el.s],k=u32(moov,el.s+4),w=v===1?20:12;for(let j=0;j<k;j++){const p=el.s+8+j*w,sd=v===1?u64(moov,p):u32(moov,p);let m=v===1?u64(moov,p+8):u32(moov,p+4);
+      if(v===1?(u32(moov,p+8)===0xffffffff&&u32(moov,p+12)===0xffffffff):m===0xffffffff){empty+=sd/mvTs;continue}mt=m;break}}}
+    tracks.push({kind,tk,ts,n,sz,dts,dur,cts,sync,fo,sdtp,mt,empty,stbl});
+  }
+  const v=tracks.find(t=>t.kind==='vide');if(!v)throw new Error('no video');
+  const P=(t,i)=>(t.dts[i]+t.cts[i]-t.mt)/t.ts+t.empty; // when a sample shows on screen
+  const length=Math.max(...tracks.map(t=>t.n?P(t,t.n-1)+t.dur[t.n-1]/t.ts:0));
+  const keys=[];for(let i=0;i<v.n;i++)if(!v.sync||v.sync.has(i))keys.push(P(v,i));
+  return{tracks,keys,length,moov,root,mvhd,mvTs,top,read,size,tp,u32,u64,P};
+}
+// the keyframe at or before t (what the start will really be)
+const mp4Snap=(pl,t)=>{let k=pl.keys[0]||0;for(const x of pl.keys){if(x<=t+1e-6)k=x;else break}return k};
+function mp4Cut(pl,t0,t1){
+  const {tracks,moov,root,mvTs,tp,u32}=pl,P=pl.P,v=tracks.find(t=>t.kind==='vide');
+  let K=0;for(let i=0;i<v.n;i++){if((!v.sync||v.sync.has(i))&&P(v,i)<=t0+1e-6)K=i;if(P(v,i)>t0)break}
+  const T0=P(v,K);
+  const pick=t=>{const s=[];if(t===v){let E=K;for(let i=K;i<t.n;i++)if(P(t,i)<t1)E=i;
+    // decode order from the keyframe to the last frame shown before the end (frames it needs come along, the end hides them); pictures that belong before the keyframe are left out
+    for(let i=K;i<=E;i++){if(i>K&&P(t,i)<T0-1e-6)continue;s.push(i)}}else{let a=0;for(let i=0;i<t.n;i++){if(P(t,i)<=T0+1e-6)a=i}for(let i=a;i<t.n;i++){if(P(t,i)>=t1)break;s.push(i)}}return s};
+  const out=tracks.map(t=>({t,s:pick(t)}));
+  // video: drop frames before K in decode order that show after K? (open GOP) kept simple: samples from K on in decode order, shown before t1
+  // ---- write boxes
+  const W=[];const box=(t,...parts)=>{const body=cat(parts),b=new Uint8Array(8+body.length);w32(b,0,b.length);for(let i=0;i<4;i++)b[4+i]=t.charCodeAt(i);b.set(body,8);return b};
+  const cat=a=>{const n=a.reduce((x,y)=>x+y.length,0),r=new Uint8Array(n);let o=0;for(const y of a){r.set(y,o);o+=y.length}return r};
+  const w32=(b,o,x)=>{b[o]=x>>>24&255;b[o+1]=x>>>16&255;b[o+2]=x>>>8&255;b[o+3]=x&255};
+  const U=(...xs)=>{const b=new Uint8Array(xs.length*4);xs.forEach((x,i)=>w32(b,i*4,x>>>0));return b};
+  const raw=x=>moov.subarray(x.o,x.o+x.n);
+  const full=(t,ver,...p)=>box(t,new Uint8Array([ver,0,0,0]),...p);
+  // durations in each track's own time scale and in the movie's
+  const info=out.map(({t,s})=>{const first=s[0];let mt=0,dur=0;if(!s.length)return{mt,dur,mv:0};
+    // new decode times start at 0 on the first kept sample
+    const d0=t.dts[first];for(const i of s)dur+=t.dur[i];
+    if(t===v)mt=Math.max(0,t.cts[first]);else mt=Math.max(0,Math.round(T0*t.ts-(t.dts[first]-t.mt)-t.empty*t.ts));
+    // shown length = from the start (mt) to the end of the last sample on screen
+    const showEnd=Math.max(...s.map(i=>t.dts[i]-d0+t.cts[i]+t.dur[i]));let len=Math.max(0,Math.min(dur,showEnd)-mt);len=Math.min(len,Math.round((Math.min(t1,pl.length)-T0)*t.ts));
+    return{mt,dur,len,mv:Math.round(len/t.ts*mvTs),d0}});
+  const mvDur=Math.max(...info.map(x=>x.mv));
+  // sample data in the original file's order, so runs that were next to each other stay one piece
+  const all=[];out.forEach((x,k)=>x.s.forEach(i=>all.push({k,i,o:x.t.fo[i],n:x.t.sz[i]})));all.sort((a,b)=>a.o-b.o);
+  const ftyp=pl.top.find(b=>b.t==='ftyp');
+  const build=(mdatAt)=>{let p=mdatAt;const no=out.map(()=>new Map());for(const a of all){no[a.k].set(a.i,p);p+=a.n}
+    const traks=out.map(({t,s},k)=>{const I=info[k],tkhd=find(t.tk,'tkhd'),tb=raw(tkhd).slice(),vv=tb[8];
+      if(vv===1){w32(tb,8+28,0);w32(tb,8+32,I.mv)}else w32(tb,8+20,I.mv);
+      const elst=full('elst',0,U(1,I.mv,I.mt,0x00010000));const edts=box('edts',elst);
+      const mdia=find(t.tk,'mdia');const mk=x=>{
+        if(x.t==='mdhd'){const b=raw(x).slice();if(b[8]===1){w32(b,8+28,0);w32(b,8+32,I.dur)}else w32(b,8+20,I.dur);return b}
+        if(x.t==='minf')return box('minf',...x.c.map(mk));
+        if(x.t==='stbl')return box('stbl',...stbl(t,s,no[k]));
+        return raw(x)};
+      const tkKids=t.tk.c.filter(x=>x.t!=='edts'&&x.t!=='tref').map(x=>x.t==='mdia'?box('mdia',...x.c.map(mk)):x.t==='tkhd'?tb:raw(x));
+      tkKids.splice(1,0,edts);return box('trak',...tkKids)});
+    const mv=raw(pl.mvhd).slice();if(mv[8]===1){w32(mv,8+28,0);w32(mv,8+32,mvDur)}else w32(mv,8+20,mvDur);
+    const rest=root.filter(x=>x.t!=='mvhd'&&x.t!=='trak').map(raw);
+    return box('moov',mv,...traks,...rest)};
+  const find=(x,t)=>(x.c||[]).find(y=>y.t===t);
+  const stbl=(t,s,no)=>{const kk=t.stbl.c.find(x=>x.t==='stsd');const r=[raw(kk)];
+    // decode time steps
+    const st=[];for(const i of s){const d=t.dur[i];if(st.length&&st[st.length-1][1]===d)st[st.length-1][0]++;else st.push([1,d])}
+    r.push(full('stts',0,U(st.length,...st.flat())));
+    if(t.cts.some(x=>x)){const ct=[];for(const i of s){const d=t.cts[i];if(ct.length&&ct[ct.length-1][1]===d)ct[ct.length-1][0]++;else ct.push([1,d])}const neg=ct.some(x=>x[1]<0);r.push(full('ctts',neg?1:0,U(ct.length,...ct.flat())))}
+    if(t.sync){const ks=[];s.forEach((i,j)=>{if(t.sync.has(i))ks.push(j+1)});r.push(full('stss',0,U(ks.length,...ks)))}
+    if(t.sdtp){const b=moov.subarray(t.sdtp.s+4,t.sdtp.e);r.push(full('sdtp',0,Uint8Array.from(s.map(i=>b[i]??0))))}
+    r.push(full('stsc',0,U(1,1,1,1)));
+    r.push(full('stsz',0,U(0,s.length,...s.map(i=>t.sz[i]))));
+    r.push(full('stco',0,U(s.length,...s.map(i=>no.get(i)))));
+    return r};
+  const ft=ftyp?null:new Uint8Array(0);
+  const head=async()=>{const f=ftyp?await pl.read(ftyp.o,ftyp.n):new Uint8Array(0);
+    const total=all.reduce((x,a)=>x+a.n,0);const mh=total+8>0xffffffff?16:8;
+    let m=build(0);const at=f.length+m.length+mh;m=build(at);
+    const mdh=new Uint8Array(mh);if(mh===16){w32(mdh,0,1);mdh.set([109,100,97,116],4);w32(mdh,8,Math.floor((total+16)/4294967296));w32(mdh,12,(total+16)>>>0)}else{w32(mdh,0,total+8);mdh.set([109,100,97,116],4)}
+    // file pieces: runs of neighbouring samples become one piece of the original file
+    const runs=[];for(const a of all){const l=runs[runs.length-1];if(l&&l.o+l.n===a.o)l.n+=a.n;else runs.push({o:a.o,n:a.n})}
+    return{parts:[f,m,mdh,...runs],start:T0,end:Math.min(t1,pl.length),size:f.length+m.length+mh+total}};
+  return head();
+}
+
+const tmss=t=>{t=Math.max(0,Math.round(t*10)/10);const m=Math.floor(t/60),x=t-m*60;return m+':'+(x<10?'0':'')+x.toFixed(1).replace(/\.0$/,'')};
+// opens the trim screen; answers the file to upload (cut or as it is), or null if the client closed it
+async function trimVid(f,title){
+  const read=(o,n)=>f.slice(o,o+n).arrayBuffer().then(b=>new Uint8Array(b));
+  let pl=null;try{pl=await mp4Plan(read,f.size)}catch(e){pl=null}
+  const D=pl?pl.length:await vidDur(f);
+  if(!pl&&D!=null&&D<=VID_MAX+0.5)return f; // a kind of file this can't cut: it goes up as before
+  if(!pl)return{err:D==null?VID_UNKNOWN:VID_LONG};
+  const long=D>VID_MAX+0.5,u=URL.createObjectURL(f),ov=document.createElement('div');ov.id='vtrim';
+  const last=document.activeElement;
+  ov.innerHTML='<div class="tb" role="dialog" aria-modal="true" aria-labelledby="vtt"><h3 id="vtt">'+esc(title||'חיתוך הסרטון')+'</h3>'+
+    '<p class="small muted" style="margin:0 0 8px">'+(long?'הסרטון ארוך מדקה ורבע. צריך לבחור את החלק עם הסט, עד דקה ורבע.':'אפשר לחתוך את ההתחלה והסוף כדי שיישאר רק הסט. זה גם מקצר את ההעלאה.')+'</p>'+
+    '<video playsinline controls preload="metadata" src="'+u+'"></video>'+
+    '<div class="tr"><label for="vts">התחלה</label><input type="range" id="vts" min="0" max="'+D+'" step="0.1" value="0"><span class="num small" id="vtsv" dir="ltr"></span></div>'+
+    '<div class="tr"><label for="vte">סוף</label><input type="range" id="vte" min="0" max="'+D+'" step="0.1" value="'+Math.min(D,VID_MAX)+'"><span class="num small" id="vtev" dir="ltr"></span></div>'+
+    '<div class="row" style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" id="vtsh" style="flex:1">ההתחלה כאן</button><button class="btn sm" id="vtpl" style="flex:1">לנגן את החלק</button><button class="btn sm" id="vteh" style="flex:1">הסוף כאן</button></div>'+
+    '<div class="small" id="vtlen" role="status" aria-live="polite" style="margin-top:8px"></div>'+
+    '<div class="col"><button class="btn pri" id="vtok"></button>'+(long?'':'<button class="btn" id="vtall">בלי חיתוך</button>')+'<button class="btn ghost" id="vtno">ביטול</button></div></div>';
+  document.body.appendChild(ov);const $t=x=>ov.querySelector(x),v=$t('video'),S0=$t('#vts'),E0=$t('#vte');
+  let a=0,b=Math.min(D,VID_MAX),playTo=null;
+  const show=()=>{$t('#vtsv').textContent=tmss(a);$t('#vtev').textContent=tmss(b);const len=b-a,cut=a>0.05||b<D-0.05;
+    $t('#vtlen').textContent='אורך אחרי החיתוך: '+tmss(len)+(len>VID_MAX+0.5?'. ארוך מדקה ורבע, צריך לקצר עוד':'');$t('#vtlen').style.color=len>VID_MAX+0.5?'var(--dn)':'';
+    const ok=$t('#vtok');ok.textContent=cut?'לחתוך ולהעלות':'להעלות';ok.disabled=len>VID_MAX+0.5||len<0.5;S0.value=a;E0.value=b};
+  const setA=t=>{a=mp4Snap(pl,Math.max(0,Math.min(t,b-0.5)));show()},setB=t=>{b=Math.max(a+0.5,Math.min(D,t));show()};
+  S0.oninput=()=>{setA(+S0.value);try{v.currentTime=a}catch{}};E0.oninput=()=>{setB(+E0.value);try{v.currentTime=Math.max(0,b-0.05)}catch{}};
+  $t('#vtsh').onclick=()=>setA(v.currentTime||0);$t('#vteh').onclick=()=>setB(v.currentTime||0);
+  $t('#vtpl').onclick=()=>{playTo=b;try{v.currentTime=a}catch{}v.play().catch(()=>{})};
+  v.ontimeupdate=()=>{if(playTo!=null&&v.currentTime>=playTo){v.pause();playTo=null}};v.onpause=()=>{playTo=null};
+  show();setTimeout(()=>$t('#vtok').focus(),0);
+  const answer=await new Promise(done=>{$t('#vtno').onclick=()=>done(null);ov.addEventListener('keydown',e=>{if(e.key==='Escape')done(null)});
+    if($t('#vtall'))$t('#vtall').onclick=()=>done(f);
+    $t('#vtok').onclick=async()=>{if(a<=0.05&&b>=D-0.05){done(f);return}const btn=$t('#vtok');btn.disabled=true;btn.textContent='חותך…';
+      try{const r=await mp4Cut(pl,a,b);const parts=r.parts.map(x=>x instanceof Uint8Array?x:f.slice(x.o,x.o+x.n));
+        const nm=(f.name||'video.mov').replace(/(\.[^.]+)?$/,m=>'-cut'+(m||'.mov'));done(new File(parts,nm,{type:f.type||'video/quicktime'}))}
+      catch(e){toast('לא הצלחתי לחתוך את הסרטון הזה. אפשר לחתוך אותו בטלפון (עריכה, ואז חיתוך) או להעלות בלי חיתוך.');btn.disabled=false;show()}}});
+  try{v.pause();v.removeAttribute('src');v.load()}catch{}URL.revokeObjectURL(u);ov.remove();try{last&&last.focus&&last.focus()}catch{}
+  return answer}
 const UPS={}; // running upload messages (workout|exercise), kept so a redraw doesn't wipe them
 async function uploadVid(inp){const i=+inp.dataset.vup;let f=inp.files?.[0];if(!f||!canVid()||!S.cur)return;
   const c=S.cur,cid=S.cid,exn=c.ex[i].n,here=()=>S.cid===cid&&S.cur&&S.cur.id===c.id;
   const say=m=>{UPS[c.id+'|'+i]=m;if(S.tab==='workout'&&here()){const s=$('[data-vst="'+i+'"]');if(s)s.textContent=m}};
+  say('פותח את הסרטון…');
+  {const t=await trimVid(f,'סרטון: '+exn);if(!t||t.err){inp.value='';if(t)toast(t.err);say(t?t.err:'');if(!t)delete UPS[c.id+'|'+i];return}f=t}
   say('בודק את אורך הסרטון…');
   if(!await vidOk(f,m=>{say(m);toast(m)})){inp.value='';return}
+  const Q=window.APP_QUEUE;
+  if(Q){say('שומר את הסרטון בטלפון…');const r=await Q.add(asUp(f),{cid,type:'video',ex:exn,day:c.date},'clients/'+cid+'/sessions/'+c.id).catch(()=>null);
+    if(r){const cp=WQ[wPath(cid,c.id)]||(S.cid===cid?S.sessions.find(s=>s.id===c.id):null)||c,w=here()?S.cur:JSON.parse(JSON.stringify(cp));
+      const e=w.ex[i]?.n===exn?w.ex[i]:w.ex.find(x=>x.n===exn);if(e){if(e.video?.q)Q.remove(e.video.q);
+        e.video={id:r.id,url:r.url,q:r.qid,name:f.name||'',set:e.video?.set||'',at:Date.now()};if(!w.startedAt)w.startedAt=Date.now();
+        delete UPS[c.id+'|'+i];if(here())dirty();else{const {id,_cid,...data}=w;queueW(cid,c.id,data)}
+        if(S.tab==='workout')softRender();toast('הסרטון בתור להעלאה. אפשר להמשיך באימון');return}
+      Q.remove(r.qid)}} // no room on the phone: straight up, as before
   f=await shrinkVid(f,n=>say('מכין את הסרטון… '+n+'%. כדאי להשאיר את המסך פתוח.'));
   f=asUp(f);say('מעלה סרטון…');
-  try{const r=await S.assets.upload(f,{cid,type:'video',ex:exn});
+  try{const r=await S.assets.upload(f,{cid,type:'video',ex:exn,day:c.date});
     const cp=WQ[wPath(cid,c.id)]||(S.cid===cid?S.sessions.find(s=>s.id===c.id):null)||c,w=here()?S.cur:JSON.parse(JSON.stringify(cp));
     const e=w.ex[i]?.n===exn?w.ex[i]:w.ex.find(x=>x.n===exn);if(!e)throw new Error('');
     e.video={id:r.id,url:r.url,name:f.name||'',set:e.video?.set||'',at:Date.now()};if(!w.startedAt)w.startedAt=Date.now();
@@ -999,6 +1163,38 @@ async function uploadVid(inp){const i=+inp.dataset.vup;let f=inp.files?.[0];if(!
     if(here())dirty();else{const {id,_cid,...data}=w;queueW(cid,c.id,data)}
     if(S.tab==='workout')softRender();toast('הסרטון עלה ונשמר באימון')}
   catch(err){inp.value='';const m='ההעלאה נכשלה'+(upErr(err)?': '+upErr(err):'');say(m);toast(m)}}
+// ---------- the upload queue (real site): placeholders become real files ----------
+function qSwap(o,ph,id,url){let n=0;(function walk(x){if(!x||typeof x!=='object')return;
+  if(x.url===ph){x.url=url;x.id=id;delete x.q;n++}for(const k in x){const v=x[k];if(v&&typeof v==='object')walk(v)}})(o);return n}
+function qApply(qid,id,url){const ph='queue:'+qid;let wrote=false;
+  if(S.cur&&qSwap(S.cur,ph,id,url)){dirty();wrote=true}
+  for(const k in WQ){if(qSwap(WQ[k],ph,id,url)){store.set('wq',WQ);wrote=true}}
+  (S.sessions||[]).forEach(x=>{if(S.cur&&x.id===S.cur.id){qSwap(x,ph,id,url);return}if(qSwap(x,ph,id,url)){const {id:sid,_cid,...data}=x;queueW(S.cid,sid,data);wrote=true}});
+  qSwap(S.checkins,ph,id,url); // a check-in already sent: the site fixes the stored copy
+  const cd=store.get('cdrafts',null);if(cd&&qSwap(cd,ph,id,url))store.set('cdrafts',cd);
+  const d=S.ciDraft;if(d&&qSwap(d,ph,id,url)){const c=d._cid===S.cid&&S.checkins[d._wk];
+    // the open check-in is the one already sent, unchanged: nothing is left unsent on the phone
+    if(c&&CIQ.every(([k])=>(d[k]||'')===(c[k]||''))&&JSON.stringify(d.media||[])===JSON.stringify(c.media||[]))ciForget(d._cid,d._wk);else ciKeep()}
+  return wrote}
+addEventListener('uploaddone',e=>{const d=e.detail;try{if(qApply(d.qid,d.id,d.url))d.handled=true}catch{}if(S.tab!=='coach')softRender()});
+// a placeholder that finished while the app was closed or on another client
+function qFix(){const Q=window.APP_QUEUE;if(!Q)return;const t=JSON.stringify([S.sessions,S.ciDraft,S.checkins]);
+  (t.match(/"queue:q[a-z0-9]+"/g)||[]).forEach(x=>{const q=x.slice(7,-1),d=Q.done(q);if(d)qApply(q,d.id,d.url)})}
+// the home card and the small bar above the tabs: what is waiting and how far it got
+function upLines(){const Q=window.APP_QUEUE;if(!Q)return[];return Q.list().filter(m=>!S.cid||m.cid===S.cid)}
+function upName(m){return m.kind==='checkin'?'תמונת צ׳ק-אין':m.ex?'סרטון: '+m.ex:'סרטון צ׳ק-אין'}
+function upPct(m){if(m.state==='err')return'נעצר';if(m.state==='prep')return'מכין… '+m.pct+'%';const t=m.left!=null&&m.state==='up'?(m.left<60?' · פחות מדקה':' · כ-'+Math.ceil(m.left/60)+' דק׳'):'';return m.pct+'%'+t}
+function upCardInner(){const a=upLines();if(!a.length)return'';const vids=a.filter(m=>m.kind==='video').length,ph=a.length-vids;
+  const head=[vids?(vids===1?'סרטון אחד':vids+' סרטונים'):'',ph?(ph===1?'תמונה אחת':ph+' תמונות'):''].filter(Boolean).join(' ו')+(a.length===1?' מחכה':' מחכים')+' להעלאה';
+  return'<h3 style="margin:0 0 6px">'+head+'</h3>'+a.map(m=>'<div class="uprow"><div class="hrow"><span class="small">'+esc(upName(m))+'</span><span class="small num" dir="ltr">'+esc(upPct(m))+'</span></div>'+
+    '<div class="upbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+m.pct+'" aria-label="'+esc(upName(m))+'"><i style="width:'+m.pct+'%"></i></div>'+
+    (m.state==='err'?'<div class="small" style="color:var(--dn)">'+esc(m.err)+' <button class="lnk small" data-upretry="'+esc(m.qid)+'">לנסות שוב</button></div>':'')+'</div>').join('')+
+    '<div class="small muted" style="margin-top:6px">ההעלאה רצה כשהאפליקציה פתוחה, ובזמן הזה המסך לא נכבה לבד. אם היא נעצרת, היא ממשיכה מאותה נקודה כשפותחים שוב.</div>'}
+function upCard(){const t=upCardInner();return t?'<section class="card upcard" id="upcard">'+t+'</section>':''}
+function upPill(){let p=$('#uppill');const a=upLines(),show=a.length&&S.tab!=='home'&&S.tab!=='coach'&&!$('#rest.on');
+  if(!show){if(p)p.remove();return}if(!p){p=document.createElement('button');p.id='uppill';p.className='uppill';p.onclick=()=>{const b=$('nav [data-tab=home]');if(b)b.click()};document.body.appendChild(p)}
+  const avg=Math.floor(a.reduce((n,m)=>n+m.pct,0)/a.length),t=(a.length===1?'קובץ אחד':a.length+' קבצים')+' בהעלאה · '+avg+'%';if(p.textContent!==t){p.textContent=t;p.setAttribute('aria-label',t+'. לפרטים בעמוד הבית')}}
+addEventListener('uploadq',()=>{const c=$('#upcard');if(S.tab==='home'){const t=upCardInner();if(c){if(!t)keepScroll(render);else if(c.innerHTML!==t)c.innerHTML=t}else if(t&&!document.activeElement?.matches('input,textarea'))keepScroll(render)}upPill()});
 function keepScroll(fn){const y=scrollY,had=restoreY!=null;fn();if(!(had&&restoreY==null))scrollTo(0,y)}
 // keep the reading position when the page reloads by itself (a new version, or iPhone reloading an idle page)
 let restoreY=null,pendingDay=null,pendingCid=null;
@@ -1077,6 +1273,7 @@ function renderHome(){
   const t=today(),days=plan(),key=suggestDay(),d=days.find(x=>x.key===key);
   const open=S.sessions.find(s=>s.date===t&&!s.finishedAt),done=!open&&S.sessions.find(s=>s.date===t&&s.day===key&&s.finishedAt);
   let h='<div class="hero"><div><div class="sub">'+esc(heDay(t))+' · '+esc(heDate(t))+'</div><h1>שלום '+esc(c.demo?c.name:(c.name||'').split(' ')[0])+'</h1><div class="sub" aria-hidden="true">&nbsp;</div></div></div>';
+  h+=upCard();
   if(!d)h+='<div class="card muted">עוד אין תוכנית אימונים.</div>';
   h+=macroCard(c); // weight and steps live in the daily log only
   const filled=!!S.daily[t],full=filled&&dayFull(S.daily[t]);
@@ -1125,6 +1322,7 @@ function remSave(k){clearTimeout(remT);remT=setTimeout(()=>{const P=PUSH();if(!P
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-remk]')||!remData)return;const k=t.dataset.remk,def=(REM.find(x=>x[0]===k)||[])[2]||[];
   remData[k]=t.checked?def.slice():[];remSave(k);keepScroll(render)});
 async function homeClick(b){
+  if(b.dataset.upretry){window.APP_QUEUE?.retry(b.dataset.upretry);toast('מנסה שוב להעלות');return}
   if(b.id==='pushon'){const P=PUSH();if(!P)return;const pr=P.enable(); // straight from the tap: iPhone asks for permission only then
     keepScroll(render);pr.then(st=>{toast(st==='on'?'מעולה, ההתראות פועלות':st==='denied'?'ההתראות לא אושרו. אפשר לשנות בהגדרות הטלפון':'לא הצלחתי להפעיל התראות. אפשר לנסות שוב');if(S.tab==='home')keepScroll(render)});return}
   if(b.dataset.remh){const [k,x]=b.dataset.remh.split('|'),hv=+x;let a=(remData[k]||[]).slice();a=a.includes(hv)?a.filter(y=>y!==hv):[...a,hv].sort((p,q)=>p-q);
@@ -1311,28 +1509,56 @@ function ciTraining(wk){
   if(!ss.length)return'';
   return'<div class="card small"><b>אימונים השבוע:</b> '+ss.sort((a,b)=>a.date.localeCompare(b.date)).map(s=>esc(s.dayName||s.day)+' ('+esc(heDate(s.date))+')').join(' · ')+'</div>';
 }
-const mediaUrl=p=>p.url&&/^(https:\/\/|\/_blob\/|drive:)/.test(p.url)?p.url:'/_blob/'+encodeURIComponent(p.id);
+const mediaUrl=p=>p.url&&/^(https:\/\/|\/_blob\/|drive:|queue:)/.test(p.url)?p.url:'/_blob/'+encodeURIComponent(p.id);
 function ciClick(b){
   if(b.dataset.wk){S.ciWeek=b.dataset.wk;S.ciDraft=null;renderCheckin();return}
-  if(b.dataset.rmv){const v=S.ciDraft;v.media=v.media.filter(x=>x.id!==b.dataset.rmv);ciKeep();keepScroll(renderCheckin);toast('הסרטון הוסר. השינוי נשמר כששולחים');return}
+  if(b.dataset.rmv){const v=S.ciDraft;v.media.filter(x=>x.id===b.dataset.rmv&&x.q).forEach(x=>window.APP_QUEUE?.remove(x.q));v.media=v.media.filter(x=>x.id!==b.dataset.rmv);ciKeep();keepScroll(renderCheckin);toast('הסרטון הוסר. השינוי נשמר כששולחים');return}
   if(b.id==='csave')saveCheckin(b);
 }
 async function uploadMedia(inp){
   let f=inp.files?.[0];if(!f||!S.assets||!S.ciDraft)return;const kind=inp.dataset.up,cid=S.cid,wk=S.ciWeek; // the week it was picked for, also if another one is open when it ends
   const here=()=>S.ciDraft&&S.ciDraft._cid===cid&&S.ciDraft._wk===wk;
   const say=m=>{UPS['ci|'+cid+'|'+wk]=m;if(S.tab==='checkin'&&S.cid===cid&&S.ciWeek===wk){const e=$('#upst');if(e)e.textContent=m}};
-  if(kind==='video'){say('בודק את אורך הסרטון…');if(!await vidOk(f,say)){inp.value='';return}
-    f=await shrinkVid(f,n=>say('מכין את הסרטון… '+n+'%. כדאי להשאיר את המסך פתוח.'));f=asUp(f)}
+  if(kind==='video'){say('פותח את הסרטון…');const t=await trimVid(f,'סרטון לצ׳ק-אין');if(!t||t.err){inp.value='';say(t?t.err:'');return}f=t;
+    say('בודק את אורך הסרטון…');if(!await vidOk(f,say)){inp.value='';return}}
+  const Q=window.APP_QUEUE;
+  if(Q){const r=await Q.add(kind==='video'?asUp(f):f,{cid,type:kind==='video'?'video':'checkin',week:wk,label:kind},'clients/'+cid+'/checkins/'+wk).catch(()=>null);
+    if(r){if(!here()){const d=ciKept(cid,wk)||(S.cid===cid?S.checkins[wk]:null)||{};S.ciDraft={...JSON.parse(JSON.stringify(d)),_wk:wk,_cid:cid}}
+      const v=S.ciDraft;if(kind!=='video')ckLater(cid,wk,(v.media||[]).filter(x=>x.kind===kind));(v.media||[]).filter(x=>kind!=='video'&&x.kind===kind&&x.q).forEach(x=>Q.remove(x.q));
+      v.media=(v.media||[]).filter(x=>kind==='video'||x.kind!==kind);v.media.push({id:r.id,url:r.url,q:r.qid,kind,name:f.name||''});ciKeep();
+      say(kind==='video'?'הסרטון בתור להעלאה. אפשר לשלוח את הצ׳ק-אין גם לפני שהוא מסתיים.':'התמונה בתור להעלאה. לא לשכוח ללחוץ על שליחה.');if(S.tab==='checkin')softRender();return}}
+  if(kind==='video'){f=await shrinkVid(f,n=>say('מכין את הסרטון… '+n+'%. כדאי להשאיר את המסך פתוח.'));f=asUp(f)}
   const uk=cid+'|'+wk;ciUp[uk]=(ciUp[uk]||0)+1;say('מעלה '+(kind==='video'?'סרטון':'תמונה')+'…');
   try{const r=await S.assets.upload(f,{cid,type:kind==='video'?'video':'checkin',week:wk,label:kind});
     if(!here()){const d=ciKept(cid,wk)||(S.cid===cid?S.checkins[wk]:null)||{};S.ciDraft={...JSON.parse(JSON.stringify(d)),_wk:wk,_cid:cid}} // renderCheckin brings back the week on the screen
-    const v=S.ciDraft;v.media=(v.media||[]).filter(x=>kind==='video'||x.kind!==kind);
+    const v=S.ciDraft;if(kind!=='video')ckLater(cid,wk,(v.media||[]).filter(x=>x.kind===kind));v.media=(v.media||[]).filter(x=>kind==='video'||x.kind!==kind);
     v.media.push({id:r.id,url:r.url,kind,name:f.name||''});ciKeep();const more=ciUp[uk]>1;
     if(ciSent[uk])await ciAdd(cid,wk,v.media,say);else say(more?'עלה. עוד קובץ עולה…':'עלה. לא לשכוח ללחוץ על שליחה.');
     if(S.tab==='checkin')softRender()}
   catch(e){inp.value='';say('ההעלאה נכשלה'+(upErr(e)?': '+upErr(e):''))}
   if(--ciUp[uk]<1){delete ciUp[uk];delete ciSent[uk]}
 }
+// ---------- a check-in photo replaced by another of the same angle: the old file goes to Drive's trash ----------
+// Only once nothing points to it: not the check-in that was sent (read again from the server) and not the draft on the phone,
+// and only when the new photo of that angle is really in Drive. Until then it waits on the phone. The Drive script checks again before it trashes.
+let CKT=store.get('cktrash',null)||[],ckBusy=null,ckOld=false;
+function ckLater(cid,wk,items){if(!window.APP_STANDALONE||!window.APP_DRIVE?.trashPhoto)return;
+  // a photo whose upload ended a moment ago may still carry its place-holder here: its Drive file is known from the queue
+  const a=(items||[]).map(x=>{const d=x&&x.q&&window.APP_QUEUE?.done(x.q);return d?{...x,id:d.id,url:d.url}:x}).filter(x=>x&&x.id&&x.kind!=='video'&&/^drive:/.test(x.url||''));if(!a.length)return;
+  a.forEach(x=>{if(!CKT.some(y=>y.id===x.id))CKT.push({id:x.id,cid,wk,kind:x.kind,at:Date.now()})});store.set('cktrash',CKT)}
+const ckHas=(o,id)=>!!o&&JSON.stringify(o).includes('"'+id+'"');
+function ckSweep(){if(ckBusy)return ckBusy;if(ckOld||!CKT.length||!S.db||!window.APP_DRIVE?.trashPhoto)return Promise.resolve();
+  return ckBusy=(async()=>{for(const it of CKT.slice()){
+    if(Date.now()-it.at>60*864e5){CKT=CKT.filter(y=>y.id!==it.id);continue} // its replacement was removed too: the file stays where it is
+    const draft=S.ciDraft&&S.ciDraft._cid===it.cid&&S.ciDraft._wk===it.wk?S.ciDraft:ciKept(it.cid,it.wk);
+    let sent;try{const g=await S.db.doc('clients/'+it.cid+'/checkins/'+it.wk).get();sent=g.exists?g.data():null}catch(e){break}
+    if(ckHas(draft,it.id)||ckHas(sent,it.id))continue;
+    const ref=draft||sent,rep=(ref?.media||[]).find(x=>x.kind===it.kind);if(!rep||!/^drive:/.test(rep.url||''))continue; // the new photo isn't in Drive yet
+    try{await window.APP_DRIVE.trashPhoto(it.id);CKT=CKT.filter(y=>y.id!==it.id)}
+    catch(e){const c=String(e.code||'');if(c==='unknown'){ckOld=true;break} // the Drive script is still the older one: the list waits on the phone
+      if(/denied|in use/.test(c))CKT=CKT.filter(y=>y.id!==it.id);else break}
+    store.set('cktrash',CKT)}store.set('cktrash',CKT)})().finally(()=>{ckBusy=null})}
+addEventListener('online',()=>{ckSweep()});addEventListener('uploaddone',()=>setTimeout(ckSweep,2500));
 // the check-in was sent while a photo was still on its way: the photo joins it by itself, instead of staying behind in a draft
 const ciUp={},ciSent={}; // client|week -> files still uploading / the check-in was sent meanwhile
 async function ciAdd(cid,wk,media,say){const m=JSON.parse(JSON.stringify(media));
@@ -1349,13 +1575,16 @@ function ciKeep(){const v=S.ciDraft;if(!v)return;v._ed=1;const {_wk,_cid,_ed,...
 async function saveCheckin(b){
   if(!S.db){toast('אין חיבור לשמירה');return}
   const {_wk,_cid,...d}=S.ciDraft,was=JSON.stringify(S.ciDraft);const prev=S.checkins[_wk]||{};
-  const out={week:_wk,savedAt:Date.now(),media:d.media||[],feedback:prev.feedback||''};CIQ.forEach(([k])=>{if(d[k])out[k]=d[k]});
+  // a new photo that the queue stopped on (it can't reach Drive): the photo sent before stays in the check-in until a new one goes up
+  const stopped=new Set((window.APP_QUEUE?.list()||[]).filter(m=>m.state==='err').map(m=>m.qid));
+  const media=(d.media||[]).map(x=>x.q&&stopped.has(x.q)?((prev.media||[]).find(y=>y.kind===x.kind&&!y.q)||x):x);
+  const out={week:_wk,savedAt:Date.now(),media,feedback:prev.feedback||''};CIQ.forEach(([k])=>{if(d[k])out[k]=d[k]});
   if(!out.media.length&&!CIQ.some(([k])=>(out[k]||'').trim())){toast('אפשר לשלוח אחרי שעונים על שאלה אחת לפחות או מעלים תמונה');return}
   b.disabled=true;b.textContent='שולח…';
   const uk=_cid+'|'+_wk;if(ciUp[uk])ciSent[uk]=1;
   try{await S.db.doc('clients/'+_cid+'/checkins/'+_wk).set(out);S.checkins[_wk]=out;
     if(S.ciDraft&&S.ciDraft._cid===_cid&&S.ciDraft._wk===_wk&&JSON.stringify(S.ciDraft)!==was){b.disabled=false;b.textContent='שליחת הצ\'ק אין';toast('הצ\'ק אין נשלח ✓'+(ciSent[uk]&&CIQ.every(([k])=>(S.ciDraft[k]||'')===(out[k]||''))?'':' מה שנכתב אחרי הלחיצה עוד לא נשלח'));return}
-    if(!ciUp[uk])delete UPS['ci|'+uk];S.ciDraft=null;ciForget(_cid,_wk);snap();toast('הצ\'ק אין נשלח ✓'+(ciUp[uk]?' הקובץ שעוד עולה יתווסף אליו לבד':''));keepScroll(renderCheckin)}
+    if(!ciUp[uk])delete UPS['ci|'+uk];S.ciDraft=null;ciForget(_cid,_wk);snap();setTimeout(ckSweep,500);toast('הצ\'ק אין נשלח ✓'+(ciUp[uk]?' הקובץ שעוד עולה יתווסף אליו לבד':''));keepScroll(renderCheckin)}
   catch(e){delete ciSent[uk];toast('השליחה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שליחת הצ\'ק אין'}
 }
 
@@ -1859,6 +2088,7 @@ async function coachClick(b){
 
 // ---------- tabs, client picker, data ----------
 function render(){
+  setTimeout(upPill,0);
   try{
   if(S.locked){$('#main').innerHTML=(S.owner&&!S.lead?'<div class="empty"><b>עוד לא שויכו אליך מתאמנים.</b><br>המאמן הראשי יכול לשייך אותם באזור הצוות.':(S.ended||window.APP_ENDED?'<div class="empty"><b>הליווי הסתיים.</b><br>הגישה לאפליקציה נסגרה. אם תרצה לחזור, אפשר לפנות למאמן.':'<div class="empty"><b>צריך את הקישור האישי שלך.</b><br>האפליקציה נפתחת רק מהקישור שקיבלת מהמאמן. אפשר לבקש אותו ממנו.'))+
     (S.owner?'':'<div class="card" style="margin-top:12px"><label for="jcode" style="font-weight:600">כניסת מאמן</label><div class="small muted" style="margin:2px 0 6px">קיבלת קוד כניסה מהמאמן הראשי? אפשר להקליד אותו כאן.</div><div class="tdadd"><input id="jcode" dir="ltr" autocapitalize="characters" maxlength="12"><button class="btn pri sm" id="jgo">כניסה</button></div></div>')+'</div>';return}
@@ -1927,7 +2157,7 @@ $('#cl').onchange=e=>{selectClient(e.target.value);render()};
 function selectClient(id){
   if(!S.clients[id]||id===S.cid&&S.subs.length)return;
   {const k=store.get('bugd',null);S.bugTxt=k&&k.cid===id?k.t:'';S.bugScr=S.bugTxt?k.scr:null;S.bugOpen=!!S.bugTxt} // a report that was being written when the app closed
-  bugFlush();
+  bugFlush();setTimeout(ckSweep,4000);
   S.cid=id;S.cur=null;S.dayKey=pendingDay;pendingDay=null;if(pendingCid&&pendingCid!==id)restoreY=null;pendingCid=null;S.dailyDraft=null;S.ciDraft=null;S.sessions=[];S.daily={};S.checkins={};S.todo={};
   S.loaded.sessions=S.loaded.daily=S.loaded.checkins=S.loaded.todo=false; // home waits for the to-do ticks too: a tick before they arrive would replace the day's list
   const hv=S.owner?id:(S.clients[id].key||id);if(location.hash.slice(1)!==hv)history.replaceState(null,'','#'+hv);
@@ -1936,7 +2166,7 @@ function selectClient(id){
   const base='clients/'+id+'/';
   const lt=setTimeout(()=>{if(!S.loaded.sessions)sync('לא מצליח להתחבר כרגע')},10000);
   S.subs.push(S.db.collection(base+'sessions').onSnapshot(q=>{clearTimeout(lt);
-    S.sessions=withPending(id,q.docs.map(d=>({id:d.id,...d.data()})));if(!S.loaded.sessions){flushWorkout();if(/^לא מצליח/.test($('#sync').textContent))sync('')}
+    S.sessions=withPending(id,q.docs.map(d=>({id:d.id,...d.data()})));setTimeout(qFix,0);if(!S.loaded.sessions){flushWorkout();if(/^לא מצליח/.test($('#sync').textContent))sync('')}
     if(!q.metadata.fromCache||q.size>0)S.loaded.sessions=true; // an empty cached answer is not proof of no data
     if(S.tab!=='workout'){softRender();return}
     if(S.cur&&(saving||wPend(S.cid,S.cur.id)))return; // our own edit wins

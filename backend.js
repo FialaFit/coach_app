@@ -134,13 +134,13 @@
 
   // ---------- photos and videos in the coach's Google Drive, when config.js names his Drive script ----------
   // Each client has a folder with "תמונות צ'ק-אין" (one folder per week) and "סרטוני טכניקה". Files stay private in his Drive.
-  const DRIVE=C.drive||'';const CH=8*1024*1024; // 8 MB pieces: Google's upload needs multiples of 256 KB, the script takes up to about 50 MB a call
+  const DRIVE=C.drive||'';const CH=2*1024*1024; // 2 MB pieces (Google's upload needs multiples of 256 KB): the percentage moves often, and a dropped piece costs little
   const tok=async()=>{const {data}=await sb.auth.getSession();return data?.session?.access_token||''};
   // one dropped piece doesn't lose the whole upload: each piece is tried up to 4 times
   const again=async f=>{for(let i=0;;i++){try{return await f()}catch(e){if(i>=3||e.fin)throw e;await new Promise(r=>setTimeout(r,[1000,3000,7000][i]))}}};
   let starts=Promise.resolve(); // folders are made one upload at a time: two photos sent together could make the same folder twice
   const call=async q=>{let r,j;try{r=await fetch(DRIVE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q)});j=await r.json()}catch(e){throw new Error('החיבור נותק. אפשר לנסות שוב כשהקליטה טובה יותר')}
-    if(j.error){const m={size:'הקובץ גדול מדי (עד 300MB)',denied:'אין הרשאה',login:'צריך להתחבר מחדש'}[j.error],e=new Error(m||'שמירה בדרייב נכשלה');e.fin=!!m;throw e}return j};
+    if(j.error){const m={size:'הקובץ גדול מדי (עד 300MB)',denied:'אין הרשאה',login:'צריך להתחבר מחדש'}[j.error],e=new Error(m||'שמירה בדרייב נכשלה');e.fin=!!m;e.code=String(j.error);throw e}return j};
   const readBuf=bl=>bl.arrayBuffer?bl.arrayBuffer():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsArrayBuffer(bl)});
   const b64=buf=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
   const shrink=f=>new Promise(res=>{ // a phone photo is 3-8 MB; 1600 px is plenty to compare check-ins and saves Drive space
@@ -153,7 +153,8 @@
     let s0=0,id=null;while(!id){const part=await readBuf(f.slice(s0,Math.min(s0+CH,f.size)));const r=await again(()=>call({a:'chunk',u:st.u,s:s0,n:f.size,d:b64(part)}));
       if(r.id)id=r.id;else if(r.next>s0)s0=r.next;else throw new Error('שמירה בדרייב נכשלה')}
     return{id,url:'drive:'+id}};
-  window.APP_DRIVE=DRIVE?{folders:async cid=>call({a:'folders',t:await tok(),cid}),trash:async cid=>call({a:'trash',t:await tok(),cid})}:null;
+  window.APP_DRIVE=DRIVE?{folders:async cid=>call({a:'folders',t:await tok(),cid}),trash:async cid=>call({a:'trash',t:await tok(),cid}),
+    trashPhoto:async id=>call({a:'trashck',t:await tok(),id})}:null; // a replaced check-in photo; the script itself checks it is a photo of this login's client that no sent check-in shows
   // showing them: a photo is fetched through the script; a video opens in Drive for the head coach
   const seen=new Map();let ownerP=null;
   const show=async el=>{const id=el.getAttribute('src').slice(6);el.removeAttribute('src');
@@ -215,6 +216,97 @@
       set:async(kind,hours)=>{await start();const {data,error}=await sb.rpc('reminder_set',{k:kind,hrs:hours,z:tz()});if(error)throw error;return!!data}};
     const forget=async()=>{if(!reg)return;const sub=await reg.pushManager.getSubscription();if(sub)await sb.rpc('push_unsubscribe',{ep:sub.endpoint})}; // signing out: the server forgets this phone; signing in again brings it back
     window.APP_PUSH={state,enable,disable,schedule,cancel,reminders,forget};
+  })();
+  // ---------- upload queue: a photo or video is kept on the phone and goes up by itself, piece by piece ----------
+  // The workout doesn't wait: the app gets a "queue:<id>" placeholder at once, and the real Drive address when the upload ends.
+  // It goes on from the last piece after the screen locks, the connection drops or the app is closed, as soon as the app is open again.
+  (()=>{
+    if(!DRIVE||!window.indexedDB)return;
+    let dbp=null;const idb=()=>dbp||(dbp=new Promise((ok,no)=>{const q=indexedDB.open('upq',1);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'qid'});if(!d.objectStoreNames.contains('blob'))d.createObjectStore('blob')};q.onsuccess=()=>ok(q.result);q.onerror=()=>{dbp=null;no(q.error)}}));
+    const tx=(st,mode,fn)=>idb().then(d=>new Promise((ok,no)=>{const t=d.transaction(st,mode),o=t.objectStore(st);let out;const rq=fn(o);if(rq)rq.onsuccess=()=>{out=rq.result};t.oncomplete=()=>ok(out);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||new Error('abort'))}));
+    const putMeta=m=>tx('meta','readwrite',o=>o.put(m)),allMeta=()=>tx('meta','readonly',o=>o.getAll()).then(a=>(a||[]).sort((x,y)=>x.at-y.at));
+    const getMeta=q=>tx('meta','readonly',o=>o.get(q)),putBlob=(q,b)=>tx('blob','readwrite',o=>o.put(b,q)),getBlob=q=>tx('blob','readonly',o=>o.get(q));
+    const drop=async q=>{try{await tx('meta','readwrite',o=>o.delete(q))}catch{}try{await tx('blob','readwrite',o=>o.delete(q))}catch{}};
+    const live={};let items=[],running=false,wakeL=null,kickT=null;
+    const DONE='upq_done',doneMap=()=>{try{return JSON.parse(localStorage.getItem(DONE)||'{}')}catch{return{}}};
+    const saveDone=(q,v)=>{const m=doneMap(),t=Date.now();m[q]=v;for(const k in m)if(t-(m[k].at||0)>45*864e5)delete m[k];try{localStorage.setItem(DONE,JSON.stringify(m))}catch{}};
+    const emit=()=>{try{dispatchEvent(new Event('uploadq'))}catch{}};
+    const pctOf=m=>{const l=live[m.qid];if(m.state==='prep')return l?.prep||0;if(!m.size)return 0;let b=m.next||0;
+      if(l&&l.t0&&l.speed){b+=Math.min(l.piece*0.9,(Date.now()-l.t0)*l.speed)} // inside a piece: moves by the speed measured so far
+      return Math.max(0,Math.min(99,Math.floor(b/m.size*100)))};
+    const left=m=>{const l=live[m.qid];if(!l||!l.speed||!m.size)return null;return Math.round((m.size-(m.next||0))/l.speed/1000)};
+    const list=()=>items.filter(m=>m.state!=='done').map(m=>({qid:m.qid,kind:m.ctx.type,ex:m.ctx.ex||'',label:m.ctx.label||'',cid:m.cid,name:m.name,size:m.size,state:m.state,err:m.err||'',pct:pctOf(m),left:left(m)}));
+    const wake=async()=>{const busy=items.some(m=>m.state!=='done'&&m.state!=='err');
+      if(busy&&!document.hidden&&!wakeL){try{wakeL=await navigator.wakeLock?.request('screen');wakeL?.addEventListener?.('release',()=>{wakeL=null})}catch{wakeL=null}}
+      if(!busy&&wakeL){try{await wakeL.release()}catch{}wakeL=null}};
+    const later=ms=>{clearTimeout(kickT);kickT=setTimeout(kick,ms)};
+    const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+    const visible=()=>document.hidden?new Promise(r=>{const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);r()}};document.addEventListener('visibilitychange',f)}):Promise.resolve();
+    // the finished file replaces its placeholder: first the app's own copy (it saves it as usual), and if nothing on this phone held it, the stored record
+    const finish=async(m,id)=>{const url='drive:'+id,ph='queue:'+m.qid;saveDone(m.qid,{id,url,at:Date.now()});
+      const ev=new CustomEvent('uploaddone',{detail:{qid:m.qid,id,url,handled:false}});try{dispatchEvent(ev)}catch{}
+      if(!ev.detail.handled&&m.path){try{const d=await fetchDoc(m.path);if(d){const patch={};for(const k in d){const t=JSON.stringify(d[k]);if(t&&t.includes('"'+ph+'"'))patch[k]=JSON.parse(t.split('"'+ph+'"').join('"'+url+'"'))}
+        if(Object.keys(patch).length)await doc(m.path).update(patch)}}catch{}}};
+    const status=async m=>{try{const r=await call({a:'status',u:m.u,n:m.size});if(r.id)return{id:r.id};if(typeof r.next==='number')return{next:r.next}}catch(e){if(/drive (404|410)/.test(e.code||''))return{gone:true};if(e.fin)throw e;return null}return null}; // an older Drive script has no "status": go on from the last piece it confirmed
+    async function one(m){
+      let blob=await getBlob(m.qid);
+      if(!blob){m.state='err';m.err='הקובץ לא נשמר בטלפון. אפשר לבחור אותו שוב.';await putMeta(m);return}
+      if(!m.prepared){await visible();m.state='prep';live[m.qid]={prep:0};emit();
+        let f=blob;try{f=m.ctx.type==='checkin'?await shrink(blob):(window.APP_QUEUE.prepare?await window.APP_QUEUE.prepare(blob,n=>{live[m.qid]={prep:n};emit()}):blob)}catch{f=blob}
+        if(!(await getMeta(m.qid)))return; // removed while it was being prepared
+        if(f!==blob){await putBlob(m.qid,f);blob=f}m.prepared=true;m.size=blob.size;m.mime=blob.type||m.mime;m.name=blob.name||m.name;m.state='wait';await putMeta(m)}
+      let resumed=!!m.u;
+      for(let restarts=0;;){
+        if(!(await getMeta(m.qid)))return; // removed (replaced or deleted) while waiting: it must not come back
+        if(!m.u){const ctx=m.ctx;const st=await(starts=starts.catch(()=>{}).then(()=>again(async()=>call({a:'start',t:await tok(),cid:m.cid,type:ctx.type,week:ctx.week,label:ctx.label,ex:ctx.ex,day:ctx.day,size:m.size,mime:m.mime||'',fname:m.name||''}))));
+          m.u=st.u;m.next=0;resumed=false;await putMeta(m)}
+        if(resumed){const s=await status(m);resumed=false;if(s&&s.id){await finish(m,s.id);return}if(s&&s.gone){m.u=null;m.next=0;await putMeta(m);continue}if(s&&typeof s.next==='number'){m.next=s.next;await putMeta(m)}}
+        m.state='up';emit();
+        while(true){
+          if(!(await getMeta(m.qid)))return;
+          const s0=m.next||0,e0=Math.min(s0+CH,m.size),part=await readBuf(blob.slice(s0,e0)),t0=Date.now();
+          live[m.qid]={...(live[m.qid]||{}),t0,piece:e0-s0};emit();
+          let r;try{r=await again(()=>call({a:'chunk',u:m.u,s:s0,n:m.size,d:b64(part)}))}
+          catch(e){live[m.qid].t0=0;if(/drive (404|410)|address/.test(e.code||'')&&restarts<2){restarts++;m.u=null;m.next=0;await putMeta(m);break}throw e}
+          const dt=Math.max(1,Date.now()-t0),l=live[m.qid];l.speed=l.speed?l.speed*0.5+(e0-s0)/dt*0.5:(e0-s0)/dt;l.t0=0;
+          if(r.id){await finish(m,r.id);return}
+          if(r.next>s0){m.next=r.next;await putMeta(m);emit();continue}
+          const st=await status(m);if(st&&st.id){await finish(m,st.id);return}
+          if(st&&st.next>s0){m.next=st.next;await putMeta(m);continue}
+          if(restarts<2){restarts++;m.u=null;m.next=0;await putMeta(m);break}throw new Error('שמירה בדרייב נכשלה')}
+      }
+    }
+    async function run(){if(running)return;running=true;let wait=0;
+      try{for(;;){items=await allMeta();emit();wake();
+        const m=items.find(x=>x.state!=='err'&&x.state!=='done');if(!m)break;
+        if(navigator.onLine===false){wait=15000;break}
+        try{await one(m);if(!(await getMeta(m.qid))||m.state==='err'){}else{await drop(m.qid)}delete live[m.qid];items=await allMeta();emit()}
+        catch(e){delete live[m.qid];if(e.fin&&!/להתחבר/.test(e.message)){m.state='err';m.err=e.message;await putMeta(m)}else{m.state='wait';m.err='';m.tries=(m.tries||0)+1;if(m.tries%3===0&&m.next>0&&navigator.onLine!==false){m.u=null;m.next=0} // the same piece keeps failing: start this file over
+          await putMeta(m);wait=Math.min(60000,m.tries*15000);break}}}}
+      catch{wait=30000}finally{running=false;items=await allMeta().catch(()=>items);emit();wake();if(wait)later(wait)}}
+    const kick=()=>{clearTimeout(kickT);if(!running)start().then(run).catch(()=>later(30000))};
+    const qline=q=>{const m=list().find(x=>x.qid===q),d=doneMap()[q];
+      if(d)return null;if(!m)return'הקובץ עוד עולה מהטלפון של המתאמן';
+      if(m.state==='err')return'ההעלאה נעצרה: '+m.err;if(m.state==='prep')return'מכין את הקובץ להעלאה… '+m.pct+'%';
+      const t=m.left!=null&&m.state==='up'?(m.left<60?' · עוד פחות מדקה':' · עוד כ-'+Math.ceil(m.left/60)+' דק׳'):'';
+      return(m.state==='up'?'מעלה… ':'בתור להעלאה · ')+m.pct+'%'+t};
+    const paint=()=>document.querySelectorAll('[data-qwait]').forEach(el=>{const q=el.dataset.qwait,t=qline(q);if(t==null){const d=doneMap()[q];const v=document.createElement(el.dataset.tag||'video');if(v.tagName==='VIDEO'){v.controls=true;v.playsInline=true}v.setAttribute('src',d.url);el.replaceWith(v);return}if(el.textContent!==t)el.textContent=t});
+    const swap=el=>{const q=el.getAttribute('src').slice(6),d=doneMap()[q];if(d){el.setAttribute('src',d.url);return}
+      const w=document.createElement('div');w.className='small muted qwait';w.dataset.qwait=q;w.dataset.tag=el.tagName.toLowerCase();w.setAttribute('role','status');w.style.margin='6px 0';el.replaceWith(w);paint()};
+    new MutationObserver(()=>document.querySelectorAll('img[src^="queue:"],video[src^="queue:"]').forEach(swap)).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+    addEventListener('uploadq',paint);
+    window.APP_QUEUE={
+      // keep the file on the phone and hand back a placeholder at once; null if the phone can't keep it (then upload directly)
+      add:async(file,ctx,path)=>{const qid='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+        const m={qid,cid:ctx.cid,ctx:{type:ctx.type,week:ctx.week||'',label:ctx.label||'',ex:ctx.ex||'',day:ctx.day||''},name:file.name||'',mime:file.type||'',size:file.size,u:null,next:0,state:'wait',err:'',at:Date.now(),path:path||'',prepared:!!ctx.prepared};
+        try{await putBlob(qid,file);await putMeta(m)}catch(e){await drop(qid);return null}
+        items.push(m);emit();setTimeout(kick,0);return{id:'queue:'+qid,url:'queue:'+qid,qid}},
+      remove:async qid=>{await drop(String(qid).replace(/^queue:/,''));items=items.filter(m=>m.qid!==String(qid).replace(/^queue:/,''));emit();wake()},
+      retry:async qid=>{const m=await getMeta(qid);if(m){m.state='wait';m.err='';m.tries=0;await putMeta(m)}kick()},
+      list,done:q=>doneMap()[String(q).replace(/^queue:/,'')]||null,kick,prepare:null};
+    addEventListener('online',kick);document.addEventListener('visibilitychange',()=>{wake();if(!document.hidden)kick()});
+    setInterval(()=>{if(items.some(m=>m.state==='up'||m.state==='prep'))emit()},1000); // the percentage moves between pieces too
+    allMeta().then(a=>{items=a;emit();if(a.some(m=>m.state!=='done'))kick()}).catch(()=>{});
   })();
   window.APP_STANDALONE=true;
 })();
