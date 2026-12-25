@@ -263,6 +263,7 @@ table.wk tr.on td{background:var(--acc2)}table.wk tr.avg td{font-weight:700;bord
 .wleg i{display:inline-block;vertical-align:middle;margin-inline-end:6px}
 .wleg .l{width:18px;height:3px;border-radius:2px;background:var(--chl)}
 .wleg .p{width:7px;height:7px;border-radius:50%;background:var(--mut);opacity:.6}
+.wleg .p.last{width:10px;height:10px;background:var(--acc);opacity:1}
 .wrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .wrow:last-child{border-bottom:0}
 .d.up{color:var(--up)}.d.dn{color:var(--dn)}
@@ -278,6 +279,7 @@ table.wk tr.on td{background:var(--acc2)}table.wk tr.avg td{font-weight:700;bord
 .fill7 .part .o{background:light-dark(#e8730c,#ff9f43);border-color:light-dark(#e8730c,#ff9f43)}
 .fill7 .o svg{width:12px;height:12px}
 .fill7cap{font-size:13px;color:var(--mut);margin:0 2px 6px;text-align:center}
+.nbad{color:var(--acc);margin-top:4px;font-weight:600}
 .dwarn{background:var(--midbg);border:1.5px solid color-mix(in srgb,var(--mid) 55%,transparent);border-radius:14px;padding:12px;margin-top:14px}
 .dwarn p{margin:0 0 10px;font-weight:600}.dwarn .row{display:flex;gap:8px;flex-wrap:wrap}.dwarn .row .btn{flex:1}
 .tgt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.tgt input{width:9em;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:6px 10px;font-size:16px}
@@ -432,7 +434,9 @@ const weekStart=s=>{const d=parseYmd(s);d.setDate(d.getDate()-d.getDay());return
 const heDate=s=>{if(!s)return'';const d=parseYmd(s);return d.getDate()+'.'+(d.getMonth()+1)};
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 const heDay=s=>'יום '+DAYS[parseYmd(s).getDay()];
-const num=v=>{if(v==null)return null;let t=String(v).trim();if(t==='')return null;if(/^[1-9]\d{0,2}(,\d{3})+$/.test(t))t=t.replace(/,/g,''); // 10,000 is ten thousand; 72,5 is 72.5
+// spaces and invisible marks are never part of a number: some keyboards (Android) add a space after the dot, so "71. 3" is 71.3
+const NUMWS=/[\s\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
+const num=v=>{if(v==null)return null;let t=String(v).replace(NUMWS,'');if(t==='')return null;if(/^[1-9]\d{0,2}(,\d{3})+$/.test(t))t=t.replace(/,/g,''); // 10,000 is ten thousand; 72,5 is 72.5
   const n=Number(t.replace(',','.'));return isFinite(n)?n:null};
 const fmt=n=>n==null?'':(Math.round(n*10)/10).toString();
 const fmtKg=n=>n==null?'':(Math.round(n*100)/100).toString(); // lifted weight as it was typed: small plates give 41.25, not 41.3
@@ -484,7 +488,7 @@ const applies=(k,v)=>TRAIN_ONLY.includes(k)?didTrain(v):PART_ONLY.includes(k)?(v
 // a saved day is full when every question that applies to it is answered (notes are optional; the cardio details only when cardio is yes)
 function dayFull(v){if(!v)return false;for(const q of QS){const k=q[1];if(q[0]==='sec'||k==='notes')continue;
   if(!applies(k,v))continue;if(k==='cardioWhat'&&v.cardio!=='כן')continue;
-  if(v[k]==null||String(v[k]).trim()==='')return false}return true}
+  if(v[k]==null||String(v[k]).trim()==='')return false;if(q[0]==='num'&&num(v[k])==null)return false}return true}
 const CIQ=[
  ['general','איך עבר השבוע? מה היה טוב?'],
  ['training','אימונים: איך הרגישו, שיאים, כאבים או פציעות?'],
@@ -820,6 +824,7 @@ function weightSvg(all,w){
   chX=i=>xd(pts[i].d);chY=y;chTop=pt;chH=ih;chLine=true;
   return'<div class="ax ay" dir="rtl">משקל (ק״ג)</div><svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" style="direction:ltr" role="img" aria-label="גרף משקל: שקילות יומיות וממוצע שבועי לפי תאריך">'+g+
    pts.map(p=>'<circle cx="'+xd(p.d).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="'+DR.toFixed(1)+'" style="fill:var(--mut);opacity:.55"/>').join('')+
+   (()=>{const L=all[all.length-1];return L&&L.d>=from?'<circle class="wlast" cx="'+xd(L.d).toFixed(1)+'" cy="'+y(L.v).toFixed(1)+'" r="'+(DR+2).toFixed(1)+'" style="fill:var(--acc);stroke:var(--card);stroke-width:1.5"/>':''})()+ // the latest weigh-in: red and a bit larger
    (wPts.length>1?'<path d="'+line+'" style="stroke:var(--chl);fill:none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>':'')+
 
    '<line class="guide" x1="-20" x2="-20" y1="'+pt+'" y2="'+(pt+ih)+'" style="stroke:var(--mut)" stroke-dasharray="3 3" visibility="hidden"/>'+
@@ -843,11 +848,12 @@ function showWeight(){
   if(!all.length)h+='<div class="card muted">עוד אין ימים עם משקל ביומן. אחרי שימלאו משקל ביומן היומי הוא יופיע כאן.</div>';
   else{
     h+='<div class="card"><div class="small muted" style="margin-bottom:4px">השקילות היומיות קופצות. הקו הכחול הוא הממוצע של 7 הימים האחרונים בכל נקודה, והוא מראה את המגמה האמיתית.</div>'+(()=>{const cp=phaseOn(wC(),today());return cp?'<div class="small" style="margin-bottom:4px">השלב הנוכחי: <b>'+esc(cp.name)+'</b>, מ-'+esc(heDate(cp.from))+'</div>':''})()+WRANGES()+'<div class="chart"></div></div>';
-    h+='<div class="wleg"><span><i class="l"></i>ממוצע 7 ימים</span><span><i class="p"></i>שקילה יומית</span></div>';
-    const wf=wFrom(),wk=weekRows(all).filter(a=>a.d>=wf).reverse();
-    h+='<div class="sec" style="margin-top:6px">ממוצע 7 ימים, בסוף כל שבוע</div><div class="card">'+(wk.length?'':'<div class="small muted">אין שקילות בטווח הזה.</div>')+wk.slice(0,shAll?wk.length:6).map((a,i)=>{const pv=wk[i+1],d=pv?a.v-pv.v:null;
-      return'<div class="wrow"><span>'+esc(heDay(a.d))+' '+esc(heDate(a.d))+'</span><span><b class="num">'+esc(fmt(a.v))+'</b> ק״ג'+(d!=null?' <span class="small num" style="color:var(--'+(d<0?'dn':'up')+')">'+(d>0?'+':'')+esc(fmt(d))+'</span>':'')+'</span></div>'}).join('')+
-      (wk.length>6?'<button class="btn ghost" data-more="1" style="width:100%;margin-top:6px">'+(shAll?'הצג פחות':'הצג הכול')+'</button>':'')+'</div>';
+    h+='<div class="wleg"><span><i class="l"></i>ממוצע 7 ימים</span><span><i class="p"></i>שקילה יומית</span><span><i class="p last"></i>שקילה אחרונה</span></div>';
+    // every weigh-in in the chosen range, each with its own date, newest first (the 7-day average is the blue line; weekRows() can bring it back as rows)
+    const wf=wFrom(),wk=all.filter(a=>a.d>=wf).reverse(),N=7;
+    h+='<div class="sec" style="margin-top:6px">כל השקילות</div><div class="card">'+(wk.length?'':'<div class="small muted">אין שקילות בטווח הזה.</div>')+wk.slice(0,shAll?wk.length:N).map(a=>
+      '<div class="wrow"><span>'+esc(heDay(a.d))+' '+esc(heDate(a.d))+'</span><span><b class="num">'+esc(fmt(a.v))+'</b> ק״ג</span></div>').join('')+
+      (wk.length>N?'<button class="btn ghost" data-more="1" style="width:100%;margin-top:6px">'+(shAll?'הצג פחות':'הצג הכול ('+wk.length+')')+'</button>':'')+'</div>';
   }
   const fresh=$('#sheet').hidden;$('#shC').innerHTML=h;if(fresh)shY=scrollY;const sh=$('#sheet');sh.hidden=false;if(fresh)sh.scrollTop=0;document.body.style.overflow='hidden';
   const ch=sh.querySelector('.chart');if(ch)ch.innerHTML=weightSvg(all,Math.max(280,Math.min(680,(ch.clientWidth||sh.clientWidth-56||320))));
@@ -900,6 +906,10 @@ $('#main').addEventListener('click',ev=>{
 });
 // where notifications that were turned down can be turned back on: on Android they belong to Chrome's settings for the site, on iPhone to the phone's settings
 const PUSH_OFF=()=>/Android/i.test(navigator.userAgent)&&!matchMedia('(display-mode: standalone)').matches?'ההתראות כבויות לאתר הזה. אפשר להדליק אותן בכרום: נגיעה בסמל שליד הכתובת, ואז ״הרשאות״ ו״התראות״.':'ההתראות כבויות לאפליקציה הזאת. אפשר להדליק אותן בהגדרות הטלפון, תחת ״התראות״.';
+(()=>{const sel='input[inputmode=decimal],input[inputmode=numeric]';
+  const clean=t=>{const v=t.value,c=v.replace(NUMWS,'');if(c===v)return false;let p=null;try{p=t.selectionStart}catch{}const at=p==null?c.length:v.slice(0,p).replace(NUMWS,'').length;t.value=c;try{if(document.activeElement===t)t.setSelectionRange(at,at)}catch{}return true};
+  document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches(sel)||e.isComposing)return;clean(t)},true); // before the app reads the field
+  document.addEventListener('compositionend',e=>{const t=e.target;if(t.matches&&t.matches(sel)&&clean(t))t.dispatchEvent(new Event('input',{bubbles:true}))},true)})();
 function pushRow(){const P=PUSH();if(!P)return'';const st=P.state();if(st==='on'||st==='unsupported'||store.get('pushHide_'+st,false))return'';
   const t={home:'כדי לקבל התראה כשהמנוחה נגמרת, גם כשהמסך כבוי, צריך לפתוח את האפליקציה מהאייקון במסך הבית (ב-Safari: כפתור השיתוף, ואז ״הוספה למסך הבית״).',
     denied:PUSH_OFF(),
@@ -984,7 +994,8 @@ const VID_UNKNOWN='לא הצלחתי לבדוק את אורך הסרטון, אז
 // iPhone videos come as .mov (QuickTime, often HEVC), sometimes with no type at all. The Claude version's storage takes them as mp4; the site sends them to Drive as they are.
 const asUp=f=>!window.APP_STANDALONE&&(!f.type||/quicktime|hevc|x-m4v/i.test(f.type))?new File([f],(f.name||'video').replace(/\.[^.]+$/,'')+'.mp4',{type:'video/mp4'}):f;
 const upErr=e=>{const m=String(e?.message||e?.code||'');return/unsupported|type/i.test(m)?'סוג הקובץ לא התקבל. אפשר לנסות שוב, ואם זה חוזר, לשמור את הסרטון מחדש מהגלריה.':/large|size|limit/i.test(m)?'הקובץ גדול מדי.':m};
-const vidOk=async(f,say)=>{if(f.size>300*1024*1024){say('הסרטון גדול מדי. אפשר לקצר אותו בטלפון או לצלם רק את הסט.');return false}const d=f._len!=null?f._len:await vidDur(f); // a length the trim screen already read from the file itselfif(d==null){say(VID_UNKNOWN);return false}if(d>VID_MAX+0.5){say(VID_LONG);return false}
+const vidOk=async(f,say)=>{if(f.size>300*1024*1024){say('הסרטון גדול מדי. אפשר לקצר אותו בטלפון או לצלם רק את הסט.');return false}const d=f._len!=null?f._len:await vidDur(f); // a length the trim screen already read from the file itself
+  if(d==null){say(VID_UNKNOWN);return false}if(d>VID_MAX+0.5){say(VID_LONG);return false}
   // the Claude version stores files of up to 32 MB (about half a minute of iPhone video); the site keeps videos in Drive with no such limit
   if(!window.APP_STANDALONE&&f.size>32*1024*1024){say('בגרסת הבדיקה ב-Claude אפשר להעלות סרטון עד 32MB, בערך חצי דקה מהאייפון. באתר הסרטונים נשמרים בדרייב, ושם המגבלה היא רק דקה ורבע.');return false}
   return true};
@@ -1503,7 +1514,7 @@ $('#main').addEventListener('change',ev=>{
 });
 $('#main').addEventListener('input',ev=>{
   const t=ev.target;
-  if(S.tab==='daily'&&t.dataset.k){S.dailyDraft[t.dataset.k]=t.value;S.dailyDraft._edited=1;snap();dMark()}
+  if(S.tab==='daily'&&t.dataset.k){if(t.getAttribute('aria-invalid')){t.removeAttribute('aria-invalid');t.parentElement.querySelector('.nbad')?.remove()}S.dailyDraft[t.dataset.k]=t.value;S.dailyDraft._edited=1;snap();dMark()}
   if(t.id==='bugtxt'){S.bugTxt=t.value;bugKeep()}
   if(S.tab==='coach'){const P=S.planDraft;
     if(P&&t.dataset.pd){const [i,k]=t.dataset.pd.split('|');if(P.days[+i]){P.days[+i][k]=t.value;pdMark()}}
@@ -1522,6 +1533,9 @@ function dailyClick(b){
   if(b.id==='wthist'){wCid=null;shAll=false;wRange=phaseOn(S.cid,today())?'ph':'3m';showWeight();return}
   if(b.dataset.fday){const nd=b.dataset.fday,goDay=()=>{S.dailyDate=nd;S.dailyPicked=nd!==today();S.dailyDraft=null;renderDaily();savePos()};if(nd!==S.dailyDate&&dDirty()){askLeave(goDay);return}goDay();return}
   if(b.id==='dback'){const k=b.dataset.k;$('.dwarn')?.remove();const f=document.querySelector('[data-k="'+k+'"]');if(f){f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return}
+  if(b.id==='dsave'||b.id==='dsave2'){const v=S.dailyDraft,bad=QS.find(q=>q[0]==='num'&&applies(q[1],v)&&v[q[1]]!=null&&String(v[q[1]]).replace(NUMWS,'')!==''&&num(v[q[1]])==null);
+    if(bad){const f=document.querySelector('[data-k="'+bad[1]+'"]');document.querySelectorAll('.nbad').forEach(x=>x.remove());
+      if(f){f.insertAdjacentHTML('afterend','<div class="nbad small" role="alert">זה לא נראה כמו מספר. אפשר לתקן ולשמור שוב.</div>');f.setAttribute('aria-invalid','true');f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return}}
   if(b.id==='dsave2'){saveDaily(document.getElementById('dsave'));return}
   if(b.id==='dsave'){const v=S.dailyDraft,miss=[['weight','משקל'],['steps','צעדים']].filter(([k])=>v[k]==null||String(v[k]).trim()==='');
     if(miss.length&&!document.querySelector('.dwarn')){b.parentElement.insertAdjacentHTML('beforebegin','<div class="dwarn" role="alert"><p>לא מילאת '+miss.map(x=>x[1]).join(' ו')+'. לשמור בכל זאת?</p><div class="row"><button class="btn pri" id="dsave2">שמירה בכל זאת</button><button class="btn" id="dback" data-k="'+miss[0][0]+'">חזרה למילוי</button></div></div>');return}}
