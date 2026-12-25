@@ -279,6 +279,15 @@ table.wk tr.on td{background:var(--acc2)}table.wk tr.avg td{font-weight:700;bord
 .fill7 .part .o{background:light-dark(#e8730c,#ff9f43);border-color:light-dark(#e8730c,#ff9f43)}
 .fill7 .o svg{width:12px;height:12px}
 .fill7cap{font-size:13px;color:var(--mut);margin:0 2px 6px;text-align:center}
+.q .req{color:var(--acc);margin-inline-start:3px;font-weight:700;display:none}.q.rq .req{display:inline}
+.srx{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.q:not(.rq) .rqs,.q:not(.miss) .msr{display:none}
+.q.miss>label,.q.miss>.ql{color:var(--acc)}
+#missnav{position:fixed;left:6px;z-index:10;direction:ltr;flex-direction:row-reverse;display:flex;align-items:center;gap:2px;transition:opacity .15s}#missnav[hidden]{display:none}
+#missnav #mnext{width:44px;height:44px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;color:var(--acc);cursor:pointer}
+#missnav #mnext svg{width:30px;height:30px;padding:5px;border-radius:50%;background:color-mix(in srgb,var(--card) 85%,transparent);border:1.5px solid var(--acc);box-sizing:border-box}
+#missnav .mcnt{font-size:13px;font-weight:700;color:var(--acc);min-width:10px;background:var(--bg);border-radius:6px;padding:1px 4px;line-height:16px;text-align:center}
+#missnav.under{opacity:.3;pointer-events:none}
+.chip .ck.part{background:light-dark(#e8730c,#ff9f43)}
 .nbad{color:var(--acc);margin-top:4px;font-weight:600}
 .dwarn{background:var(--midbg);border:1.5px solid color-mix(in srgb,var(--mid) 55%,transparent);border-radius:14px;padding:12px;margin-top:14px}
 .dwarn p{margin:0 0 10px;font-weight:600}.dwarn .row{display:flex;gap:8px;flex-wrap:wrap}.dwarn .row .btn{flex:1}
@@ -486,9 +495,14 @@ const didTrain=v=>v&&(v.trained==='מלא'||v.trained==='חלקי');
 const PART_ONLY=['partWhat','partWhy'];
 const applies=(k,v)=>TRAIN_ONLY.includes(k)?didTrain(v):PART_ONLY.includes(k)?(v&&v.trained==='חלקי'):true;
 // a saved day is full when every question that applies to it is answered (notes are optional; the cardio details only when cardio is yes)
-function dayFull(v){if(!v)return false;for(const q of QS){const k=q[1];if(q[0]==='sec'||k==='notes')continue;
-  if(!applies(k,v))continue;if(k==='cardioWhat'&&v.cardio!=='כן')continue;
-  if(v[k]==null||String(v[k]).trim()==='')return false;if(q[0]==='num'&&num(v[k])==null)return false}return true}
+// required in the daily log: everything that applies that day except the notes; the cardio details only after cardio
+const dReq=(k,v)=>k!=='notes'&&applies(k,v)&&(k!=='cardioWhat'||v.cardio==='כן');
+function dMissing(v){if(!v)return[];return QS.filter(q=>q[0]!=='sec'&&dReq(q[1],v)&&(v[q[1]]==null||String(v[q[1]]).trim()===''||(q[0]==='num'&&num(v[q[1]])==null))).map(q=>q[1])}
+function dayFull(v){return!!v&&!dMissing(v).length}
+// required in the check-in (one place to change it); the rest is optional
+const CIREQ=['general','training','nutrition','recovery'];
+const ciMissing=v=>v?CIREQ.filter(k=>!String(v[k]||'').trim()):CIREQ.slice();
+const ciPart=x=>!!x&&ciMissing(x).length>0;
 const CIQ=[
  ['general','איך עבר השבוע? מה היה טוב?'],
  ['training','אימונים: איך הרגישו, שיאים, כאבים או פציעות?'],
@@ -910,6 +924,35 @@ const PUSH_OFF=()=>/Android/i.test(navigator.userAgent)&&!matchMedia('(display-m
   const clean=t=>{const v=t.value,c=v.replace(NUMWS,'');if(c===v)return false;let p=null;try{p=t.selectionStart}catch{}const at=p==null?c.length:v.slice(0,p).replace(NUMWS,'').length;t.value=c;try{if(document.activeElement===t)t.setSelectionRange(at,at)}catch{}return true};
   document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches(sel)||e.isComposing)return;clean(t)},true); // before the app reads the field
   document.addEventListener('compositionend',e=>{const t=e.target;if(t.matches&&t.matches(sel)&&clean(t))t.dispatchEvent(new Event('input',{bubbles:true}))},true)})();
+// ---------- missing answers on a day (or check-in) that was saved but not completed: the question's title turns red, and a small arrow in the corner goes to the nearest one ----------
+function missNow(){
+  if(S.tab==='daily'&&S.dailyDraft){const v=S.dailyDraft;return{req:k=>dReq(k,v),miss:dailyDoc(S.dailyDate)?dMissing(v):[]}}
+  if(S.tab==='checkin'&&S.ciDraft){const v=S.ciDraft;return{req:k=>CIREQ.includes(k),miss:S.checkins[S.ciWeek]?ciMissing(v):[]}}
+  return null}
+let missBox=null,missRaf=0,missAt=null;
+function missMark(){const st=missNow();let n=0;
+  $$('#main .q[data-q]').forEach(e=>{const k=e.dataset.q,r=!!st&&st.req(k),m=!!st&&st.miss.includes(k);e.classList.toggle('rq',r);e.classList.toggle('miss',m);if(m)n++});
+  if(!missBox){missBox=document.createElement('div');missBox.id='missnav';missBox.hidden=true;
+    missBox.innerHTML='<button type="button" id="mnext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6 12l6 6 6-6"/></svg></button><span class="mcnt num" aria-hidden="true"></span>';
+    document.body.appendChild(missBox);
+    missBox.querySelector('#mnext').onclick=()=>{const L=$$('#main .q.miss');if(!L.length)return;const top=(document.querySelector('header')?.getBoundingClientRect().bottom||0)+16;
+      // at the end of the page the last questions can't come up to the top, so there the next one is counted from the question the arrow is on
+      const i=L.findIndex(e=>e.dataset.q===missAt),end=scrollY+innerHeight>=document.documentElement.scrollHeight-2;
+      const nx=(end&&i>=0&&L[i].getBoundingClientRect().top>top-24?L[i+1]:L.find(e=>e.getBoundingClientRect().top>top+24))||L[0];missAt=nx.dataset.q;scrollTo({top:Math.max(0,scrollY+nx.getBoundingClientRect().top-top),behavior:'smooth'});
+      const t=nx.querySelector('label,.ql');if(t){t.tabIndex=-1;t.focus({preventScroll:true})}}; // the title takes focus: no keyboard pops up and the page doesn't jump
+    addEventListener('scroll',missPlace,{passive:true});addEventListener('resize',missPlace);
+    document.addEventListener('focusin',missPlace);document.addEventListener('focusout',()=>setTimeout(missPlace,50))}
+  missBox.dataset.n=n;missBox.querySelector('.mcnt').textContent=n;missBox.querySelector('#mnext').setAttribute('aria-label','לשאלה הבאה שחסרה. חסרות '+n);missPlace()}
+// above the tab bar; hidden while typing (the keyboard is open) and while nothing is missing; faded and click-through when an answer button or field is under it
+function missPlace(){if(!missBox)return;cancelAnimationFrame(missRaf);missRaf=requestAnimationFrame(()=>{
+  const n=+missBox.dataset.n||0,typing=document.activeElement?.matches?.('input,textarea')&&document.activeElement.closest('#main');
+  missBox.hidden=!n||!!typing||!['daily','checkin'].includes(S.tab)||!!document.querySelector('#sheet:not([hidden])');if(missBox.hidden)return;
+  const nb=document.querySelector('nav');
+  // find a free spot: from just above the tab bar upwards, the first place with no answer button or field under the arrow; if none, it fades and lets taps through
+  const nh=nb&&nb.getClientRects().length?nb.getBoundingClientRect().height:0,b=missBox.querySelector('#mnext').getBoundingClientRect(),H=innerHeight,base=nh+10;
+  const hit=y0=>[[b.left+b.width/2,y0+b.height/2],[b.left+3,y0+3],[b.right-3,y0+3],[b.left+3,y0+b.height-3],[b.right-3,y0+b.height-3]].some(([x,y])=>document.elementsFromPoint(x,y).some(e=>!missBox.contains(e)&&e.closest('#main')&&e.closest('button,input,textarea,select,a,.seg')));
+  let off=-1;for(let o=0;o<=Math.min(240,H*0.35);o+=6){if(!hit(H-base-o-b.height)){off=o;break}}
+  missBox.style.bottom=(base+Math.max(0,off))+'px';missBox.classList.toggle('under',off<0)})}
 function pushRow(){const P=PUSH();if(!P)return'';const st=P.state();if(st==='on'||st==='unsupported'||store.get('pushHide_'+st,false))return'';
   const t={home:'כדי לקבל התראה כשהמנוחה נגמרת, גם כשהמסך כבוי, צריך לפתוח את האפליקציה מהאייקון במסך הבית (ב-Safari: כפתור השיתוף, ואז ״הוספה למסך הבית״).',
     denied:PUSH_OFF(),
@@ -1268,7 +1311,7 @@ function dailyDoc(date){return S.daily[date]||null}
 const dNorm=v=>v==null?'':String(v).trim();
 function dDirty(){const v=S.dailyDraft;if(!v||v._cid!==S.cid||!S.loaded.daily||!v._edited)return false;const sv=S.daily[v._date]||{};return QS.some(q=>q[0]!=='sec'&&dNorm(v[q[1]])!==dNorm(sv[q[1]]))}
 function ldSave(){const v=S.dailyDraft;if(v&&dDirty()){const {_date,_cid,_edited,...draft}=v;store.set('dd',{cid:_cid,date:_date,draft})}else{const ld=store.get('dd',null);if(ld&&(!v||(ld.cid===v._cid&&ld.date===v._date)))store.set('dd',null)}}
-function dMark(){const e=$('#ddirty');if(e)e.hidden=!dDirty();ldSave()}
+function dMark(){const e=$('#ddirty');if(e)e.hidden=!dDirty();ldSave();missMark()}
 function askLeave(next){
   $('#leave')?.remove();const v=S.dailyDraft,ov=document.createElement('div');ov.id='leave';
   ov.innerHTML='<div class="lvb" role="dialog" aria-modal="true" aria-labelledby="lvt"><p id="lvt">יש שינויים שלא נשמרו ביומן של '+esc(heDay(v._date))+' '+esc(heDate(v._date))+'</p><div class="col"><button class="btn pri" data-lv="save">לשמור ולהמשיך</button><button class="btn" data-lv="drop">להמשיך בלי לשמור</button><button class="btn ghost" data-lv="stay">להישאר ביומן</button></div></div>';
@@ -1335,7 +1378,7 @@ function renderHome(){
   h+=todoCard(t);
   const nc=nextCheckin(c,t);
   if(nc){const isToday=nc===t,sent=!!S.checkins[weekStart(t)];
-    h+='<div class="card'+(isToday&&!sent?' hl':'')+'"><div class="hrow"><span class="t">'+(isToday?"היום יום הצ'ק-אין":"הצ'ק-אין הבא")+'</span><span>'+(isToday?(sent?'<span style="color:var(--up);font-weight:700">נשלח ✓</span>':''):esc(heDay(nc))+', <span class="num">'+esc(heDate(nc))+'</span>')+'</span></div>'+
+    h+='<div class="card'+(isToday&&!sent?' hl':'')+'"><div class="hrow"><span class="t">'+(isToday?"היום יום הצ'ק-אין":"הצ'ק-אין הבא")+'</span><span>'+(isToday?(sent?(ciPart(S.checkins[weekStart(t)])?'<span style="color:var(--mid);font-weight:700">נשלח חלקית</span>':'<span style="color:var(--up);font-weight:700">נשלח ✓</span>'):''):esc(heDay(nc))+', <span class="num">'+esc(heDate(nc))+'</span>')+'</span></div>'+
       (isToday&&!sent?'<button class="btn pri" data-go="checkin" style="width:100%;margin-top:10px">למילוי הצ\'ק-אין</button>':'')+(sent?bookBtn():'')+'</div>'}
   else if(own())h+='<div class="card small muted">יום הצ\'ק-אין של '+esc(c.name)+' עוד לא נקבע. אפשר לקבוע אותו במסך המאמן.</div>';
   h+=remCard();
@@ -1433,24 +1476,25 @@ function renderDaily(){
   let h='<div class="hero"><div><div class="sub">'+(date===today()?'היום, ':'')+esc(heDay(date))+' '+esc(heDate(date))+'</div><h1>יומן יומי'+(()=>{const ph=phaseOn(S.cid,date);if(!ph)return'';const wk=Math.floor((dnum(date)-dnum(ph.from))/7)+1;return'<span class="pill phtag">'+esc(ph.name)+', שבוע <span class="num">'+wk+'</span></span>'})()+'</h1></div></div>';
   h+=weekStats(date)+fillRow(date);
   {const ld=store.get('dd',null);if(ld&&ld.cid===S.cid&&ld.date!==date){if(ld.date<addDays(today(),-6))store.set('dd',null);else h+='<div class="dwarn" style="margin:0 0 12px"><p>יש שינויים שלא נשמרו ביומן של '+esc(heDay(ld.date))+' '+esc(heDate(ld.date))+'.</p><div class="row"><button class="btn" data-fday="'+esc(ld.date)+'">לפתוח את היום הזה</button></div></div>'}}
-  if(saved)h+='<div class="small muted" style="margin:0 2px 10px">היום הזה כבר מולא. שינוי ושמירה מעדכנים אותו.</div>';
+  if(saved)h+='<div class="small muted" style="margin:0 2px 10px">'+(dayFull(saved)?'היום הזה כבר מולא. שינוי ושמירה מעדכנים אותו.':'היום הזה נשמר, אבל עוד לא הושלם.')+'</div>';
   let open=false;
   for(const q of QS){
     if(q[0]==='sec'){if(open)h+='</section>';h+='<section class="card dgroup" aria-label="'+esc(q[1])+'"><h2 class="dgh">'+esc(q[1])+'</h2>';open=true;continue}
     if(!applies(q[1],v))continue;
-    h+=qField(q,v[q[1]]);
+    h+=qField(q,v[q[1]]).replace('<div class="q">','<div class="q'+(dReq(q[1],v)?' rq':'')+(saved&&dMissing(v).includes(q[1])?' miss':'')+'" data-q="'+q[1]+'">');
   }
   if(open)h+='</section>';
   h+='<div class="savebar"><div id="ddirty" class="small" style="color:var(--mid);font-weight:600;margin-bottom:6px"'+(dDirty()?'':' hidden')+'>יש שינויים שלא נשמרו</div><button class="btn pri big" id="dsave">שמירה</button></div>';
-  m.innerHTML=h;
+  m.innerHTML=h;missMark();
 }
+const REQ='<span class="req" aria-hidden="true">*</span><span class="srx rqs">, חובה</span><span class="srx msr">, חסר</span>';
 function qField(q,val){
-  const [t,k,l,a,b]=q,id='q_'+k;
-  if(t==='num')return'<div class="q"><label for="'+id+'">'+esc(l)+'</label><input type="text" inputmode="decimal" id="'+id+'" data-k="'+k+'" value="'+esc(val??'')+'" placeholder="'+esc(a||'')+'" dir="ltr" style="text-align:right"></div>';
-  if(t==='text')return'<div class="q"><label for="'+id+'">'+esc(l)+'</label><input type="text" id="'+id+'" data-k="'+k+'" value="'+esc(val??'')+'" placeholder="'+esc(a||'')+'"></div>';
-  if(t==='area')return'<div class="q"><label for="'+id+'">'+esc(l)+'</label><textarea id="'+id+'" data-k="'+k+'" placeholder="'+esc(a||'')+'">'+esc(val??'')+'</textarea></div>';
+  const [t,k,l,a,b]=q,id='q_'+k,L=esc(l)+REQ;
+  if(t==='num')return'<div class="q"><label for="'+id+'">'+L+'</label><input type="text" inputmode="decimal" id="'+id+'" data-k="'+k+'" value="'+esc(val??'')+'" placeholder="'+esc(a||'')+'" dir="ltr" style="text-align:right"></div>';
+  if(t==='text')return'<div class="q"><label for="'+id+'">'+L+'</label><input type="text" id="'+id+'" data-k="'+k+'" value="'+esc(val??'')+'" placeholder="'+esc(a||'')+'"></div>';
+  if(t==='area')return'<div class="q"><label for="'+id+'">'+L+'</label><textarea id="'+id+'" data-k="'+k+'" placeholder="'+esc(a||'')+'">'+esc(val??'')+'</textarea></div>';
   const opts=t==='scale'?['1','2','3','4','5']:a;
-  return'<div class="q"><span class="ql" id="'+id+'">'+esc(l)+'</span><div class="seg" role="group" aria-labelledby="'+id+'">'+opts.map(o=>'<button type="button" data-k="'+k+'" data-v="'+esc(o)+'" aria-pressed="'+(String(val)===o)+'">'+esc(o)+'</button>').join('')+'</div>'+
+  return'<div class="q"><span class="ql" id="'+id+'">'+L+'</span><div class="seg" role="group" aria-labelledby="'+id+'">'+opts.map(o=>'<button type="button" data-k="'+k+'" data-v="'+esc(o)+'" aria-pressed="'+(String(val)===o)+'">'+esc(o)+'</button>').join('')+'</div>'+
    (t==='scale'?'<div class="scale-l"><span>1 = '+esc(a)+'</span><span>5 = '+esc(b)+'</span></div>':'')+'</div>';
 }
 // ---------- step target: set by the coach, kept as a history so each day is judged by the target it had ----------
@@ -1496,7 +1540,7 @@ function weekStats(date,home){
   const ch=w!=null&&pwv!=null?w-pwv:null;
   const trained=cw.filter(d=>d.trained==='מלא'||d.trained==='חלקי').length;
   return '<div class="stats" style="margin-bottom:12px">'+
-   '<button class="stat statbtn" id="wthist" aria-label="משקל ממוצע בשבוע האחרון '+(w!=null?fmt(w):'אין')+'. פתיחת גרף המשקל"><div class="k">משקל ממוצע</div><div class="k2">בשבוע האחרון</div><div class="v num">'+(w!=null?fmt(w):'–')+'</div><div class="d neu">'+(ch!=null?'<span class="num" dir="ltr">'+(ch>0?'+':ch<0?'−':'')+fmt(Math.abs(ch))+'</span> מהשבוע שלפני':'<span class="muted">'+cw.filter(d=>num(d.weight)!=null).length+' ימים עם משקל</span>')+'</div><span class="go">גרף משקל ‹</span></button>'+
+   '<button class="stat statbtn" id="wthist" aria-label="משקל ממוצע בשבוע האחרון '+(w!=null?fmt(w):'אין')+'. פתיחת גרף המשקל"><div class="k">משקל ממוצע</div><div class="k2">בשבוע האחרון</div><div class="v num">'+(w!=null?fmt(w):'–')+'</div><div class="d neu">'+(ch!=null?'<span class="num" dir="ltr">'+(ch>0?'+':ch<0?'−':'')+fmt(Math.abs(ch))+'</span> מהשבוע שלפני':'<span class="muted">'+(n=>n===1?'יום אחד':n+' ימים')(cw.filter(d=>num(d.weight)!=null).length)+' עם משקל</span>')+'</div><span class="go">גרף משקל ‹</span></button>'+
    stepStat(date,st,trained,home)+(home?'':calStat(date)+sleepStat(cw,pw))+'</div>';
 }
 // a photo or video is being chosen: the screen can redraw behind the phone's picker (an earlier photo finished uploading, a live update).
@@ -1523,7 +1567,7 @@ $('#main').addEventListener('input',ev=>{
       const o=$('[data-mack="'+tt+'"]');if(o){const k=pcfKcal(m);o.textContent=k!=null?fmtN(k):'–'}}
     if(t.id==='csearch'){const q=t.value.trim().toLowerCase();let n=0;$$('.cprow').forEach(x=>{const ok=!q||x.dataset.cname.includes(q);x.hidden=!ok;if(ok)n++});const e=$('.cpnone');if(e)e.hidden=n>0;return}
     if(t.dataset.nc&&newCl)newCl[t.dataset.nc]=t.value;if(t.dataset.tn&&teamNew)teamNew[t.dataset.tn]=t.value;saveCoachPos()}
-  if(S.tab==='checkin'&&t.dataset.ck){S.ciDraft[t.dataset.ck]=t.value;snap();ciKeep()}
+  if(S.tab==='checkin'&&t.dataset.ck){S.ciDraft[t.dataset.ck]=t.value;snap();ciKeep();missMark()}
 });
 function dailyClick(b){
   if(b.dataset.k&&b.dataset.v!=null){const k=b.dataset.k,cur=S.dailyDraft[k];S.dailyDraft[k]=cur===b.dataset.v?'':b.dataset.v;S.dailyDraft._edited=1;
@@ -1562,18 +1606,19 @@ function renderCheckin(){
   if(!S.ciDraft||S.ciDraft._wk!==wk||S.ciDraft._cid!==S.cid||!S.ciDraft._ed){const d=ciKept(S.cid,wk);S.ciDraft=d?{...d,_wk:wk,_cid:S.cid,_ed:1,media:[...(d.media||[])]}:{...(saved||{}),_wk:wk,_cid:S.cid,media:[...(saved?.media||[])]}}
   const v=S.ciDraft;
   let h='<div class="hero"><div><div class="sub">שבוע שמתחיל ב'+esc(heDay(wk))+' '+esc(heDate(wk))+'</div><h1>צ\'ק אין שבועי</h1></div></div>';
-  h+='<div class="chips">'+[0,-7,-14].map(n=>{const w=addDays(weekStart(today()),n);return'<button class="chip" data-wk="'+w+'" aria-pressed="'+(w===wk)+'">'+(n===0?'השבוע':n===-7?'שבוע שעבר':'לפני שבועיים')+(S.checkins[w]?'<span class="ck" role="img" aria-label="הצ\'ק-אין נשלח"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>':'')+'</button>'}).join('')+'</div>';
-  if(saved&&wk===weekStart(today())&&bookUrl())h+='<div class="card"><div style="font-weight:600">הצ\'ק-אין נשלח ✓</div><div class="small muted" style="margin-top:2px">אפשר לקבוע עכשיו את שיחת הצ\'ק-אין עם המאמן.</div>'+bookBtn()+'</div>';
+  h+='<div class="chips">'+[0,-7,-14].map(n=>{const w=addDays(weekStart(today()),n);return'<button class="chip" data-wk="'+w+'" aria-pressed="'+(w===wk)+'">'+(n===0?'השבוע':n===-7?'שבוע שעבר':'לפני שבועיים')+(S.checkins[w]?'<span class="ck'+(ciPart(S.checkins[w])?' part':'')+'" role="img" aria-label="'+(ciPart(S.checkins[w])?'הצ\'ק-אין נשלח חלקית':'הצ\'ק-אין נשלח')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>':'')+'</button>'}).join('')+'</div>';
+  if(saved&&wk===weekStart(today())&&bookUrl())h+='<div class="card"><div style="font-weight:600">'+(ciPart(saved)?'הצ\'ק-אין נשלח, אבל לא כל השאלות נענו':'הצ\'ק-אין נשלח ✓')+'</div><div class="small muted" style="margin-top:2px">אפשר לקבוע עכשיו את שיחת הצ\'ק-אין עם המאמן.</div>'+bookBtn()+'</div>';
   h+=ciTraining(wk);
-  h+='<div class="sec">תמונות מצב</div><div class="card"><div class="photos">'+[['front','מקדימה'],['side','מהצד'],['back','מאחור']].map(([k,l])=>{
+  h+='<div class="sec cisec">תמונות מצב</div><div class="card"><div class="photos">'+[['front','מקדימה'],['side','מהצד'],['back','מאחור']].map(([k,l])=>{
     const p=v.media.find(x=>x.kind===k);
     return'<div class="ph">'+(p?'<img alt="'+l+'" src="'+esc(mediaUrl(p))+'">':'<span>+ '+l+'</span>')+(S.assets?'<input type="file" accept="image/*" data-up="'+k+'" aria-label="העלאת תמונה '+l+'">':'')+'</div>'}).join('')+'</div>'+
-    '<div class="sec" style="margin-top:14px">סרטוני טכניקה</div><div class="vids">'+v.media.filter(x=>x.kind==='video').map(x=>'<div><video controls playsinline preload="metadata" src="'+esc(mediaUrl(x))+'"></video><div class="hrow"><span class="small muted">'+esc(x.name||'')+'</span><button class="btn ghost sm" data-rmv="'+esc(x.id)+'">הסרת הסרטון</button></div></div>').join('')+'</div>'+
+    '<div class="sec cisec" style="margin-top:14px">סרטוני טכניקה</div><div class="vids">'+v.media.filter(x=>x.kind==='video').map(x=>'<div><video controls playsinline preload="metadata" src="'+esc(mediaUrl(x))+'"></video><div class="hrow"><span class="small muted">'+esc(x.name||'')+'</span><button class="btn ghost sm" data-rmv="'+esc(x.id)+'">הסרת הסרטון</button></div></div>').join('')+'</div>'+
     (S.assets?'<label class="btn" style="display:inline-flex;align-items:center;margin-top:8px;position:relative">+ העלאת סרטון <span class="vmax">עד דקה ורבע</span><input type="file" accept="video/*,.mov,.mp4,.m4v" data-up="video" style="position:absolute;inset:0;opacity:0"></label>':'<p class="small muted">העלאת תמונות וסרטונים זמינה כרגע רק לך כמאמן. למתאמנים זה ייפתח בגרסה הבאה.</p>')+
     '<div id="upst" class="small muted" aria-live="polite">'+esc(UPS['ci|'+S.cid+'|'+wk]||'')+'</div></div>';
-  h+='<div class="sec">שאלות</div><div class="card">'+CIQ.map(([k,l])=>'<div class="q"><label for="c_'+k+'">'+esc(l)+'</label><textarea id="c_'+k+'" data-ck="'+k+'">'+esc(v[k]||'')+'</textarea></div>').join('')+'</div>';
+  const cm=saved?ciMissing(v):[];
+  h+='<div class="sec cisec">שאלות</div><div class="card">'+CIQ.map(([k,l])=>'<div class="q'+(CIREQ.includes(k)?' rq':'')+(cm.includes(k)?' miss':'')+'" data-q="'+k+'"><label for="c_'+k+'">'+esc(l)+REQ+'</label><textarea id="c_'+k+'" data-ck="'+k+'">'+esc(v[k]||'')+'</textarea></div>').join('')+'</div>';
   h+='<div class="savebar"><button class="btn pri big" id="csave">שליחת הצ\'ק אין</button></div>';
-  m.innerHTML=h;
+  m.innerHTML=h;missMark();
 }
 function ciTraining(wk){
   const end=addDays(wk,6),ss=S.sessions.filter(s=>s.date>=wk&&s.date<=end);
@@ -1739,7 +1784,7 @@ const sgn=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
 const mini=(k,v,d,cls,attr)=>'<'+(attr?'button '+attr:'div')+' class="mini'+(attr?' minibtn':'')+'"><div class="k">'+k+'</div><div class="v num '+(cls||'')+'">'+v+'</div><div class="d">'+(d||'&nbsp;')+'</div></'+(attr?'button':'div')+'>';
 function ciLine(s){
   if(s.cdy==null)return"<span class=\"muted\">יום צ'ק-אין לא נקבע</span>";
-  if(s.ciThis)return"הצ'ק-אין של השבוע הגיע ✓"+(ciDone(s.ciThis)?' · טופל ✓':' · <b style="color:var(--mid)">מחכה לטיפול</b>');
+  if(s.ciThis)return(ciPart(s.ciThis)?"הצ'ק-אין של השבוע הגיע <b style=\"color:var(--mid)\">חלקי</b>":"הצ'ק-אין של השבוע הגיע ✓")+(ciDone(s.ciThis)?' · טופל ✓':' · <b style="color:var(--mid)">מחכה לטיפול</b>');
   if(s.ciMissed)return"<b style=\"color:var(--mid)\">הצ'ק-אין של השבוע לא הגיע</b> (יום "+DAYS[s.cdy]+')';
   if(s.ncIn===0)return"הצ'ק-אין היום";
   return"הצ'ק-אין הבא: יום "+DAYS[s.cdy]+', '+heDate(s.nc)+' (בעוד '+(s.ncIn===1?'יום':s.ncIn+' ימים')+')';
@@ -1957,7 +2002,7 @@ function cCi(id,s){
       [['front','מקדימה'],['side','מהצד'],['back','מאחור']].map(([k,l])=>'<div class="small muted" style="margin-top:8px">'+l+'</div><div class="cmp2"><div class="ph">'+img(A,k)+'</div><div class="ph">'+img(B,k)+'</div></div>').join('')+
       '<div class="cmp2 small muted" style="text-align:center"><span>שבוע '+heDate(ciA)+'</span><span>שבוע '+heDate(ciB)+'</span></div></div>';
   }
-  h=cis.map((ci,k)=>{const fb=ciDone(ci),open=k===0||!fb||ciOpen.has(ci.week);return'<details class="card cid" data-ciw="'+esc(ci.week)+'"'+(open?' open':'')+'><summary class="hrow"><b>השבוע שמתחיל ב-'+esc(heDate(ci.week))+'</b>'+(fb?'<span class="pill up">טופל ✓</span>':'<span class="pill mid">מחכה לטיפול</span>')+'</summary>'+ciWeekStats(s.cd.daily,s.cd.sessions,ci.week)+
+  h=cis.map((ci,k)=>{const fb=ciDone(ci),open=k===0||!fb||ciOpen.has(ci.week);return'<details class="card cid" data-ciw="'+esc(ci.week)+'"'+(open?' open':'')+'><summary class="hrow"><b>השבוע שמתחיל ב-'+esc(heDate(ci.week))+'</b>'+(ciPart(ci)?'<span class="pill mid">חלקי</span>':'')+(fb?'<span class="pill up">טופל ✓</span>':'<span class="pill mid">מחכה לטיפול</span>')+'</summary>'+ciWeekStats(s.cd.daily,s.cd.sessions,ci.week)+
     ((ci.media||[]).filter(x=>x.kind!=='video').length?'<div class="photos" style="margin-top:8px">'+ci.media.filter(x=>x.kind!=='video').map(p=>'<div class="ph"><img alt="" src="'+esc(mediaUrl(p))+'"></div>').join('')+'</div>':'')+
     (ci.media||[]).filter(x=>x.kind==='video').map(x=>'<video controls playsinline preload="metadata" style="width:100%;margin-top:8px;border-radius:12px" src="'+esc(mediaUrl(x))+'"></video>').join('')+
     CIQ.filter(([k])=>ci[k]).map(([k,l])=>'<div class="q"><div class="small muted">'+esc(l)+'</div><div style="white-space:pre-wrap">'+esc(ci[k])+'</div></div>').join('')+
@@ -2160,7 +2205,7 @@ async function coachClick(b){
 
 // ---------- tabs, client picker, data ----------
 function render(){
-  setTimeout(upPill,0);
+  setTimeout(upPill,0);setTimeout(missPlace,0);
   try{
   if(S.locked){$('#main').innerHTML=(S.owner&&!S.lead?'<div class="empty"><b>עוד לא שויכו אליך מתאמנים.</b><br>המאמן הראשי יכול לשייך אותם באזור הצוות.':(S.ended||window.APP_ENDED?'<div class="empty"><b>הליווי הסתיים.</b><br>הגישה לאפליקציה נסגרה. אם תרצה לחזור, אפשר לפנות למאמן.':'<div class="empty"><b>צריך את הקישור האישי שלך.</b><br>האפליקציה נפתחת רק מהקישור שקיבלת מהמאמן. אפשר לבקש אותו ממנו.'))+
     (S.owner?'':'<div class="card" style="margin-top:12px"><label for="jcode" style="font-weight:600">כניסת מאמן</label><div class="small muted" style="margin:2px 0 6px">קיבלת קוד כניסה מהמאמן הראשי? אפשר להקליד אותו כאן.</div><div class="tdadd"><input id="jcode" dir="ltr" autocapitalize="characters" maxlength="12"><button class="btn pri sm" id="jgo">כניסה</button></div></div>')+'</div>';return}
