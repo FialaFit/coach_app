@@ -210,8 +210,15 @@
       return p.then(tell).then(ok=>{on=ok}).catch(()=>{on=false}).then(()=>{busy=false;fire();return state()});
     };
     const disable=async()=>{try{const sub=reg&&await reg.pushManager.getSubscription();if(sub){await start();await sb.rpc('push_unsubscribe',{ep:sub.endpoint});await sub.unsubscribe()}}catch{}on=false;fire()};
-    const schedule=(sec,label)=>{if(!on)return;start().then(()=>sb.rpc('rest_schedule',{sec:Math.round(sec*10)/10,msg:label?'הזמן לסט הבא: '+label:'הזמן לסט הבא'})).catch(()=>{})};
-    const cancel=()=>{if(!on)return;start().then(()=>sb.rpc('rest_cancel')).catch(()=>{})};
+    // the end-of-rest calls go out one after another, in the order they were made (a cancel can't overtake the schedule before it),
+    // and with keepalive, so a call made just as the screen turns off still leaves the phone
+    let pq=Promise.resolve();
+    const keep=async(name,args)=>{await start();const {data:{session:se}}=await sb.auth.getSession();if(!se)return false;
+      const r=await fetch(C.url+'/rest/v1/rpc/'+name,{method:'POST',keepalive:true,headers:{apikey:C.key,Authorization:'Bearer '+se.access_token,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+      if(!r.ok)return false;const t=await r.text().catch(()=>'');return t===''||t==='null'||t==='true'};
+    const inOrder=f=>(pq=pq.then(f,f).catch(()=>false));
+    const schedule=(sec,label)=>on?inOrder(()=>keep('rest_schedule',{sec:Math.round(sec*10)/10,msg:label?'הזמן לסט הבא: '+label:'הזמן לסט הבא'})):Promise.resolve(false);
+    const cancel=()=>on?inOrder(()=>keep('rest_cancel',{})):Promise.resolve(false);
     const tz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Jerusalem'}catch{return'Asia/Jerusalem'}};
     const reminders={get:async()=>{await start();const {data,error}=await sb.rpc('reminder_get');if(error)throw error;const o={};(data||[]).forEach(r=>o[r.kind]=r.hours||[]);return o},
       set:async(kind,hours)=>{await start();const {data,error}=await sb.rpc('reminder_set',{k:kind,hrs:hours,z:tz()});if(error)throw error;return!!data}};

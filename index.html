@@ -579,20 +579,25 @@ function beep(){if(!actx)return;try{for(let i=0;i<3;i++){const o=actx.createOsci
   const t=actx.currentTime+i*0.32;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.35,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);
   o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+0.27)}}catch{}
   try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch{}}
-let R=store.get('rest',null),rInt=null,wake=null;
+let R=store.get('rest',null),rInt=null,wake=null;if(R&&R.sched==='wait')R.sched=false; // the app closed before the server answered: ask again (it only replaces the job)
 function restLen(){return store.get('restLen',120)}
 const PUSH=()=>window.APP_PUSH||null; // only on the real site: the phone notification when a rest ends (screen off or another app open)
+// The phone notification at the end of a rest: the server holds one job per person and sends it when the rest ends, whatever the screen does by then.
+// It is cancelled only when the rest is stopped by hand. If the app is open on the screen at that moment, the app beeps and sw.js takes the notification away again.
+function restPush(){if(!R||R.fired||R.sched)return;const P=PUSH();if(!P||P.state()!=='on')return;const left=(R.end-Date.now())/1000;if(left<1)return;
+  const r=R;r.sched='wait';Promise.resolve(P.schedule(left,r.label||'')).then(ok=>{if(R===r){R.sched=ok?true:false;store.set('rest',R)}}).catch(()=>{if(R===r)R.sched=false})}
+addEventListener('apppush',()=>setTimeout(restPush,0)); // notifications were just turned on, or this phone was confirmed: a rest already running gets its notification too
+document.addEventListener('visibilitychange',()=>{if(document.hidden)restPush()}); // the screen goes off and the schedule hadn't gone through yet: once more
 function startRest(label){unlockAudio();const len=restLen();R={start:Date.now(),end:Date.now()+len*1000,len,label,fired:false};store.set('rest',R);tick();
-  try{PUSH()?.schedule(len,label||'')}catch{}
+  restPush();
   if(!rInt)rInt=setInterval(tick,250);try{navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{})}catch{}}
-function stopRest(){if(R&&!R.fired&&!R.pc)try{PUSH()?.cancel()}catch{}R=null;store.set('rest',null);$('#rest').classList.remove('on','end');clearInterval(rInt);rInt=null;try{wake?.release()}catch{}wake=null}
+function stopRest(){if(R&&!R.fired&&R.sched)try{PUSH()?.cancel()}catch{}R=null;store.set('rest',null);$('#rest').classList.remove('on','end');clearInterval(rInt);rInt=null;try{wake?.release()}catch{}wake=null}
 function tick(){
   if(!R){$('#rest').classList.remove('on','end');return}
   const left=Math.round((R.end-Date.now())/1000),el=$('#rest');el.classList.add('on');
   const a=Math.abs(left),t=Math.floor(a/60)+':'+pad(a%60);
   $('#rt').textContent=(left<0?'+':'')+t;
   $('#rbar').style.width=Math.max(0,Math.min(100,(1-left/R.len)*100))+'%';
-  if(left<=4&&left>0&&!R.pc&&!document.hidden){R.pc=true;store.set('rest',R);try{PUSH()?.cancel()}catch{}}
   if(left<=0){el.classList.add('end');$('#rlb').textContent=left>-3?'המנוחה נגמרה. לסט הבא':'המנוחה נגמרה לפני '+t+'. לסט הבא';
     if(!R.fired){R.fired=true;store.set('rest',R);if(!document.hidden&&left>-5)beep()}
     if(left<-1800)stopRest();}
@@ -604,7 +609,7 @@ addEventListener('apppush',()=>{try{if(S.tab==='home'&&!document.activeElement?.
 let rollDay=today();
 function dayRoll(){try{if(rollDay!==today()){rollDay=today();if(S.tab==='home'||S.tab==='workout')softRender()}if(S&&!S.dailyPicked&&S.dailyDate!==today()&&!dDirty()){S.dailyDate=today();S.dailyDraft=null;if(S.tab==='daily')softRender()}}catch{}}
 setInterval(dayRoll,60000);
-const catchUp=()=>{dayRoll();R=store.get('rest',null);if(R&&!rInt)rInt=setInterval(tick,250);tick();try{updClock()}catch{}};
+const catchUp=()=>{dayRoll();R=store.get('rest',null);if(R&&R.sched==='wait')R.sched=false;if(R&&!rInt)rInt=setInterval(tick,250);tick();try{updClock()}catch{}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)catchUp()});addEventListener('focus',catchUp);addEventListener('pageshow',catchUp);
 if(R){rInt=setInterval(tick,250);tick()}
 
