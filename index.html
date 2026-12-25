@@ -235,11 +235,21 @@ table.wk tr.on td{background:var(--acc2)}table.wk tr.avg td{font-weight:700;bord
 .macin input{width:100%;max-width:7em;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:6px 8px;font-size:16px;text-align:center}
 #leave{position:fixed;inset:0;z-index:45;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
 #leave .lvb{background:var(--card);border-radius:18px;padding:18px;width:min(380px,100%);box-shadow:0 10px 40px #0005}
-#vtrim{position:fixed;inset:0;z-index:46;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px}
-#vtrim .tb{background:var(--card);border-radius:18px;padding:14px;width:min(440px,100%);max-height:100%;overflow:auto;box-shadow:0 10px 40px #0005}
-#vtrim h3{margin:0 0 8px;font-size:17px}#vtrim video{width:100%;max-height:42vh;background:#000;border-radius:12px;display:block}
-#vtrim .tr{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-top:10px}#vtrim .tr input{width:100%;accent-color:var(--acc)}
-#vtrim .col{display:flex;flex-direction:column;gap:8px;margin-top:12px}#vtrim .col .btn{width:100%;min-height:46px}#vtrim .note{margin-top:8px}
+#vtrim{position:fixed;inset:0;z-index:46;background:#000;color:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 12px)}
+#vtrim .tb{display:flex;flex-direction:column;flex:1;min-height:0;gap:12px;width:min(520px,100%);margin:0 auto}
+#vtrim .vtop{display:flex;align-items:center;justify-content:space-between;padding:0 16px;min-height:44px}#vtrim .vtx{background:none;border:0;color:#fff;font:inherit;font-size:17px;padding:10px 4px;min-height:44px}
+#vtrim .vtl{font-size:15px;color:#ddd}#vtrim .vwrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#vtrim video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000;display:block}
+#vtrim .vplay{position:absolute;width:64px;height:64px;border-radius:50%;background:#0008;pointer-events:none}#vtrim .vplay:after{content:'';position:absolute;left:25px;top:19px;border-left:20px solid #fff;border-top:13px solid transparent;border-bottom:13px solid transparent}
+#vtrim.playing .vplay{display:none}
+#vtrim .vstrip{position:relative;height:60px;margin:0 44px;touch-action:none;user-select:none;-webkit-user-select:none}
+#vtrim .vfr{position:absolute;inset:4px 22px;display:flex;overflow:hidden;border-radius:4px;background:linear-gradient(90deg,#333,#555,#333)}#vtrim .vfr canvas{flex:1;min-width:0;height:100%;object-fit:cover}
+#vtrim .vdim{position:absolute;top:4px;bottom:4px;background:#000a}#vtrim .vdim.l{left:0}#vtrim .vdim.r{right:0}
+#vtrim .vsel{position:absolute;top:0;bottom:0;border:3px solid #ffcc00;border-left-width:22px;border-right-width:22px;border-radius:8px;box-sizing:border-box;pointer-events:none}
+#vtrim .vh{position:absolute;top:0;bottom:0;width:22px;cursor:ew-resize;touch-action:none;outline:none}#vtrim .vh:before{content:'';position:absolute;inset:0 -11px}
+#vtrim .vh:after{content:'';position:absolute;left:8px;top:22px;width:5px;height:16px;border-radius:3px;background:#0009}#vtrim .vh:focus-visible{box-shadow:0 0 0 3px #fff;border-radius:8px}
+#vtrim .vph{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;border-radius:2px;pointer-events:none;box-shadow:0 0 3px #000}
+#vtrim .btn.big{margin:0 16px;width:auto}
 #leave p{margin:0 0 14px;font-weight:700;font-size:17px;line-height:1.4}#leave .col{display:flex;flex-direction:column;gap:8px}#leave .btn{width:100%;min-height:46px}
 .calstat .cv{margin-top:2px}
 .card.hl{border-color:var(--acc);background:var(--acc2)}
@@ -888,9 +898,11 @@ $('#main').addEventListener('click',ev=>{
   if(S.tab==='checkin')return ciClick(b);
   if(S.tab==='coach')return coachClick(b);
 });
+// where notifications that were turned down can be turned back on: on Android they belong to Chrome's settings for the site, on iPhone to the phone's settings
+const PUSH_OFF=()=>/Android/i.test(navigator.userAgent)&&!matchMedia('(display-mode: standalone)').matches?'ההתראות כבויות לאתר הזה. אפשר להדליק אותן בכרום: נגיעה בסמל שליד הכתובת, ואז ״הרשאות״ ו״התראות״.':'ההתראות כבויות לאפליקציה הזאת. אפשר להדליק אותן בהגדרות הטלפון, תחת ״התראות״.';
 function pushRow(){const P=PUSH();if(!P)return'';const st=P.state();if(st==='on'||st==='unsupported'||store.get('pushHide_'+st,false))return'';
   const t={home:'כדי לקבל התראה כשהמנוחה נגמרת, גם כשהמסך כבוי, צריך לפתוח את האפליקציה מהאייקון במסך הבית (ב-Safari: כפתור השיתוף, ואז ״הוספה למסך הבית״).',
-    denied:'ההתראות כבויות לאפליקציה הזאת. אפשר להדליק אותן בהגדרות הטלפון, תחת ״התראות״.',
+    denied:PUSH_OFF(),
     off:'רוצה שהטלפון יתריע כשהמנוחה נגמרת, גם כשהמסך כבוי?',busy:'מפעיל התראות…'}[st]||'';
   return'<div class="pushrow card" id="pushrow"><div class="small">'+t+'</div><div class="pushbtns">'+(st==='off'?'<button class="btn pri" id="pushon">הפעלת התראה</button>':'')+
     (st!=='busy'?'<button class="lnk small" data-pushhide="'+st+'">'+(st==='off'?'לא עכשיו':'הבנתי')+'</button>':'')+'</div></div>'}
@@ -972,7 +984,7 @@ const VID_UNKNOWN='לא הצלחתי לבדוק את אורך הסרטון, אז
 // iPhone videos come as .mov (QuickTime, often HEVC), sometimes with no type at all. The Claude version's storage takes them as mp4; the site sends them to Drive as they are.
 const asUp=f=>!window.APP_STANDALONE&&(!f.type||/quicktime|hevc|x-m4v/i.test(f.type))?new File([f],(f.name||'video').replace(/\.[^.]+$/,'')+'.mp4',{type:'video/mp4'}):f;
 const upErr=e=>{const m=String(e?.message||e?.code||'');return/unsupported|type/i.test(m)?'סוג הקובץ לא התקבל. אפשר לנסות שוב, ואם זה חוזר, לשמור את הסרטון מחדש מהגלריה.':/large|size|limit/i.test(m)?'הקובץ גדול מדי.':m};
-const vidOk=async(f,say)=>{if(f.size>300*1024*1024){say('הסרטון גדול מדי. אפשר לקצר אותו בטלפון או לצלם רק את הסט.');return false}const d=await vidDur(f);if(d==null){say(VID_UNKNOWN);return false}if(d>VID_MAX+0.5){say(VID_LONG);return false}
+const vidOk=async(f,say)=>{if(f.size>300*1024*1024){say('הסרטון גדול מדי. אפשר לקצר אותו בטלפון או לצלם רק את הסט.');return false}const d=f._len!=null?f._len:await vidDur(f); // a length the trim screen already read from the file itselfif(d==null){say(VID_UNKNOWN);return false}if(d>VID_MAX+0.5){say(VID_LONG);return false}
   // the Claude version stores files of up to 32 MB (about half a minute of iPhone video); the site keeps videos in Drive with no such limit
   if(!window.APP_STANDALONE&&f.size>32*1024*1024){say('בגרסת הבדיקה ב-Claude אפשר להעלות סרטון עד 32MB, בערך חצי דקה מהאייפון. באתר הסרטונים נשמרים בדרייב, ושם המגבלה היא רק דקה ורבע.');return false}
   return true};
@@ -1021,22 +1033,26 @@ async function mp4Plan(read,size){
     const mdhd=path(tk,'mdia','mdhd'),ts=u32(moov,mdhd.s+(moov[mdhd.s]===1?20:12)),stbl=path(tk,'mdia','minf','stbl'),g=t=>find(stbl,t);
     const n=u32(moov,g('stsz').s+8),fixed=u32(moov,g('stsz').s+4),sz=new Array(n);for(let i=0;i<n;i++)sz[i]=fixed||u32(moov,g('stsz').s+12+i*4);
     const dts=new Array(n),dur=new Array(n);{const b=g('stts'),k=u32(moov,b.s+4);let i=0,t=0;for(let j=0;j<k;j++){const c=u32(moov,b.s+8+j*8),d=u32(moov,b.s+12+j*8);for(let m=0;m<c&&i<n;m++){dts[i]=t;dur[i]=d;t+=d;i++}}if(i<n)throw new Error('stts')}
-    const cts=new Array(n).fill(0);{const b=g('ctts');if(b){const v=moov[b.s],k=u32(moov,b.s+4);let i=0;for(let j=0;j<k;j++){const c=u32(moov,b.s+8+j*8);let d=u32(moov,b.s+12+j*8);if(v===1&&d>0x7fffffff)d-=4294967296;for(let m=0;m<c&&i<n;m++)cts[i++]=d}}}
+    let cv=0;const cts=new Array(n).fill(0);{const b=g('ctts');if(b){const v=cv=moov[b.s],k=u32(moov,b.s+4);let i=0;for(let j=0;j<k;j++){const c=u32(moov,b.s+8+j*8);let d=u32(moov,b.s+12+j*8);if(d>0x7fffffff)d-=4294967296;for(let m=0;m<c&&i<n;m++)cts[i++]=d}}} // signed in both versions: QuickTime files keep negative offsets in a version-0 box too
     let sync=null;{const b=g('stss');if(b){sync=new Set();const k=u32(moov,b.s+4);for(let j=0;j<k;j++)sync.add(u32(moov,b.s+8+j*4)-1)}}
     const co=g('stco')||g('co64'),big=co.t==='co64',nc=u32(moov,co.s+4),chunk=new Array(nc);for(let j=0;j<nc;j++)chunk[j]=big?u64(moov,co.s+8+j*8):u32(moov,co.s+8+j*4);
     const fo=new Array(n);{const b=g('stsc'),k=u32(moov,b.s+4),E=[];for(let j=0;j<k;j++)E.push([u32(moov,b.s+8+j*12)-1,u32(moov,b.s+12+j*12)]);let i=0;
       for(let j=0;j<k;j++){const last=j+1<k?E[j+1][0]:nc;for(let c=E[j][0];c<last;c++){let o=chunk[c];for(let m=0;m<E[j][1]&&i<n;m++){fo[i]=o;o+=sz[i];i++}}}if(i<n)throw new Error('stsc')}
     const sdtp=g('sdtp');
     // where the track starts on screen: an edit list with an empty edit first (a pause) or a skipped start
-    let mt=0,empty=0;{const el=path(tk,'edts','elst');if(el){const v=moov[el.s],k=u32(moov,el.s+4),w=v===1?20:12;for(let j=0;j<k;j++){const p=el.s+8+j*w,sd=v===1?u64(moov,p):u32(moov,p);let m=v===1?u64(moov,p+8):u32(moov,p+4);
-      if(v===1?(u32(moov,p+8)===0xffffffff&&u32(moov,p+12)===0xffffffff):m===0xffffffff){empty+=sd/mvTs;continue}mt=m;break}}}
-    tracks.push({kind,tk,ts,n,sz,dts,dur,cts,sync,fo,sdtp,mt,empty,stbl});
+    let mt=0,empty=0,seg=null,parts=0;{const el=path(tk,'edts','elst');if(el){const v=moov[el.s],k=u32(moov,el.s+4),w=v===1?20:12;for(let j=0;j<k;j++){const p=el.s+8+j*w,sd=v===1?u64(moov,p):u32(moov,p);let m=v===1?u64(moov,p+8):u32(moov,p+4);
+      const rate=u32(moov,p+(v===1?16:8));
+      if(v===1?(u32(moov,p+8)===0xffffffff&&u32(moov,p+12)===0xffffffff):m===0xffffffff){if(parts)throw new Error('edits');empty+=sd/mvTs;continue}
+      if(rate!==0x10000)throw new Error('speed');if(++parts>1)throw new Error('edits');mt=m;seg=sd/mvTs}}}
+    tracks.push({kind,tk,ts,n,sz,dts,dur,cts,cv,sync,fo,sdtp,mt,empty,seg,stbl});
   }
   const v=tracks.find(t=>t.kind==='vide');if(!v)throw new Error('no video');
   const P=(t,i)=>(t.dts[i]+t.cts[i]-t.mt)/t.ts+t.empty; // when a sample shows on screen
-  const length=Math.max(...tracks.map(t=>t.n?P(t,t.n-1)+t.dur[t.n-1]/t.ts:0));
+  const tEnd=t=>{let e=0;for(let i=0;i<t.n;i++)e=Math.max(e,P(t,i)+t.dur[i]/t.ts);return t.seg!=null&&t.seg>0?Math.min(e,t.empty+t.seg):e};
+  const length=Math.max(...tracks.map(t=>t.n?tEnd(t):0)),mvDur=(moov[mvhd.s]===1?u64(moov,mvhd.s+24):u32(moov,mvhd.s+16))/mvTs;
   const keys=[];for(let i=0;i<v.n;i++)if(!v.sync||v.sync.has(i))keys.push(P(v,i));
-  return{tracks,keys,length,moov,root,mvhd,mvTs,top,read,size,tp,u32,u64,P};
+  if(!keys.length||!isFinite(length)||length<=0)throw new Error('length');
+  return{tracks,keys,length,head:mvDur,moov,root,mvhd,mvTs,top,read,size,tp,u32,u64,P};
 }
 // the keyframe at or before t (what the start will really be)
 const mp4Snap=(pl,t)=>{let k=pl.keys[0]||0;for(const x of pl.keys){if(x<=t+1e-6)k=x;else break}return k};
@@ -1070,16 +1086,16 @@ function mp4Cut(pl,t0,t1){
   const ftyp=pl.top.find(b=>b.t==='ftyp');
   const build=(mdatAt)=>{let p=mdatAt;const no=out.map(()=>new Map());for(const a of all){no[a.k].set(a.i,p);p+=a.n}
     const traks=out.map(({t,s},k)=>{const I=info[k],tkhd=find(t.tk,'tkhd'),tb=raw(tkhd).slice(),vv=tb[8];
-      if(vv===1){w32(tb,8+28,0);w32(tb,8+32,I.mv)}else w32(tb,8+20,I.mv);
+      if(vv===1){w32(tb,8+28,Math.floor(I.mv/4294967296));w32(tb,8+32,I.mv>>>0)}else w32(tb,8+20,I.mv); // tkhd: after the track id and a reserved field
       const elst=full('elst',0,U(1,I.mv,I.mt,0x00010000));const edts=box('edts',elst);
       const mdia=find(t.tk,'mdia');const mk=x=>{
-        if(x.t==='mdhd'){const b=raw(x).slice();if(b[8]===1){w32(b,8+28,0);w32(b,8+32,I.dur)}else w32(b,8+20,I.dur);return b}
+        if(x.t==='mdhd'){const b=raw(x).slice();if(b[8]===1){w32(b,8+24,Math.floor(I.dur/4294967296));w32(b,8+28,I.dur>>>0)}else w32(b,8+16,I.dur);return b} // mdhd: duration after the time scale (v0 at 16, v1 64-bit at 24)
         if(x.t==='minf')return box('minf',...x.c.map(mk));
         if(x.t==='stbl')return box('stbl',...stbl(t,s,no[k]));
         return raw(x)};
       const tkKids=t.tk.c.filter(x=>x.t!=='edts'&&x.t!=='tref').map(x=>x.t==='mdia'?box('mdia',...x.c.map(mk)):x.t==='tkhd'?tb:raw(x));
       tkKids.splice(1,0,edts);return box('trak',...tkKids)});
-    const mv=raw(pl.mvhd).slice();if(mv[8]===1){w32(mv,8+28,0);w32(mv,8+32,mvDur)}else w32(mv,8+20,mvDur);
+    const mv=raw(pl.mvhd).slice();if(mv[8]===1){w32(mv,8+24,Math.floor(mvDur/4294967296));w32(mv,8+28,mvDur>>>0)}else w32(mv,8+16,mvDur); // mvhd: same place as mdhd
     const rest=root.filter(x=>x.t!=='mvhd'&&x.t!=='trak').map(raw);
     return box('moov',mv,...traks,...rest)};
   const find=(x,t)=>(x.c||[]).find(y=>y.t===t);
@@ -1087,7 +1103,7 @@ function mp4Cut(pl,t0,t1){
     // decode time steps
     const st=[];for(const i of s){const d=t.dur[i];if(st.length&&st[st.length-1][1]===d)st[st.length-1][0]++;else st.push([1,d])}
     r.push(full('stts',0,U(st.length,...st.flat())));
-    if(t.cts.some(x=>x)){const ct=[];for(const i of s){const d=t.cts[i];if(ct.length&&ct[ct.length-1][1]===d)ct[ct.length-1][0]++;else ct.push([1,d])}const neg=ct.some(x=>x[1]<0);r.push(full('ctts',neg?1:0,U(ct.length,...ct.flat())))}
+    if(t.cts.some(x=>x)){const ct=[];for(const i of s){const d=t.cts[i];if(ct.length&&ct[ct.length-1][1]===d)ct[ct.length-1][0]++;else ct.push([1,d])}r.push(full('ctts',t.cv||(ct.some(x=>x[1]<0)?1:0),U(ct.length,...ct.flat())))}
     if(t.sync){const ks=[];s.forEach((i,j)=>{if(t.sync.has(i))ks.push(j+1)});r.push(full('stss',0,U(ks.length,...ks)))}
     if(t.sdtp){const b=moov.subarray(t.sdtp.s+4,t.sdtp.e);r.push(full('sdtp',0,Uint8Array.from(s.map(i=>b[i]??0))))}
     r.push(full('stsc',0,U(1,1,1,1)));
@@ -1106,41 +1122,63 @@ function mp4Cut(pl,t0,t1){
 }
 
 const tmss=t=>{t=Math.max(0,Math.round(t*10)/10);const m=Math.floor(t/60),x=t-m*60;return m+':'+(x<10?'0':'')+x.toFixed(1).replace(/\.0$/,'')};
-// opens the trim screen; answers the file to upload (cut or as it is), or null if the client closed it
+// opens the trim screen, like trimming in the iPhone's Photos: a strip of frames with a handle at each end, tap the video to play the chosen part.
+// Answers the file to upload (cut or as it is), null if the client cancelled, or {err} for a file this can't cut that is too long.
 async function trimVid(f,title){
   const read=(o,n)=>f.slice(o,o+n).arrayBuffer().then(b=>new Uint8Array(b));
   let pl=null;try{pl=await mp4Plan(read,f.size)}catch(e){pl=null}
-  const D=pl?pl.length:await vidDur(f);
+  // a length that doesn't match the file's own header nor what the phone reads means this file is built in a way the cut doesn't handle: no trim screen then
+  let bd;if(pl&&Math.abs(pl.length-pl.head)>1.5){bd=await vidDur(f);if(bd==null||Math.abs(pl.length-bd)>1.5)pl=null}
+  const D=pl?pl.length:(bd!==undefined?bd:await vidDur(f));
   if(!pl&&D!=null&&D<=VID_MAX+0.5)return f; // a kind of file this can't cut: it goes up as before
-  if(!pl)return{err:D==null?VID_UNKNOWN:VID_LONG};
-  const long=D>VID_MAX+0.5,u=URL.createObjectURL(f),ov=document.createElement('div');ov.id='vtrim';
-  const last=document.activeElement;
-  ov.innerHTML='<div class="tb" role="dialog" aria-modal="true" aria-labelledby="vtt"><h3 id="vtt">'+esc(title||'חיתוך הסרטון')+'</h3>'+
-    '<p class="small muted" style="margin:0 0 8px">'+(long?'הסרטון ארוך מדקה ורבע. צריך לבחור את החלק עם הסט, עד דקה ורבע.':'אפשר לחתוך את ההתחלה והסוף כדי שיישאר רק הסט. זה גם מקצר את ההעלאה.')+'</p>'+
-    '<video playsinline controls preload="metadata" src="'+u+'"></video>'+
-    '<div class="tr"><label for="vts">התחלה</label><input type="range" id="vts" min="0" max="'+D+'" step="0.1" value="0"><span class="num small" id="vtsv" dir="ltr"></span></div>'+
-    '<div class="tr"><label for="vte">סוף</label><input type="range" id="vte" min="0" max="'+D+'" step="0.1" value="'+Math.min(D,VID_MAX)+'"><span class="num small" id="vtev" dir="ltr"></span></div>'+
-    '<div class="row" style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" id="vtsh" style="flex:1">ההתחלה כאן</button><button class="btn sm" id="vtpl" style="flex:1">לנגן את החלק</button><button class="btn sm" id="vteh" style="flex:1">הסוף כאן</button></div>'+
-    '<div class="small" id="vtlen" role="status" aria-live="polite" style="margin-top:8px"></div>'+
-    '<div class="col"><button class="btn pri" id="vtok"></button>'+(long?'':'<button class="btn" id="vtall">בלי חיתוך</button>')+'<button class="btn ghost" id="vtno">ביטול</button></div></div>';
-  document.body.appendChild(ov);const $t=x=>ov.querySelector(x),v=$t('video'),S0=$t('#vts'),E0=$t('#vte');
-  let a=0,b=Math.min(D,VID_MAX),playTo=null;
-  const show=()=>{$t('#vtsv').textContent=tmss(a);$t('#vtev').textContent=tmss(b);const len=b-a,cut=a>0.05||b<D-0.05;
-    $t('#vtlen').textContent='אורך אחרי החיתוך: '+tmss(len)+(len>VID_MAX+0.5?'. ארוך מדקה ורבע, צריך לקצר עוד':'');$t('#vtlen').style.color=len>VID_MAX+0.5?'var(--dn)':'';
-    const ok=$t('#vtok');ok.textContent=cut?'לחתוך ולהעלות':'להעלות';ok.disabled=len>VID_MAX+0.5||len<0.5;S0.value=a;E0.value=b};
-  const setA=t=>{a=mp4Snap(pl,Math.max(0,Math.min(t,b-0.5)));show()},setB=t=>{b=Math.max(a+0.5,Math.min(D,t));show()};
-  S0.oninput=()=>{setA(+S0.value);try{v.currentTime=a}catch{}};E0.oninput=()=>{setB(+E0.value);try{v.currentTime=Math.max(0,b-0.05)}catch{}};
-  $t('#vtsh').onclick=()=>setA(v.currentTime||0);$t('#vteh').onclick=()=>setB(v.currentTime||0);
-  $t('#vtpl').onclick=()=>{playTo=b;try{v.currentTime=a}catch{}v.play().catch(()=>{})};
-  v.ontimeupdate=()=>{if(playTo!=null&&v.currentTime>=playTo){v.pause();playTo=null}};v.onpause=()=>{playTo=null};
-  show();setTimeout(()=>$t('#vtok').focus(),0);
+  if(!pl)return{err:D==null?VID_UNKNOWN:'את הסרטון הזה אי אפשר לחתוך כאן. אפשר לקצר אותו באפליקציית התמונות (עריכה, ואז חיתוך) ולנסות שוב.'};
+  const MAX=VID_MAX,u=URL.createObjectURL(f),ov=document.createElement('div');ov.id='vtrim';const last=document.activeElement;
+  ov.innerHTML='<div class="tb" role="dialog" aria-modal="true" aria-label="'+esc(title||'חיתוך הסרטון')+'">'+
+    '<div class="vtop"><button class="vtx" id="vtno" type="button">ביטול</button><span class="vtl num" id="vtlen" role="status" aria-live="polite"></span></div>'+
+    '<div class="vwrap"><video playsinline muted preload="auto" src="'+u+'" aria-label="לחיצה מנגנת את החלק שנבחר"></video><span class="vplay" aria-hidden="true"></span></div>'+
+    '<div class="vstrip" dir="ltr"><div class="vfr"></div><div class="vdim l"></div><div class="vdim r"></div><div class="vsel"></div><div class="vph"></div>'+
+      '<div class="vh s" id="vth0" role="slider" tabindex="0" aria-label="התחלה"></div><div class="vh e" id="vth1" role="slider" tabindex="0" aria-label="סוף"></div></div>'+
+    '<button class="btn pri big" id="vtok" type="button">העלאה</button></div>';
+  document.body.appendChild(ov);
+  const $t=x=>ov.querySelector(x),v=$t('video'),strip=$t('.vstrip'),H0=$t('#vth0'),H1=$t('#vth1');
+  const long=D>MAX+0.5;let a=0,b=Math.min(D,MAX),playing=false,raf=0;
+  const W=()=>strip.clientWidth-2*HW,HW=22; // handle width; times map onto the strip between the two handles
+  const x=t=>HW+t/D*W();
+  const show=()=>{const xa=x(a),xb=x(b);
+    $t('.vsel').style.left=(xa-HW)+'px';$t('.vsel').style.width=(xb-xa+2*HW)+'px';
+    H0.style.left=(xa-HW)+'px';H1.style.left=xb+'px';$t('.vdim.l').style.width=xa+'px';$t('.vdim.r').style.left=xb+'px';
+    const len=b-a;$t('#vtlen').textContent=tmss(len)+(len>=MAX-0.05&&long?' · עד דקה ורבע':'');
+    [[H0,a],[H1,b]].forEach(([h,t])=>{h.setAttribute('aria-valuemin','0');h.setAttribute('aria-valuemax',String(Math.round(D*10)/10));h.setAttribute('aria-valuenow',String(Math.round(t*10)/10));h.setAttribute('aria-valuetext',tmss(t))})};
+  // the start can only be a full picture (keyframe), so it shows where the cut really starts; the end is exact. At most a minute and a quarter.
+  const setA=t=>{a=mp4Snap(pl,Math.max(0,Math.min(t,b-0.5)));if(b-a>MAX)b=a+MAX;show()}; // dragging the start back past the limit takes the end along
+  const setB=t=>{b=Math.max(a+0.5,Math.min(D,t));if(b-a>MAX)b=a+MAX;show()};
+  const seek=t=>{try{v.currentTime=Math.max(0,Math.min(D-0.05,t))}catch{}};
+  const stop=()=>{v.pause();playing=false;ov.classList.remove('playing');cancelAnimationFrame(raf)};
+  const ph=()=>{$t('.vph').style.left=(x(Math.max(a,Math.min(b,v.currentTime)))-1)+'px';if(playing){if(v.currentTime>=b-0.03){stop();seek(a)}raf=requestAnimationFrame(ph)}};
+  $t('.vwrap').onclick=()=>{if(playing){stop();return}if(v.currentTime<a-0.05||v.currentTime>=b-0.1)seek(a);v.muted=false;v.play().then(()=>{playing=true;ov.classList.add('playing');ph()}).catch(()=>{v.muted=true;v.play().then(()=>{playing=true;ov.classList.add('playing');ph()}).catch(()=>{})})};
+  // dragging a handle: only the strip takes the finger, so the page doesn't scroll and the screen edge isn't involved
+  const drag=(h,which)=>{h.addEventListener('pointerdown',e=>{e.preventDefault();stop();h.setPointerCapture?.(e.pointerId);h.classList.add('on');const r=strip.getBoundingClientRect();
+    const mv=ev=>{const t=(ev.clientX-r.left-HW)/W()*D;if(which)setB(t);else setA(t);seek(which?b-0.05:a);$t('.vph').style.left=(x(which?b:a)-1)+'px'};
+    const up=()=>{h.classList.remove('on');h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up)};
+    h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
+    h.addEventListener('keydown',e=>{const st={ArrowRight:1,ArrowLeft:-1,ArrowUp:1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];let t=which?b:a;
+      if(st!=null){if(which)t+=st*0.5;else{const K=pl.keys,i=K.findIndex(k=>k>a+1e-6);const cur=i<0?K.length-1:i-1;t=K[Math.max(0,Math.min(K.length-1,cur+st))]}} // the start moves from one full picture to the next
+      else if(e.key==='Home')t=0;else if(e.key==='End')t=D;else return;e.preventDefault();stop();if(which)setB(t);else setA(t);seek(which?b-0.05:a)})};
+  drag(H0,0);drag(H1,1);strip.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  addEventListener('resize',show);show();seek(0.05);setTimeout(()=>$t('#vtok').focus(),0);
+  // frames for the strip, from a second copy of the video; the handles work before they come, and also if they never do (Safari may not draw them)
+  (async()=>{try{const n=Math.max(4,Math.min(10,Math.round(strip.clientWidth/40))),fr=$t('.vfr'),vv=document.createElement('video');vv.muted=true;vv.playsInline=true;vv.setAttribute('playsinline','');vv.preload='auto';vv.src=u;
+    await new Promise((ok,no)=>{vv.onloadeddata=ok;vv.onerror=no;setTimeout(no,6000)});
+    for(let i=0;i<n&&ov.isConnected;i++){const c=document.createElement('canvas');c.width=60;c.height=90;
+      await new Promise(ok=>{const t=setTimeout(ok,1500);vv.onseeked=()=>{clearTimeout(t);ok()};try{vv.currentTime=Math.min(D-0.1,(i+0.5)*D/n)}catch{ok()}});
+      try{const g=c.getContext('2d'),w=vv.videoWidth,h=vv.videoHeight,k=Math.max(60/w,90/h);g.drawImage(vv,(60-w*k)/2,(90-h*k)/2,w*k,h*k);fr.appendChild(c)}catch{}}
+    vv.removeAttribute('src');vv.load()}catch{}})();
   const answer=await new Promise(done=>{$t('#vtno').onclick=()=>done(null);ov.addEventListener('keydown',e=>{if(e.key==='Escape')done(null)});
-    if($t('#vtall'))$t('#vtall').onclick=()=>done(f);
-    $t('#vtok').onclick=async()=>{if(a<=0.05&&b>=D-0.05){done(f);return}const btn=$t('#vtok');btn.disabled=true;btn.textContent='חותך…';
+    $t('#vtok').onclick=async()=>{stop();if(a<=0.05&&b>=D-0.05){try{f._len=D}catch{}done(f);return}const btn=$t('#vtok');btn.disabled=true;btn.textContent='חותך…';
       try{const r=await mp4Cut(pl,a,b);const parts=r.parts.map(x=>x instanceof Uint8Array?x:f.slice(x.o,x.o+x.n));
-        const nm=(f.name||'video.mov').replace(/(\.[^.]+)?$/,m=>'-cut'+(m||'.mov'));done(new File(parts,nm,{type:f.type||'video/quicktime'}))}
-      catch(e){toast('לא הצלחתי לחתוך את הסרטון הזה. אפשר לחתוך אותו בטלפון (עריכה, ואז חיתוך) או להעלות בלי חיתוך.');btn.disabled=false;show()}}});
-  try{v.pause();v.removeAttribute('src');v.load()}catch{}URL.revokeObjectURL(u);ov.remove();try{last&&last.focus&&last.focus()}catch{}
+        const nm=(f.name||'video.mov').replace(/(\.[^.]+)?$/,m=>'-cut'+(m||'.mov'));const out=new File(parts,nm,{type:f.type||'video/quicktime'});out._len=r.end-r.start;done(out)}
+      catch(e){toast('לא הצלחתי לחתוך את הסרטון הזה. אפשר לחתוך אותו בתמונות של הטלפון.');btn.disabled=false;btn.textContent='העלאה'}}});
+  stop();removeEventListener('resize',show);try{v.removeAttribute('src');v.load()}catch{}URL.revokeObjectURL(u);ov.remove();try{last&&last.focus&&last.focus()}catch{}
   return answer}
 const UPS={}; // running upload messages (workout|exercise), kept so a redraw doesn't wipe them
 async function uploadVid(inp){const i=+inp.dataset.vup;let f=inp.files?.[0];if(!f||!canVid()||!S.cur)return;
@@ -1315,7 +1353,7 @@ function remLoad(){const P=PUSH();if(!P||remLoading||remData||Date.now()-remFail
   P.reminders.get().then(d=>{remData=d;remFail=0}).catch(()=>{remFail=Date.now();setTimeout(()=>{if(S.tab==='home')softRender()},15500)}).then(()=>{remLoading=false;if(S.tab==='home')softRender()})}
 function remCard(){const P=PUSH();if(!P)return'';const st=P.state();if(st==='unsupported')return'';
   let h='<section class="card remcard" aria-labelledby="remh"><h3 id="remh" style="margin:0 0 4px">תזכורות לטלפון</h3>';
-  if(st!=='on'){h+='<div class="small muted" style="margin-bottom:8px">'+({home:'כדי לקבל תזכורות ואת ההתראה בסוף מנוחה, צריך לפתוח את האפליקציה מהאייקון במסך הבית (ב-Safari: כפתור השיתוף, ואז ״הוספה למסך הבית״).',denied:'ההתראות כבויות לאפליקציה הזאת. אפשר להדליק אותן בהגדרות הטלפון, תחת ״התראות״.',busy:'מפעיל התראות…'}[st]||'תזכורת לשתות מים, תזכורת למלא את היומן, והתראה כשהמנוחה באימון נגמרת. הכול כבוי עד שמפעילים.')+'</div>'+(st==='off'?'<button class="btn pri" id="pushon">הפעלת התראות</button>':'')+'</section>';return h}
+  if(st!=='on'){h+='<div class="small muted" style="margin-bottom:8px">'+({home:'כדי לקבל תזכורות ואת ההתראה בסוף מנוחה, צריך לפתוח את האפליקציה מהאייקון במסך הבית (ב-Safari: כפתור השיתוף, ואז ״הוספה למסך הבית״).',denied:PUSH_OFF(),busy:'מפעיל התראות…'}[st]||'תזכורת לשתות מים, תזכורת למלא את היומן, והתראה כשהמנוחה באימון נגמרת. הכול כבוי עד שמפעילים.')+'</div>'+(st==='off'?'<button class="btn pri" id="pushon">הפעלת התראות</button>':'')+'</section>';return h}
   if(!remData){remLoad();return h+'<div class="small muted">'+(remFail?'התזכורות לא נטענו כרגע. ננסה שוב עוד רגע.':'טוען…')+'</div></section>'}
   REM.forEach(([k,l,def])=>{const hrs=remData[k]||[],isOn=hrs.length>0;
     h+='<div class="remrow"><label class="remsw"><input type="checkbox" data-remk="'+k+'"'+(isOn?' checked':'')+'> '+l+'</label>';

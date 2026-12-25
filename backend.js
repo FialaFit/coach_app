@@ -239,9 +239,11 @@
     const DONE='upq_done',doneMap=()=>{try{return JSON.parse(localStorage.getItem(DONE)||'{}')}catch{return{}}};
     const saveDone=(q,v)=>{const m=doneMap(),t=Date.now();m[q]=v;for(const k in m)if(t-(m[k].at||0)>45*864e5)delete m[k];try{localStorage.setItem(DONE,JSON.stringify(m))}catch{}};
     const emit=()=>{try{dispatchEvent(new Event('uploadq'))}catch{}};
+    // the speed of the last uploads on this phone (bytes per millisecond), so the first piece already moves; until one is known, a careful guess
+    const SPK='upspeed',spd0=()=>{const v=+(localStorage.getItem(SPK)||0);return v>0?v:40}; // 40 bytes a millisecond = 40 KB a second, a slow mobile line
     const pctOf=m=>{const l=live[m.qid];if(m.state==='prep')return l?.prep||0;if(!m.size)return 0;let b=m.next||0;
-      if(l&&l.t0&&l.speed){b+=Math.min(l.piece*0.9,(Date.now()-l.t0)*l.speed)} // inside a piece: moves by the speed measured so far
-      return Math.max(0,Math.min(99,Math.floor(b/m.size*100)))};
+      if(l&&l.t0){b+=Math.min(l.piece*0.9,(Date.now()-l.t0)*(l.speed||spd0()))} // inside a piece: moves by the speed measured so far, never past 90% of the piece
+      const p=Math.max(0,Math.min(99,Math.floor(b/m.size*100)));if(l){l.shown=Math.max(l.shown||0,p);return l.shown}return p}; // never goes back
     const left=m=>{const l=live[m.qid];if(!l||!l.speed||!m.size)return null;return Math.round((m.size-(m.next||0))/l.speed/1000)};
     const list=()=>items.filter(m=>m.state!=='done').map(m=>({qid:m.qid,kind:m.ctx.type,ex:m.ctx.ex||'',label:m.ctx.label||'',cid:m.cid,name:m.name,size:m.size,state:m.state,err:m.err||'',pct:pctOf(m),left:left(m)}));
     const wake=async()=>{const busy=items.some(m=>m.state!=='done'&&m.state!=='err');
@@ -272,11 +274,13 @@
         m.state='up';emit();
         while(true){
           if(!(await getMeta(m.qid)))return;
-          const s0=m.next||0,e0=Math.min(s0+CH,m.size),part=await readBuf(blob.slice(s0,e0)),t0=Date.now();
+          // piece size: about 4 seconds of upload at the speed seen so far, in steps of 256 KB, from 256 KB up to 2 MB (the first piece is small, so the percentage moves at once)
+          const sp=live[m.qid]?.speed,Q=256*1024,ch=sp?Math.max(Q,Math.min(CH,Math.floor(sp*4000/Q)*Q)):Q;
+          const s0=m.next||0,e0=Math.min(s0+ch,m.size),part=await readBuf(blob.slice(s0,e0)),t0=Date.now();
           live[m.qid]={...(live[m.qid]||{}),t0,piece:e0-s0};emit();
           let r;try{r=await again(()=>call({a:'chunk',u:m.u,s:s0,n:m.size,d:b64(part)}))}
           catch(e){live[m.qid].t0=0;if(/drive (404|410)|address/.test(e.code||'')&&restarts<2){restarts++;m.u=null;m.next=0;await putMeta(m);break}throw e}
-          const dt=Math.max(1,Date.now()-t0),l=live[m.qid];l.speed=l.speed?l.speed*0.5+(e0-s0)/dt*0.5:(e0-s0)/dt;l.t0=0;
+          const dt=Math.max(1,Date.now()-t0),l=live[m.qid];l.speed=l.speed?l.speed*0.5+(e0-s0)/dt*0.5:(e0-s0)/dt;l.t0=0;try{localStorage.setItem(SPK,String(l.speed))}catch{}
           if(r.id){await finish(m,r.id);return}
           if(r.next>s0){m.next=r.next;await putMeta(m);emit();continue}
           const st=await status(m);if(st&&st.id){await finish(m,st.id);return}
