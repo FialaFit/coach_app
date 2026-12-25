@@ -242,7 +242,8 @@
     // the speed of the last uploads on this phone (bytes per millisecond), so the first piece already moves; until one is known, a careful guess
     const SPK='upspeed',spd0=()=>{const v=+(localStorage.getItem(SPK)||0);return v>0?v:40}; // 40 bytes a millisecond = 40 KB a second, a slow mobile line
     const pctOf=m=>{const l=live[m.qid];if(m.state==='prep')return l?.prep||0;if(!m.size)return 0;let b=m.next||0;
-      if(l&&l.t0){b+=Math.min(l.piece*0.9,(Date.now()-l.t0)*(l.speed||spd0()))} // inside a piece: moves by the speed measured so far, never past 90% of the piece
+      if(l&&l.dir){b+=Math.min(l.piece*0.99,l.sent||0)}
+      else if(l&&l.t0){b+=Math.min(l.piece*0.9,(Date.now()-l.t0)*(l.speed||spd0()))} // inside a piece: moves by the speed measured so far, never past 90% of the piece
       const p=Math.max(0,Math.min(99,Math.floor(b/m.size*100)));if(l){l.shown=Math.max(l.shown||0,p);return l.shown}return p}; // never goes back
     const left=m=>{const l=live[m.qid];if(!l||!l.speed||!m.size)return null;return Math.round((m.size-(m.next||0))/l.speed/1000)};
     const list=()=>items.filter(m=>m.state!=='done').map(m=>({qid:m.qid,kind:m.ctx.type,ex:m.ctx.ex||'',label:m.ctx.label||'',cid:m.cid,name:m.name,size:m.size,state:m.state,err:m.err||'',pct:pctOf(m),left:left(m)}));
@@ -257,6 +258,18 @@
       const ev=new CustomEvent('uploaddone',{detail:{qid:m.qid,id,url,handled:false}});try{dispatchEvent(ev)}catch{}
       if(!ev.detail.handled&&m.path){try{const d=await fetchDoc(m.path);if(d){const patch={};for(const k in d){const t=JSON.stringify(d[k]);if(t&&t.includes('"'+ph+'"'))patch[k]=JSON.parse(t.split('"'+ph+'"').join('"'+url+'"'))}
         if(Object.keys(patch).length)await doc(m.path).update(patch)}}catch{}}};
+    // the upload address is Google's own and covers this one file only; the phone keeps it just until the file is complete
+    const directOk=u=>/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?/.test(u||'')||(!!DRIVE&&/^http:\/\/(127\.0\.0\.1|localhost):\d+\/gup\//.test(u||'')&&/^http:\/\/127\.0\.0\.1:\d+\/drive$/.test(DRIVE)); // the second form: the test server only, never on the site
+    const DCH=8*1024*1024; // Google's advice: pieces of 8 MB (multiples of 256 KB); the percentage follows every byte, so a big piece doesn't hold it back
+    // one piece straight to Google; resolves {next} or {id}, rejects with .blocked when the browser may not talk to Google here (an older Drive script), .net on a dropped line
+    const putDirect=(m,blob,s0,e0,onp)=>new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',m.u);x.setRequestHeader('Content-Range','bytes '+s0+'-'+(e0-1)+'/'+m.size);
+      let sent=0;x.upload.onprogress=e=>{sent=e.loaded;onp(e.loaded)};x.timeout=10*60*1000;
+      // Google answers 308 with "Range: bytes=0-N"; if the browser can't read that header, the whole piece counts only if every byte left the phone, otherwise the script is asked
+      x.onload=()=>{const c=x.status;if(c===308){const g=String(/^range:/im.test(x.getAllResponseHeaders())?x.getResponseHeader('Range'):'').match(/bytes=0-(\d+)/);ok(g?{next:+g[1]+1}:{next:e0,unsure:sent<e0-s0||e0>=m.size});return}
+        if(c===200||c===201){let id=null;try{id=JSON.parse(x.responseText).id}catch{}ok(id?{id}:{next:e0,unsure:true});return}
+        const er=new Error('drive '+c);er.code='drive '+c;no(er)};
+      x.onerror=()=>{const er=new Error('direct');er.blocked=true;no(er)};x.ontimeout=()=>{const er=new Error('timeout');er.net=true;no(er)};
+      x.send(blob.slice(s0,e0))});
     const status=async m=>{try{const r=await call({a:'status',u:m.u,n:m.size});if(r.id)return{id:r.id};if(typeof r.next==='number')return{next:r.next}}catch(e){if(/drive (404|410)/.test(e.code||''))return{gone:true};if(e.fin)throw e;return null}return null}; // an older Drive script has no "status": go on from the last piece it confirmed
     async function one(m){
       let blob=await getBlob(m.qid);
@@ -268,12 +281,31 @@
       let resumed=!!m.u;
       for(let restarts=0;;){
         if(!(await getMeta(m.qid)))return; // removed (replaced or deleted) while waiting: it must not come back
-        if(!m.u){const ctx=m.ctx;const st=await(starts=starts.catch(()=>{}).then(()=>again(async()=>call({a:'start',t:await tok(),cid:m.cid,type:ctx.type,week:ctx.week,label:ctx.label,ex:ctx.ex,day:ctx.day,size:m.size,mime:m.mime||'',fname:m.name||''}))));
+        if(!m.u){const ctx=m.ctx;const st=await(starts=starts.catch(()=>{}).then(()=>again(async()=>call({a:'start',t:await tok(),origin:location.origin,cid:m.cid,type:ctx.type,week:ctx.week,label:ctx.label,ex:ctx.ex,day:ctx.day,size:m.size,mime:m.mime||'',fname:m.name||''}))));
           m.u=st.u;m.next=0;resumed=false;await putMeta(m)}
-        if(resumed){const s=await status(m);resumed=false;if(s&&s.id){await finish(m,s.id);return}if(s&&s.gone){m.u=null;m.next=0;await putMeta(m);continue}if(s&&typeof s.next==='number'){m.next=s.next;await putMeta(m)}}
+        if(resumed){const s=await status(m);resumed=false;if(s&&s.id){if(directOk(m.u))call({a:'fin',id:s.id}).catch(()=>{});await finish(m,s.id);return}if(s&&s.gone){m.u=null;m.next=0;await putMeta(m);continue}if(s&&typeof s.next==='number'){m.next=s.next;await putMeta(m)}}
         m.state='up';emit();
         while(true){
           if(!(await getMeta(m.qid)))return;
+          if(m.direct!==false&&directOk(m.u)){
+            if((m.next||0)>=m.size){const st=await status(m);if(st&&st.id){call({a:'fin',id:st.id}).catch(()=>{});await finish(m,st.id);return}if(st&&typeof st.next==='number'&&st.next<m.size){m.next=st.next;await putMeta(m);continue}
+              if(restarts<2){restarts++;m.u=null;m.next=0;await putMeta(m);break}throw new Error('שמירה בדרייב נכשלה')} // every byte went, but Google has no file: ask where it stands
+            const s0=m.next||0,e0=Math.min(s0+DCH,m.size),t0=Date.now();live[m.qid]={...(live[m.qid]||{}),t0:0,sent:0,dir:1,piece:e0-s0};emit();
+            let r;try{r=await putDirect(m,blob,s0,e0,n=>{const l=live[m.qid];if(l){l.sent=n;const dt=Math.max(1,Date.now()-t0);if(n>0)l.speed=n/dt;emit()}})}
+            catch(e){const l=live[m.qid];if(l){l.sent=0;l.dir=0}
+              if(/drive (404|410)/.test(e.code||'')){if(restarts<2){restarts++;m.u=null;m.next=0;await putMeta(m);break}throw e}
+              // the first piece never got through: this upload goes the old way, through the script (Google may still hold part of it, so ask)
+              // the first piece never got through: once more straight (it may have been the line), then this upload goes the old way, through the script.
+              // Google may still hold part of it either way, so the script says where it stands
+              if(e.blocked&&!m.dok&&navigator.onLine!==false){m.dfail=(m.dfail||0)+1;if(m.dfail>=2)m.direct=false;await putMeta(m);const st=await status(m);if(st&&st.id){call({a:'fin',id:st.id}).catch(()=>{});await finish(m,st.id);return}if(st&&typeof st.next==='number'){m.next=st.next;await putMeta(m)}continue}
+              throw e} // a dropped line mid-upload: the queue tries again, and the status check finds where it stands
+            if(!(await getMeta(m.qid)))return; // removed (replaced or deleted) while the piece was on its way: it must not come back
+            const l=live[m.qid];if(l){l.sent=0;try{if(l.speed)localStorage.setItem(SPK,String(l.speed))}catch{}}
+            if(!m.dok){m.dok=true}
+            if(r.id){call({a:'fin',id:r.id}).catch(()=>{});await finish(m,r.id);return} // fin: the script notes a first video of an exercise (an older script ignores it)
+            if(r.unsure||!(r.next>s0)){const st=await status(m);if(st&&st.id){call({a:'fin',id:st.id}).catch(()=>{});await finish(m,st.id);return}if(st&&st.next>s0){m.next=st.next;await putMeta(m);emit();continue}
+              if(restarts<2){restarts++;m.u=null;m.next=0;await putMeta(m);break}throw new Error('שמירה בדרייב נכשלה')}
+            m.next=r.next;await putMeta(m);emit();continue}
           // piece size: about 4 seconds of upload at the speed seen so far, in steps of 256 KB, from 256 KB up to 2 MB (the first piece is small, so the percentage moves at once)
           const sp=live[m.qid]?.speed,Q=256*1024,ch=sp?Math.max(Q,Math.min(CH,Math.floor(sp*4000/Q)*Q)):Q;
           const s0=m.next||0,e0=Math.min(s0+ch,m.size),part=await readBuf(blob.slice(s0,e0)),t0=Date.now();
