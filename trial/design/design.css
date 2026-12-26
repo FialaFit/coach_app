@@ -1,0 +1,318 @@
+/* Design layer, Dec 26 2026 (trial copy). Built from the look Omri picked screen by screen: the luxury-cars direction, the wide letter (Heebo),
+   petrol in the moderate amount, sets in version ב (only the number changes, a petrol ✓), red only for what is missing or below target,
+   section titles of the forms stay red (his call), no red or green on food. Look only: no tap, field or order changes.
+   Open choices, each in one place:  photo = --login-photo below,  torso drawings = torso-*.svg,  name = the app's own title (unchanged). */
+@font-face{font-family:Heebo;src:url(fonts/heebo-hebrew-wght-normal.woff2) format("woff2");font-weight:100 900;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F;font-display:swap}
+@font-face{font-family:Heebo;src:url(fonts/heebo-latin-wght-normal.woff2) format("woff2");font-weight:100 900;unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F,U+2212;font-display:swap}
+/* the app's rules ask for "IBM Plex Sans Hebrew" in many places; that name now loads Heebo too, so one font runs through every screen */
+@font-face{font-family:"IBM Plex Sans Hebrew";src:url(fonts/heebo-hebrew-wght-normal.woff2) format("woff2");font-weight:100 900;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Hebrew";src:url(fonts/heebo-latin-wght-normal.woff2) format("woff2");font-weight:100 900;unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F,U+2212;font-display:swap}
+@font-face{font-family:Rubik;src:url(fonts/heebo-hebrew-wght-normal.woff2) format("woff2");font-weight:100 900;unicode-range:U+0590-05FF,U+FB1D-FB4F;font-display:swap}
+
+html:root,html:root[data-theme]{color-scheme:light;
+ --acc:#0b5563;--onacc:#fff;--acc2:#e9f1f3;--pet2:#cfe3e7;--pet3:#8fc0c9;
+ --bg:#eceef0;--card:#fff;--line:#cfd1d4;--ink:#010205;--mut:#5a5c61;--field:#f1f2f4;
+ --up:#0b5563;--upbg:#e9f1f3;--mid:#5a5c61;--midbg:#f1f2f4;--chl:#0b5563;--dn:#c2121c;--dnbg:#fbe5e6;
+ --miss:#c2121c;
+ --login-photo:url(login.jpg);
+ --f:Heebo,"IBM Plex Sans Hebrew",Arial,sans-serif}
+html body{font-family:var(--f);font-size:16px;background:var(--bg);color:var(--ink)}
+html :is(h1,h2,h3){font-family:var(--f);letter-spacing:.005em}
+html :is(button,input,textarea,select){font-family:var(--f)}
+html :is(button,input,textarea,select):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* straight edges and thin lines everywhere; round things stay round */
+html :is(.card,.stat,.mini,.homego,.banner,.wclock,.btn,.set,.set input,.set .ok,.note,.sc,.seg button,.seg,.seg3,.seg3 button,.chip,.cpick,
+ .q input,.q textarea,.q select,.macin input,.tdadd input,.exvid select,.pl input,.pl textarea,.pl select,.tip,.pill,.tpill,.upbar,.uppill,.stuck,
+ .exvid video,.hvid,.cvid,.ph,.photos .ph img,.wheels .band,#rest .in,#askfin .in,#leave .lvb,#rw .in,.toast,#asc,.vup,.ctab,.ccard,.bugitem,.client,.cplist,.cprows){border-radius:0}
+html .card{border:0;border-top:1px solid var(--line);box-shadow:none;padding:16px 16px 18px;margin-bottom:10px}
+html main{padding:12px 12px 0}
+
+/* top bar: petrol, white */
+html header{background:var(--acc);border-bottom:0;color:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
+html header :is(.who,select,#sync,button,.small,.muted){color:#fff}
+html header select{font:500 18px var(--f)}
+html header select option{color:var(--ink);background:#fff}
+html header .logo{color:#fff;font:600 24px var(--f)}
+html #logout,html #chpw{color:#fff!important;opacity:.92;font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+html #hclock{background:#fff;color:var(--acc);border-radius:0;font:500 20px var(--f)}
+
+/* the screen title continues the petrol bar */
+html main>.hero:first-child{background:var(--acc);color:#fff;margin:-12px -12px 12px;padding:14px 18px 16px;box-shadow:0 0 0 100vmax var(--acc);clip-path:inset(0 -100vmax)}
+html .hero h1{font-weight:400;font-size:40px}
+html main>.hero:first-child h1{color:#fff}
+html main>.hero:first-child :is(.sub,.muted,.small,span){color:rgb(255 255 255/.86)}
+
+/* buttons: one filled petrol rectangle for the main act, thin outlines for the rest, plain links stay plain */
+html .btn{background:var(--card);border:1px solid var(--ink);color:var(--ink);font-weight:500;min-height:46px}
+html .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500}
+html .btn.ghost{background:transparent;border-color:var(--line)}
+html .btn.big{font-size:18px;min-height:56px;letter-spacing:.01em}
+html .btn.danger{background:var(--dn);border-color:var(--dn);color:#fff}
+html .btn.warn{color:var(--dn);border-color:var(--dn);background:var(--card)}
+html .chip{background:var(--card);border:1px solid var(--line);border-radius:0;font-weight:500}
+html .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+html .chip .dot{background:var(--pet3)}
+html .chip .ck{background:var(--acc);color:#fff}
+html .seg button[aria-pressed=true],html .seg3 button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+
+/* day chips at the top of a workout: text tabs with a petrol underline */
+html .chips{gap:4px;border-bottom:1px solid var(--line);padding-bottom:0;margin-bottom:12px}
+html .chips .chip{border:0;background:none;min-height:46px;padding:9px 12px;color:var(--mut)}
+html .chips .chip[aria-pressed=true]{background:none;color:var(--acc);font-weight:600;box-shadow:inset 0 -3px var(--acc)}
+html .chips .chip .ck{background:var(--acc)}
+
+/* exercises and sets, version ב: a petrol ✓, only the change is written */
+html .ex h3{font-weight:500;font-size:21px}
+html .ex .idx{background:none;color:var(--mut);border-radius:0;font:400 21px var(--f);width:auto;min-width:24px}
+html details.cue summary{color:var(--acc)}
+html .set{background:var(--card);border:0;border-bottom:1px solid var(--line);padding:6px 0}
+html .set input{border:0;border-bottom:1px solid var(--ink);background:transparent;font-weight:500;font-size:22px}
+html .set .ok{background:var(--card);border:1.5px solid var(--acc);color:var(--acc)}
+html .set.done .ok{background:var(--acc);border-color:var(--acc);color:#fff}
+html .set.up,html .set.mid,html .set.dn{background:var(--card);border-color:var(--line)}
+html .set .tag,html .set.up .tag{color:var(--acc)}html .set.mid .tag{color:var(--mut);font-weight:400}html .set.dn .tag{color:var(--ink)}
+html .set .prev .pr{color:var(--acc)}
+html .sc{background:var(--field)}html .sc.up{background:var(--acc2);color:var(--acc)}html .sc.mid{background:var(--field);color:var(--mut)}html .sc.dn{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+html .tpill.up{color:var(--acc)}html .tpill.mid{color:var(--mut)}html .tpill.dn{color:var(--ink)}
+html .wclock{border:0;border-top:1px solid var(--line);background:var(--card)}
+html .wclock .t{font:300 30px var(--f)}
+html .wclock.live .t{color:var(--acc)}
+html .note{background:var(--field);border:0;border-bottom:1px solid var(--line)}
+
+/* rest bar: petrol with a white line */
+html #rest .in{background:var(--acc);color:#fff;box-shadow:0 8px 24px rgb(0 0 0/.22)}
+html #rest .bar{background:#fff}
+html #rest .t{font:300 36px var(--f)}
+html #rest .lb{color:rgb(255 255 255/.86)}
+html #rest button{background:transparent;border:1px solid rgb(255 255 255/.7);color:#fff;border-radius:0}
+html #rest.end .in{background:var(--ink)}
+
+/* forms: fields are quiet grey strips; required star, missing text, the arrow and the form section titles stay red */
+html .q input[type=number],html .q input[type=text],html .q input[type=date],html .q textarea,html .macin input,html .tdadd input,html .pl :is(input,textarea,select){background:var(--field);border:0;border-bottom:1px solid #85878c}
+html .sec{font:500 15px var(--f);color:var(--ink);letter-spacing:.02em}
+html .sec.cisec{color:var(--miss)}
+html .q .req,html .q.miss>label,html .q.miss>.ql,html .nbad{color:var(--miss)}
+html #missnav #mnext{color:var(--miss)}html #missnav #mnext svg{border-color:var(--miss);background:#fff}html #missnav .mcnt{color:var(--miss);background:#fff;border-radius:0}
+
+/* bottom menu: white, petrol line over the current screen */
+html nav{background:#fff;border-top:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
+html nav button{color:var(--mut);font-size:13px}
+html nav button[aria-current=page]{color:var(--acc);font-weight:600;box-shadow:inset 0 3px var(--acc)}
+
+/* coach */
+html .ctabs{border-bottom:1px solid var(--line)}
+html .ctab{border-radius:0}
+html .ctab[aria-selected=true]{color:var(--acc);box-shadow:inset 0 -3px var(--acc)}
+html .cpick{border:1px solid var(--line);background:var(--card)}
+html .cbar .chip{min-height:44px}
+html .csub{background:var(--bg)}
+
+/* status pills and dots */
+html .pill{border-radius:0}
+html .dot{background:var(--pet3)}
+
+/* sheets and pop-ups */
+html #sheet{background:var(--bg)}
+html #rw .in,html #askfin .in,html #leave .lvb{border-radius:0}
+html .toast{background:var(--ink);color:#fff}
+html #asc{background:var(--acc);color:#fff;border-radius:0}
+html .upbar{background:var(--line)}html .upbar i{background:var(--acc)}
+
+/* check-in photo tiles with no photo yet: the torso drawing (set q, placeholder) */
+html .photos .ph{background:var(--card);border:1px solid var(--line)}
+/* drawn as a mask in the accent colour, so the same three files serve the light and the dark look */
+html .photos .ph:not(:has(img))>span{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;width:100%;height:100%;padding-bottom:8px;color:var(--acc)}
+html .photos .ph:not(:has(img))>span::before{content:"";position:absolute;inset:0;background:var(--acc);-webkit-mask:var(--torso) center 38%/62% auto no-repeat;mask:var(--torso) center 38%/62% auto no-repeat;pointer-events:none}
+html .photos .ph:nth-child(1):not(:has(img))>span{--torso:url(torso-front.svg)}
+html .photos .ph:nth-child(2):not(:has(img))>span{--torso:url(torso-side.svg)}
+html .photos .ph:nth-child(3):not(:has(img))>span{--torso:url(torso-back.svg)}
+
+/* sign-in, sign-up, new password: the photo on top, a white sheet below */
+/* the photo takes the room that is left; the button keeps clear of the bottom of the screen, where the app's menu appears right after
+   signing in (the links under the button fill that strip), so a fast second tap can't land on the menu: a test of three fast taps caught that */
+html body #login{background:#fff;color:var(--ink);display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0}
+html body #login::before{content:"";display:block;flex:1 1 46vh;min-height:150px;max-height:52vh;background:#05070a var(--login-photo) center 30%/cover no-repeat}
+html body #login .box{flex:none;max-width:440px;width:100%;margin:0 auto;padding:18px 22px calc(30px + env(safe-area-inset-bottom))}
+html body #login h1{font:400 32px var(--f);margin:0 0 2px}
+html body #login p{color:var(--mut);font-size:15px;margin:0 0 6px}
+html body #login label{color:var(--mut);font-size:14px;margin:10px 0 0}
+html body #login input{border:0;border-bottom:1px solid var(--ink);border-radius:0;background:transparent;padding:8px 0;min-height:46px}
+html body #login button{border-radius:0;font:500 17px var(--f)}
+html body #login .pri{background:var(--acc);color:#fff;min-height:54px}
+html body #login .lnk{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;font-weight:400;font-size:15px}
+html body #login .eye{color:var(--ink)}
+html body #login .err{color:var(--dn)}
+
+/* big numbers light and wide, like the mockups */
+html .stat .v{font:300 34px/1.1 var(--f);padding-bottom:4px;border-bottom:1px solid var(--ink);margin-bottom:6px}
+html .mini .v{font:400 21px/1.3 var(--f)}
+html .homego .l2{font:400 24px var(--f)}
+html :is(.mac td b,.stat .sl1 b){font:600 17px var(--f)}
+html .stat{border:0;border-top:1px solid var(--line);background:var(--card)}
+html .stat.ok{background:var(--card);border-color:var(--line)}html .stat.ok .v{color:var(--acc)}
+html .stat.bad{background:var(--card);border-color:var(--line)}html .stat.bad .v{color:var(--dn)}
+html .statbtn .go{color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--acc);text-decoration-thickness:1px}
+html .mini{border-radius:0;border:1px solid var(--line);background:var(--card)}
+
+/* form group titles inside the daily log: red, as he asked */
+html .dgroup .dgh{font:500 21px/1.2 var(--f);color:var(--miss)}
+
+/* the 7-day row and check marks: done = petrol, partly done = the same mark on light petrol */
+html .fill7 button{border-radius:0;border-color:var(--line)}
+html .fill7 button[aria-current=date]{border-color:var(--acc);border-width:2px}
+html .fill7 .on .o{background:var(--acc);border-color:var(--acc);color:#fff}
+html .fill7 .part .o,html .cbx.part{background:var(--pet2);border-color:var(--acc);color:var(--acc)}
+html .cbx.on{background:var(--acc);border-color:var(--acc)}
+html .wk tr.on td{background:var(--acc2)}
+html .cbx{border-radius:50%;border-width:1.5px;border-color:#85878c}
+
+/* every corner straight, also where the screens set corners inline; only dots, ticks and the play button stay round */
+html body *{border-radius:0!important}
+html body :is(.dot,.ck,.adot,.vplay,.wleg .p,.fill7 .o,.cbx,.tmdot,#missnav #mnext svg){border-radius:50%!important}
+
+/* coach: the picker, the line under it and the four tabs sit in the petrol bar */
+html .chead{background:var(--acc);color:#fff;border-bottom:0}
+html .chead .cpick{background:#fff;color:var(--ink);border-color:#fff}
+html .chead .cbar .chip{background:transparent;border-color:rgb(255 255 255/.75);color:#fff}
+html .chead .cbar .chip[aria-pressed=true]{background:#fff;color:var(--acc);border-color:#fff}
+html .chead .cbsep{background:rgb(255 255 255/.4)}
+html .chead :is(.cline,.cline *){color:rgb(255 255 255/.88)!important}
+html .chead .ctab{color:rgb(255 255 255/.78);background:transparent}
+html .chead .ctab[aria-selected=true]{color:#fff;font-weight:600;box-shadow:inset 0 -3px #fff;border-bottom-color:transparent}
+html .chead .ctab .dot{background:#fff}
+html .chead .cplist{color:var(--ink);background:#fff}
+html .chead .cplist :is(.cprow,.cprow *){color:var(--ink)}
+html .hero h1{color:var(--ink)}html main>.hero:first-child h1{color:#fff}
+
+/* "no progress" and "lower than last time" are not alarms in version ב: black, not red. Red stays for missing, below target and errors */
+html #sheet,html .cbody:has([data-tview]){--dn:var(--ink);--dnbg:#fff}
+html .stuck{color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1px var(--ink)}
+html #sheet .shh{background:#fff;border-bottom:1px solid var(--line)}
+html #sheet #shBack{border:0;background:none;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:var(--acc)}
+html #sheet .pill,html .legend .pill{background:var(--field)!important;color:var(--ink)!important}
+
+html .cbx.on.part,html .fill7 .on.part .o{background:var(--pet2);border-color:var(--acc);color:var(--acc)}
+html .chead{margin:-12px -12px 10px;padding:10px 12px 0}
+
+/* rest bar: the exercise line is light on petrol too (the brand block made it dark grey) */
+html #rest:not(.end) .lb,html #rest .lb{color:#fff;opacity:.9}
+/* while the rest bar shows, the missing-answers arrow sits above it, so both stay visible and tappable.
+   Style only: the arrow's free-spot check does not know about the bar, so in that state it may sit over an answer button */
+html body:has(#rest.on) #missnav{transform:translateY(-84px)}
+/* history legend: each chip looks like the sets it describes in the list below */
+html #sheet .legend .pill.up{background:var(--acc2)!important;color:var(--acc)!important}
+html #sheet .legend .pill.mid{background:var(--field)!important;color:var(--mut)!important}
+html #sheet .legend .pill.dn{background:#fff!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--ink)}
+
+
+/* ===================== Round 3 (Dec 26, from his two reels): four motions and a dark look ===================== */
+
+/* the light/dark switch in the top bar: sun on the left in light, the knob slides right and becomes a moon in dark */
+html #modesw{flex:none;position:relative;width:42px;height:24px;padding:0;margin:0 2px;border:1px solid rgb(255 255 255/.75);border-radius:999px!important;background:transparent;cursor:pointer;direction:ltr}
+html #modesw .knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%!important;background:#fff;color:var(--bar);display:grid;place-items:center;transition:transform .35s cubic-bezier(.5,0,.2,1)}
+html #modesw svg{width:13px;height:13px;grid-area:1/1;transition:opacity .25s,transform .35s}
+html #modesw .moon{opacity:0;transform:rotate(-60deg) scale(.6)}
+html[data-mode=dark] #modesw .knob{transform:translateX(18px)}
+html[data-mode=dark] #modesw .sun{opacity:0;transform:rotate(60deg) scale(.6)}
+html[data-mode=dark] #modesw .moon{opacity:1;transform:none}
+html #modesw::after{content:"";position:absolute;inset:-11px -3px}  /* a 46 px tall tap area */
+html header #sync{white-space:nowrap}
+/* the new look spreads from the switch: the browser's view transition, edge drawn by design/motion.js */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){z-index:2}
+
+/* one marker that slides between tabs (bottom menu, coach tabs, day tabs, graph ranges); the fixed underline steps aside while it is there */
+html :is(.chips,.ctabs).hasmark{position:relative}  /* the bottom menu keeps its own fixed place: it is already the marker's frame */
+html .tmark{display:block;position:absolute;left:0;height:3px;width:0;pointer-events:none;z-index:1;background:currentColor;transition:transform .32s cubic-bezier(.4,0,.2,1),width .32s cubic-bezier(.4,0,.2,1)}
+html nav .tmark{top:0}
+html :is(.chips,.ctabs) .tmark{bottom:0}
+html nav.hasmark button[aria-current=page],html .chips.hasmark .chip[aria-pressed=true],html .ctabs.hasmark .ctab[aria-selected=true]{box-shadow:none}
+
+/* the shape of the screen while it loads, in place of the bare word; the word stays for screen readers and is hidden from the eye */
+html .empty.skel{padding:0;text-align:start;background:none;border:0}
+html .empty.skel .skt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html .skb{display:block}
+html .skb .skh{display:block;height:84px;margin:-12px -12px 12px;background:var(--bar);box-shadow:0 0 0 100vmax var(--bar);clip-path:inset(0 -100vmax)}
+html .skb .skh span{display:block;width:46%;height:26px;margin:0 18px;position:relative;top:34px;background:rgb(255 255 255/.22)}
+html .skb .skc{display:block;background:var(--card);border-top:1px solid var(--line);padding:16px;margin-bottom:10px}
+html .skb .skc span{display:block;height:13px;margin:0 0 10px;background:var(--field)}
+html .skb .skc span:nth-child(1){width:38%;height:17px;margin-bottom:14px}
+html .skb .skc span:nth-child(2){width:86%}html .skb .skc span:nth-child(3){width:64%;margin:0}
+html .skb :is(.skc span,.skh span){background-image:linear-gradient(100deg,transparent 30%,rgb(255 255 255/.55) 50%,transparent 70%);background-size:220% 100%;background-repeat:no-repeat;animation:skel 1.3s linear infinite}
+html[data-mode=dark] .skb .skc span{background-image:linear-gradient(100deg,transparent 30%,rgb(255 255 255/.07) 50%,transparent 70%)}
+@keyframes skel{from{background-position:130% 0}to{background-position:-30% 0}}
+
+/* the video button fills as a progress bar while its exercise's videos go up, then is a button again. Still tappable for another video */
+html label.vup{position:relative;overflow:hidden}
+html label.vup .vprog{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;
+ background:linear-gradient(to left,var(--acc) var(--p,0%),var(--card) var(--p,0%));color:var(--ink);font-weight:500}
+html label.vup .vprog b{font-weight:500;padding:1px 6px;background:var(--card);color:var(--ink)}
+html label.vup.upng{border-color:var(--acc)}
+@property --p{syntax:"<percentage>";inherits:false;initial-value:0%}
+
+/* permanent deletion: press and hold; the button fills while held and lets go if released early */
+html button.hold{position:relative;overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+html button.hold::before{content:"";position:absolute;inset:0;transform-origin:right;transform:scaleX(0);background:rgb(0 0 0/.32);pointer-events:none}
+html button.hold.holding::before{transform:scaleX(1);transition:transform var(--hold,1.5s) linear}
+html button.hold>span{position:relative}
+
+@media (prefers-reduced-motion:reduce){
+ html .tmark,html #modesw .knob,html #modesw svg{transition:none}
+ html .skb :is(.skc span,.skh span){animation:none;background-image:none}
+ html button.hold.holding::before{transition:none;transform:scaleX(.5)}
+}
+
+/* ---------- the dark look: same petrol family, the bars a deep petrol, the accent lifted so it reads on dark ---------- */
+html:root{--bar:#0b5563}
+html:root[data-mode=dark]{color-scheme:dark;
+ --bar:#0e3d46;--acc:#63b9c8;--onacc:#03171b;--acc2:#11343b;--pet2:#1e4c55;--pet3:#3f8b98;
+ --bg:#0b1013;--card:#141b1f;--line:#2c383d;--ink:#eef2f3;--mut:#a5b2b7;--field:#1c252a;
+ --up:#63b9c8;--upbg:#11343b;--mid:#a5b2b7;--midbg:#1c252a;--chl:#63b9c8;--dn:#ff7b80;--dnbg:#3a1518;--miss:#ff7b80}
+html[data-mode=dark] :is(header,#asc,.chead,#rest:not(.end) .in){background:var(--bar)}
+html[data-mode=dark] main>.hero:first-child{background:var(--bar);box-shadow:0 0 0 100vmax var(--bar)}
+html[data-mode=dark] #hclock{background:#fff;color:var(--bar)}
+html[data-mode=dark] header select option{color:var(--ink);background:var(--card)}
+html[data-mode=dark] :is(.chip .ck,.fill7 .on .o){color:var(--onacc)}
+html[data-mode=dark] .btn.danger{color:#2a0507}
+html[data-mode=dark] nav{background:var(--card)}
+html[data-mode=dark] .toast{background:var(--ink);color:var(--bg)}
+html[data-mode=dark] #missnav #mnext svg,html[data-mode=dark] #missnav .mcnt{background:var(--card)}
+html[data-mode=dark] body #login{background:var(--card)}
+html[data-mode=dark] #sheet .shh,html[data-mode=dark] .stuck{background:var(--card)}
+html[data-mode=dark] :is(#sheet,.cbody:has([data-tview])){--dnbg:var(--card)}
+html[data-mode=dark] #sheet .legend .pill.dn{background:var(--card)!important}
+html[data-mode=dark] .chead .cpick{background:var(--card);color:var(--ink);border-color:var(--card)}
+html[data-mode=dark] .chead .cbar .chip[aria-pressed=true]{background:#fff;color:var(--bar);border-color:#fff}
+html[data-mode=dark] .chead .cplist{background:var(--card)}
+html[data-mode=dark] #rest.end .in{background:var(--ink);color:var(--bg)}
+html[data-mode=dark] #rest.end :is(.lb,.t){color:var(--bg)}
+html[data-mode=dark] #rest.end button{color:var(--bg);border-color:var(--bg)}
+html[data-mode=dark] button.hold::before{background:rgb(0 0 0/.35)}
+/* dark: the main buttons and chosen chips are a deep petrol with white text, like the bars, rather than the light accent */
+/* (kept apart from the sign-in rule: inside one :is() list its id would make every item outrank the tab chips) */
+html[data-mode=dark] :is(.btn.pri,.chip[aria-pressed=true],.seg button[aria-pressed=true],.seg3 button[aria-pressed=true],.set.done .ok){background:#1c6f7d;border-color:#1c6f7d;color:#fff}
+html[data-mode=dark] body #login .pri{background:#1c6f7d;border-color:#1c6f7d;color:#fff}
+html[data-mode=dark] .chips .chip[aria-pressed=true]{background:none;border-color:transparent;color:var(--acc)}
+@media (max-width:400px){html header{gap:6px;padding-inline:12px}} /* room for the switch on small phones during a workout */
+
+/* ---------- the top bar in two rows when one row has no room (Dec 26, after the coordinator's review) ----------
+   During a workout (clock shown), or when the name is too long for one row: row 1 = logo, name and the light/dark switch;
+   row 2 = clock, saved mark and the two links. design/motion.js decides, and keeps the page below the bar via --hh */
+html body{padding-top:var(--hh,58px)}
+html{scroll-padding-top:calc(var(--hh,58px) + 8px)}
+html :is(.chead,.csub){top:var(--hh,58px)}
+html header.two{height:auto;flex-wrap:wrap;row-gap:6px;padding-top:8px;padding-bottom:8px}
+html header.two::before{content:"";order:2;flex-basis:100%;height:0}
+html header.two .who{order:0;flex:1 1 0}
+html header.two #modesw{order:1}
+html header.two #hclock{order:3}
+html header.two #sync{order:4}
+html header.two #chpw{order:5;margin-inline-start:auto}
+html header.two #logout{order:6}
+html header #clname{display:block;min-width:0}
+
+/* upload bars are moved smoothly by design/motion.js, every frame, so the app's own one-second slide is switched off */
+html .upbar i{transition:none}
+/* a long name in the two-row bar may take two lines rather than be cut */
+html header.two #clname{white-space:normal;overflow:visible;line-height:1.15;overflow-wrap:anywhere}
