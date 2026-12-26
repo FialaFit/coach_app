@@ -232,7 +232,8 @@
     if(!DRIVE||!window.indexedDB)return;
     let dbp=null;const idb=()=>dbp||(dbp=new Promise((ok,no)=>{const q=indexedDB.open('upq',1);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'qid'});if(!d.objectStoreNames.contains('blob'))d.createObjectStore('blob')};q.onsuccess=()=>ok(q.result);q.onerror=()=>{dbp=null;no(q.error)}}));
     const tx=(st,mode,fn)=>idb().then(d=>new Promise((ok,no)=>{const t=d.transaction(st,mode),o=t.objectStore(st);let out;const rq=fn(o);if(rq)rq.onsuccess=()=>{out=rq.result};t.oncomplete=()=>ok(out);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||new Error('abort'))}));
-    const putMeta=m=>tx('meta','readwrite',o=>o.put(m)),allMeta=()=>tx('meta','readonly',o=>o.getAll()).then(a=>(a||[]).sort((x,y)=>x.at-y.at));
+    const gone=new Set(); // removed while a piece was on its way: writing its state back would bring it to life, and it would still reach Drive
+  const putMeta=m=>gone.has(m.qid)?Promise.resolve():tx('meta','readwrite',o=>o.put(m)),allMeta=()=>tx('meta','readonly',o=>o.getAll()).then(a=>(a||[]).sort((x,y)=>x.at-y.at));
     const getMeta=q=>tx('meta','readonly',o=>o.get(q)),putBlob=(q,b)=>tx('blob','readwrite',o=>o.put(b,q)),getBlob=q=>tx('blob','readonly',o=>o.get(q));
     const drop=async q=>{try{await tx('meta','readwrite',o=>o.delete(q))}catch{}try{await tx('blob','readwrite',o=>o.delete(q))}catch{}};
     const live={};let items=[],running=false,wakeL=null,kickT=null;
@@ -281,7 +282,7 @@
       let resumed=!!m.u;
       for(let restarts=0;;){
         if(!(await getMeta(m.qid)))return; // removed (replaced or deleted) while waiting: it must not come back
-        if(!m.u){const ctx=m.ctx;const st=await(starts=starts.catch(()=>{}).then(()=>again(async()=>call({a:'start',t:await tok(),origin:location.origin,cid:m.cid,type:ctx.type,week:ctx.week,label:ctx.label,ex:ctx.ex,day:ctx.day,size:m.size,mime:m.mime||'',fname:m.name||''}))));
+        if(!m.u){const ctx=m.ctx;const st=await(starts=starts.catch(()=>{}).then(()=>again(async()=>call({a:'start',t:await tok(),origin:location.origin,cid:m.cid,type:ctx.type,week:ctx.week,label:ctx.label,ex:ctx.ex,vn:ctx.vn,day:ctx.day,size:m.size,mime:m.mime||'',fname:m.name||''}))));
           m.u=st.u;m.next=0;resumed=false;await putMeta(m)}
         if(resumed){const s=await status(m);resumed=false;if(s&&s.id){if(directOk(m.u))call({a:'fin',id:s.id}).catch(()=>{});await finish(m,s.id);return}if(s&&s.gone){m.u=null;m.next=0;await putMeta(m);continue}if(s&&typeof s.next==='number'){m.next=s.next;await putMeta(m)}}
         m.state='up';emit();
@@ -342,10 +343,10 @@
     window.APP_QUEUE={
       // keep the file on the phone and hand back a placeholder at once; null if the phone can't keep it (then upload directly)
       add:async(file,ctx,path)=>{const qid='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-        const m={qid,cid:ctx.cid,ctx:{type:ctx.type,week:ctx.week||'',label:ctx.label||'',ex:ctx.ex||'',day:ctx.day||''},name:file.name||'',mime:file.type||'',size:file.size,u:null,next:0,state:'wait',err:'',at:Date.now(),path:path||'',prepared:!!ctx.prepared};
+        const m={qid,cid:ctx.cid,ctx:{type:ctx.type,week:ctx.week||'',label:ctx.label||'',ex:ctx.ex||'',day:ctx.day||'',vn:+ctx.vn||0},name:file.name||'',mime:file.type||'',size:file.size,u:null,next:0,state:'wait',err:'',at:Date.now(),path:path||'',prepared:!!ctx.prepared};
         try{await putBlob(qid,file);await putMeta(m)}catch(e){await drop(qid);return null}
         items.push(m);emit();setTimeout(kick,0);return{id:'queue:'+qid,url:'queue:'+qid,qid}},
-      remove:async qid=>{await drop(String(qid).replace(/^queue:/,''));items=items.filter(m=>m.qid!==String(qid).replace(/^queue:/,''));emit();wake()},
+      remove:async qid=>{gone.add(String(qid).replace(/^queue:/,''));await drop(String(qid).replace(/^queue:/,''));items=items.filter(m=>m.qid!==String(qid).replace(/^queue:/,''));emit();wake()},
       retry:async qid=>{const m=await getMeta(qid);if(m){m.state='wait';m.err='';m.tries=0;await putMeta(m)}kick()},
       list,done:q=>doneMap()[String(q).replace(/^queue:/,'')]||null,kick,prepare:null};
     addEventListener('online',kick);document.addEventListener('visibilitychange',()=>{wake();if(!document.hidden)kick()});

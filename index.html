@@ -288,6 +288,9 @@ table.wk tr.on td{background:var(--acc2)}table.wk tr.avg td{font-weight:700;bord
 #missnav .mcnt{font-size:13px;font-weight:700;color:var(--acc);min-width:10px;background:var(--bg);border-radius:6px;padding:1px 4px;line-height:16px;text-align:center}
 #missnav.under{opacity:.3;pointer-events:none}
 .chip .ck.part{background:light-dark(#e8730c,#ff9f43)}
+.vside{display:inline-flex;margin-inline-start:6px}.vside button{min-height:36px;padding:0 10px}
+.puni{display:flex;align-items:center;gap:6px;margin:6px 0 4px;color:var(--ink)}.puni input{width:20px;height:20px}
+.nrow,.qa span,.tdt{overflow-wrap:anywhere;min-width:0}
 .nbad{color:var(--acc);margin-top:4px;font-weight:600}
 .dwarn{background:var(--midbg);border:1.5px solid color-mix(in srgb,var(--mid) 55%,transparent);border-radius:14px;padding:12px;margin-top:14px}
 .dwarn p{margin:0 0 10px;font-weight:600}.dwarn .row{display:flex;gap:8px;flex-wrap:wrap}.dwarn .row .btn{flex:1}
@@ -342,6 +345,7 @@ body.coachw main{max-width:1120px}
 .tmg{margin-top:6px}.tmgh{margin:4px 0 6px}.tmgrid{display:grid;grid-template-columns:1fr;gap:8px}@media(min-width:620px){.tmgrid{grid-template-columns:1fr 1fr}}@media(min-width:1000px){.tmgrid{grid-template-columns:1fr 1fr 1fr}}
 .seg3{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 10px}.seg3 button{border:0;background:var(--card);padding:8px 14px;min-height:40px;font:inherit;color:var(--mut)}.seg3 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .cid summary,.pday summary{cursor:pointer;min-height:40px;list-style:none}.cid summary::-webkit-details-marker,.pday summary::-webkit-details-marker{display:none}.cid summary::after,.pday summary::after{content:'▾';color:var(--mut);margin-inline-start:8px}.cid[open] summary::after,.pday[open] summary::after{content:'▴'}
+.exvid.vmulti{border-top:1px solid var(--line,#333);padding-top:10px;margin-top:10px}.vnum{font-size:14px;font-weight:600;margin-bottom:4px}
 </style>
 <style id="brand">
 /* Brand look (Dec 23, Omri on the call): black, crisp white, one strong accent. Change --acc to swap the accent. */
@@ -445,16 +449,27 @@ const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שיש
 const heDay=s=>'יום '+DAYS[parseYmd(s).getDay()];
 // spaces and invisible marks are never part of a number: some keyboards (Android) add a space after the dot, so "71. 3" is 71.3
 const NUMWS=/[\s\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
-const num=v=>{if(v==null)return null;let t=String(v).replace(NUMWS,'');if(t==='')return null;if(/^[1-9]\d{0,2}(,\d{3})+$/.test(t))t=t.replace(/,/g,''); // 10,000 is ten thousand; 72,5 is 72.5
+const num=v=>{if(v==null)return null;if(typeof v==='number')return isFinite(v)?v:null;let t=String(v).replace(NUMWS,'');
+  if(!/^[+-]?(\d[\d,]*([.,]\d*)?|[.,]\d+)$/.test(t))return null; // digits only: "0x47" and "7e1" are typing slips, not 71 and 70
+  if(/^[1-9]\d{0,2}(,\d{3})+$/.test(t))t=t.replace(/,/g,''); // 10,000 is ten thousand; 72,5 is 72.5
   const n=Number(t.replace(',','.'));return isFinite(n)?n:null};
+const noNum=v=>{const n=num(v);return n==null||n<0};
+const stepsN=v=>{const t=String(v??'').replace(NUMWS,'');return num(/^[1-9]\d{0,2}(\.\d{3})+$/.test(t)?t.replace(/\./g,''):v)}; // steps are whole: 10.000 is ten thousand, not ten
 const fmt=n=>n==null?'':(Math.round(n*10)/10).toString();
 const fmtKg=n=>n==null?'':(Math.round(n*100)/100).toString(); // lifted weight as it was typed: small plates give 41.25, not 41.3
 const e1rm=(kg,r)=>kg*(1+r/30);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 
 const S={asClient:false,db:null,assets:null,user:null,owner:false,clients:{},cid:null,sessions:[],daily:{},checkins:{},
   tab:'home',prevTab:null,coachSub:'settings',planDraft:null,bugOpen:false,bugTxt:'',bugScr:null,dayKey:null,cur:null,dailyDate:today(),dailyDraft:null,ciWeek:weekStart(today()),ciDraft:null,coachCid:null,
   loaded:{clients:false,sessions:false,daily:false,checkins:false},subs:[]};
+
+// ---------- what comes from the server, made safe to show: one record with a missing part must not stop a whole screen ----------
+const arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object');
+const okS=a=>a.map(s=>({...s,date:isYmd(s.date)?s.date:String(s.id||'').slice(0,10),ex:arr(s.ex).map(e=>({...e,sets:arr(e.sets)}))})).filter(s=>isYmd(s.date));
+const okDay=o=>Object.fromEntries(Object.entries(o).filter(([k])=>isYmd(k)).map(([k,d])=>[k,isYmd(d.date)?d:{...d,date:k}]));
+const okCi=o=>Object.fromEntries(Object.entries(o).map(([k,x])=>{const y={...x,media:arr(x.media)};CIQ.forEach(([q])=>{if(y[q]!=null)y[q]=String(y[q])});return[k,y]}));
+const okCl=o=>Object.fromEntries(Object.entries(o).map(([k,c])=>[k,{...c,name:c.name||'ללא שם',days:arr(c.days).map(d=>({...d,ex:arr(d.ex)})),ciDay:c.ciDay!=null&&c.ciDay!==''&&DAYS[+c.ciDay]?c.ciDay:null}]));
 
 // ---------- toast / sync ----------
 let tT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -571,17 +586,17 @@ function sessionFor(dayKey){
   if(ex)return JSON.parse(JSON.stringify(ex));
   const d=plan().find(x=>x.key===dayKey);
   return{id,date:t,day:dayKey,dayName:d?.name||dayKey,startedAt:null,finishedAt:null,
-    ex:(d?.ex||[]).map(e=>({n:e.n,r:e.r,sets:Array.from({length:Math.max(1,+e.s||1)},()=>({kg:'',reps:'',done:false})),note:''}))};
+    ex:(d?.ex||[]).map(e=>({n:e.n,r:e.r,...(e.uni?{uni:true}:{}),sets:Array.from({length:Math.max(1,+e.s||1)},()=>({kg:'',reps:'',done:false})),note:''}))};
 }
 
 // ---------- saving the current workout (one write at a time) ----------
 // every change is kept on the phone (WQ: path -> workout) until the server confirms it: a dropped connection, another workout
 // picked right away, or the phone closing the app loses nothing, and it goes up by itself later
-let saving=false,saveT,saveWait=0,WQ=store.get('wq',null)||{};
+let wqKept=true,saving=false,saveT,saveWait=0,WQ=store.get('wq',null)||{};
 const wPath=(cid,id)=>'clients/'+cid+'/sessions/'+id,wPend=(cid,id)=>!!WQ[wPath(cid,id)],wAny=()=>Object.keys(WQ).length>0;
 const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort((a,b)=>a[0]<b[0]?-1:1)):v); // the database returns fields in another order
 function putSession(cid,sid,data){if(cid!==S.cid)return;const x={id:sid,...JSON.parse(JSON.stringify(data))},i=S.sessions.findIndex(s=>s.id===sid);if(i<0)S.sessions.push(x);else S.sessions[i]=x}
-function queueW(cid,sid,data){data.at=Date.now();WQ[wPath(cid,sid)]=JSON.parse(JSON.stringify(data));store.set('wq',WQ);putSession(cid,sid,data);clearTimeout(saveT);saveT=setTimeout(save,700);sync('שומר…')}
+function queueW(cid,sid,data){data.at=Date.now();WQ[wPath(cid,sid)]=JSON.parse(JSON.stringify(data));wqKept=store.set('wq',WQ);putSession(cid,sid,data);clearTimeout(saveT);saveT=setTimeout(save,700);sync('שומר…')}
 function dirty(){const {id,_cid,...data}=S.cur;S.cur.at=Date.now();queueW(_cid||S.cid,id,data)}
 // what the server sent, with this phone's unsent changes on top (unless another device saved something newer)
 function withPending(cid,list){for(const p of Object.keys(WQ)){const a=p.split('/');if(a[1]!==cid)continue;const i=list.findIndex(s=>s.id===a[3]);
@@ -593,8 +608,8 @@ async function save(){
   saving=true;const d=WQ[p];let ok=false;
   try{await S.db.doc(p).set(d);ok=true;saveWait=0;if(WQ[p]===d){delete WQ[p];store.set('wq',WQ)}sync(wAny()?'שומר…':'נשמר ✓')}
   catch(e){if(WQ[p]===d){delete WQ[p];WQ[p]=d} // to the end of the line, so one refused workout doesn't hold up the others
-    if(!saveWait)toast(e?.code==='quota_exceeded'?'אין מקום לשמור: '+e.message:'אין חיבור כרגע. האימון שמור בטלפון ויעלה לבד כשהחיבור יחזור');
-    saveWait=Math.min(30000,(saveWait||1500)*2);sync('שמור בטלפון')}
+    if(!saveWait)toast(e?.code==='quota_exceeded'?'אין מקום לשמור: '+e.message:!wqKept?'אין חיבור, ובטלפון אין מקום לשמור. כדאי להשאיר את האפליקציה פתוחה עד שהחיבור יחזור':'אין חיבור כרגע. האימון שמור בטלפון ויעלה לבד כשהחיבור יחזור');
+    saveWait=Math.min(30000,(saveWait||1500)*2);sync(wqKept?'שמור בטלפון':'עוד לא נשמר')}
   saving=false;if(wAny())saveT=setTimeout(save,ok?400:saveWait);
 }
 
@@ -710,6 +725,7 @@ function occFor(name,dayKey){ // this exercise in this workout type, oldest firs
 function stuckCount(occ){ // sessions in a row, newest backwards, with no green set
   let n=0;for(let i=occ.length-1;i>0;i--){if(occ[i].ex.sets.some((x,j)=>cmp(x,occ[i-1].ex.sets[j])==='up'))break;n++}return n;
 }
+const axStep=(list,span)=>{let s=list.find(s=>span/s<=5);if(!s){s=list[list.length-1];while(span/s>5)s*=2}return s}; // a slip like a phone number in the weight field must not draw millions of lines and freeze the app
 let chPts=[],shRange='3m',chX=null,chY=null,chLine=false,chTop=0,chH=0;
 const ptCls=i=>chPts[i]?.c||'mut';
 function chartSvg(occ,w){
@@ -721,7 +737,7 @@ function chartSvg(occ,w){
   if(all.length>=2&&pts.length<2)return'<div class="small muted">אין מספיק אימונים בטווח הזה. אפשר לבחור טווח ארוך יותר.</div>';
   if(pts.length<2)return'<div class="small muted">הגרף יופיע אחרי שני אימונים עם התרגיל הזה.</div>';
   const vs=pts.map(p=>p.v);let lo=Math.min(...vs),hi=Math.max(...vs);const pad=Math.max(1,(hi-lo)*0.15);lo-=pad;hi+=pad;
-  const step=[1,2,2.5,5,10,20,25,50].find(s=>(hi-lo)/s<=5)||100;lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+  const step=axStep([1,2,2.5,5,10,20,25,50,100],hi-lo);lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
   const h=210,pl=46,pr=24,pt=24,pb=32,iw=w-pl-pr,ih=h-pt-pb;
   const t0=dnum(pts[0].d),t1=Math.max(t0+1,dnum(pts[pts.length-1].d)),xd=d=>pl+((dnum(d)-t0)/(t1-t0))*iw;
   const x=i=>xd(pts[i].d),y=v=>pt+(1-(v-lo)/(hi-lo))*ih; // time runs left to right, each workout at its date
@@ -782,7 +798,7 @@ function showHist(i,sample){
       return'<div class="hrow"><span class="hd">'+(o.s.id===S.cur?.id?'היום':esc(heDay(o.s.date))+' '+esc(heDate(o.s.date)))+'</span><span class="hs">'+
         o.ex.sets.map((x,j)=>{if(num(x.kg)==null&&num(x.reps)==null)return'';const c=cmp(x,prev?.sets[j]);
           return'<span class="sc '+c+'"><span class="sl">סט '+(j+1)+'</span><span class="num">'+esc(fmtKg(num(x.kg))||'–')+' ק״ג × '+esc(fmt(num(x.reps))||'–')+'</span></span>'}).join('')+'</span>'+
-          (o.ex.video?'<video class="hvid" controls playsinline preload="metadata" src="'+esc(mediaUrl(o.ex.video))+'"></video>'+(o.ex.video.set?'<div class="small muted">סרטון מסט '+esc(o.ex.video.set)+'</div>':''):'')+'</div>'}).join('')+
+          vidsOf(o.ex).map(v=>'<video class="hvid" controls playsinline preload="metadata" src="'+esc(mediaUrl(v))+'"></video>'+(vidTag(v)?'<div class="small muted">סרטון: '+esc(vidTag(v))+'</div>':'')).join('')+'</div>'}).join('')+
       (rev.length>5?'<button class="btn ghost" data-more="1" style="width:100%;margin-top:6px">'+(shAll?'הצג פחות':'הצג הכול')+'</button>':'')+'</div>';
   }
   $('#shC').innerHTML=h;shY=scrollY;const sh=$('#sheet');sh.hidden=false;sh.scrollTop=0;document.body.style.overflow='hidden';
@@ -820,7 +836,7 @@ function weightSvg(all,w){
   if(all.length>=2&&pts.length<2)return'<div class="small muted">אין מספיק שקילות בטווח הזה. אפשר לבחור טווח ארוך יותר.</div>';
   if(pts.length<2)return'<div class="small muted">הגרף יופיע אחרי שני ימים עם משקל ביומן.</div>';
   const vs=pts.map(p=>p.v);let lo=Math.min(...vs),hi=Math.max(...vs);const pad=Math.max(0.3,(hi-lo)*0.12);lo-=pad;hi+=pad;
-  const step=[0.5,1,2,2.5,5,10].find(s=>(hi-lo)/s<=5)||20;lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+  const step=axStep([0.5,1,2,2.5,5,10,20],hi-lo);lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
   const h=220,pl=46,pr=24,pt=24,pb=32,iw=w-pl-pr,ih=h-pt-pb,t0=dnum(pts[0].d),t1=Math.max(t0+1,dnum(pts[pts.length-1].d));
   const xd=d=>pl+((Math.min(t1,Math.max(t0,dnum(d)))-t0)/(t1-t0))*iw,y=v=>pt+(1-(v-lo)/(hi-lo))*ih;
   let g='';
@@ -959,6 +975,10 @@ function pushRow(){const P=PUSH();if(!P)return'';const st=P.state();if(st==='on'
     off:'רוצה שהטלפון יתריע כשהמנוחה נגמרת, גם כשהמסך כבוי?',busy:'מפעיל התראות…'}[st]||'';
   return'<div class="pushrow card" id="pushrow"><div class="small">'+t+'</div><div class="pushbtns">'+(st==='off'?'<button class="btn pri" id="pushon">הפעלת התראה</button>':'')+
     (st!=='busy'?'<button class="lnk small" data-pushhide="'+st+'">'+(st==='off'?'לא עכשיו':'הבנתי')+'</button>':'')+'</div></div>'}
+// a set field that no history, record or graph could read ("80..5", "8-10"); minus is allowed only in the weight (an assisted machine)
+const setBad=s=>['kg','reps'].find(f=>String(s[f]??'').replace(NUMWS,'')!==''&&(num(s[f])==null||f==='reps'&&num(s[f])<0));
+$('#main').addEventListener('change',ev=>{const t=ev.target;if(S.tab!=='workout'||!S.cur||!t.dataset.f)return;const i=+t.closest('[data-e]').dataset.e,j=+t.closest('[data-s]').dataset.s,s=S.cur.ex[i].sets[j];
+  if(s.done&&setBad(s)){s.done=false;dirty();refreshSet(i,j);toast('זה לא נראה כמו מספר. אפשר לתקן ולסמן שוב')}}); // a done set changed into something unreadable
 function workoutClick(b){
   if(b.id==='pushon'){const P=PUSH();if(!P)return;const pr=P.enable(); // straight from the tap: iPhone asks for permission only then
     keepScroll(renderWorkout);pr.then(st=>{toast(st==='on'?'מעולה, הטלפון יתריע כשהמנוחה נגמרת':st==='denied'?'ההתראות לא אושרו. אפשר לשנות בהגדרות הטלפון':'לא הצלחתי להפעיל התראות. אפשר לנסות שוב');if(S.tab==='workout')keepScroll(renderWorkout)});return}
@@ -966,14 +986,17 @@ function workoutClick(b){
   if(b.dataset.day){$('#askfin').hidden=true;S.dayKey=b.dataset.day;S.cur=null;renderWorkout();scrollTo(0,0);savePos();return}
   if(b.id==='restset'){openWheel();return}
   if(b.dataset.vsoon){const st=$('[data-vst="'+b.dataset.vsoon+'"]');if(st)st.textContent='העלאת סרטונים על ידי מתאמנים תיפתח בגרסה הבאה.';return}
-  if(b.dataset.vdel){const e=S.cur.ex[+b.dataset.vdel];if(e.video?.q)window.APP_QUEUE?.remove(e.video.q);delete e.video;dirty();keepScroll(renderWorkout);return}
+  if(b.dataset.vdel){if(delTwice())return;const [i,k]=b.dataset.vdel.split('|').map(Number),e=S.cur.ex[i];if(!e)return;const a=vidsOf(e),v=a[k||0];if(v?.q)window.APP_QUEUE?.remove(v.q);a.splice(k||0,1);setVids(e,a);dirty();keepScroll(renderWorkout);return}
+  if(b.dataset.vside){const [i,k,sd]=b.dataset.vside.split('|'),e=S.cur.ex[+i];if(!e)return;const a=vidsOf(e),v=a[+k];if(!v)return;v.side=v.side===sd?'':sd;setVids(e,a);dirty();keepScroll(renderWorkout);return}
   if(b.dataset.rest){store.set('restLen',+b.dataset.rest);$$('[data-rest]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
   if(b.classList.contains('ok')){
-    const i=+b.closest('[data-e]').dataset.e,j=+b.closest('[data-s]').dataset.s,e=S.cur.ex[i],s=e.sets[j];
+    const i=+b.closest('[data-e]').dataset.e,j=+b.closest('[data-s]').dataset.s,e=S.cur.ex[i],s=e.sets[j],tk=S.cur.id+'|'+i+'|'+j;if(s.done&&okTap.k===tk&&Date.now()-okTap.t<400)return;if(!s.done){const o=okTap={k:tk,t:Date.now()};requestAnimationFrame(()=>{o.t=Date.now()})} // counted from when the mark is seen: a slow phone may handle the second tap late
+    // the second tap of a double tap doesn't take the mark off again
     if(!s.done){ // empty fields take last time's numbers
       const row=b.closest('.set'),ins=row.querySelectorAll('input');
       ins.forEach(inp=>{if(!inp.value&&inp.placeholder&&!isNaN(Number(inp.placeholder))){inp.value=inp.placeholder;s[inp.dataset.f]=inp.placeholder}});
-      if(num(s.kg)==null&&num(s.reps)==null){toast('צריך לרשום ק״ג או חזרות');ins[0].focus();return}
+      if(num(s.kg)==null&&num(s.reps)==null&&!setBad(s)){toast('צריך לרשום ק״ג או חזרות');ins[0].focus();return}
+      const bf=setBad(s);if(bf){toast('זה לא נראה כמו מספר. אפשר לתקן ולסמן שוב');row.querySelector('[data-f='+bf+']').focus();return}
       s.done=true;if(!S.cur.startedAt){S.cur.startedAt=Date.now();refreshWtime()}dirty();refreshSet(i,j);
       const last=i===S.cur.ex.length-1&&j===e.sets.length-1;
       const all=S.cur.ex.every(x=>x.sets.every(y=>y.done));
@@ -987,9 +1010,12 @@ function workoutClick(b){
   if(b.id==='finish'){$('#askfin').hidden=true;const c=S.cur;c.finishedAt=Date.now();if(c.startedAt&&c.durMs==null)c.durMs=c.finishedAt-c.startedAt;dirty();stopRest();save();updClock();
     const ups=S.cur.ex.reduce((n,e)=>{const p=prevFor(e.n,S.cur.day,S.cur.id);return n+e.sets.filter((s,j)=>s.done&&cmp(s,p?.ex.sets[j])==='up').length},0);
     toast('אימון נשמר'+(durOf(S.cur)!=null?' · '+durTxt(durOf(S.cur)):'')+(ups?' · '+ups+' סטים עם התקדמות':''));keepScroll(renderWorkout);return}
-  if(b.id==='reopen'){const c=S.cur;if(c.durMs==null&&durOf(c)!=null)c.durMs=durOf(c);c.finishedAt=null;dirty();keepScroll(renderWorkout)}
+  if(b.id==='reopen'){const c=S.cur;if(Date.now()-(c.finishedAt||0)<1000)return; // the second tap of a double tap on סיום אימון lands here
+    if(c.durMs==null&&durOf(c)!=null)c.durMs=durOf(c);c.finishedAt=null;dirty();keepScroll(renderWorkout)}
 }
-let askedFor=null;
+// after a removal the next item moves up under the finger: the second tap of a double tap must not remove it too
+let delT=0;const delTwice=()=>{const t=Date.now();if(t-delT<500)return true;delT=t;requestAnimationFrame(()=>{delT=Date.now()});return false};
+let askedFor=null,okTap={};
 $('#askyes').onclick=()=>{$('#askfin').hidden=true;const f=document.getElementById('finish');if(f)workoutClick(f)};
 $('#askno').onclick=()=>{$('#askfin').hidden=true};
 const mmss=t=>Math.floor(t/60)+':'+pad(t%60),IH=44;
@@ -1009,18 +1035,28 @@ $('#rwok').onclick=()=>{let t=wheelVal($('#wm'))*60+wheelVal($('#ws'));if(t<5)t=
 $('#rwno').onclick=closeWheel;
 $('#rw').addEventListener('click',ev=>{if(ev.target.id==='rw')closeWheel()});
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#rw').hidden)closeWheel()});
-// Technique video: one per exercise per workout, stored on the session's exercise (e.video).
+// Technique videos: up to 4 per exercise per workout (e.videos), each with its set and, on a one-sided exercise, its side.
+// e.video stays as the first one, so older screens and older saved workouts keep working.
+const VMAX=4;
+const vidsOf=e=>!e?[]:Array.isArray(e.videos)?e.videos.filter(v=>v&&typeof v==='object'&&(v.url||v.id)):(e.video&&typeof e.video==='object'?[e.video]:[]);
+function setVids(e,a){a=a.slice(0,VMAX);if(a.length){e.videos=a;e.video=a[0]}else{delete e.videos;delete e.video}}
+// one-sided: the name says Unilateral (any case), or the coach marked it in the plan
+const isUni=e=>!!e&&(!!e.uni||/unilateral|חד[\s\-־]?צדדי/i.test(e.n||'')||plan().some(d=>(d.ex||[]).some(x=>x.n===e.n&&x.uni)));
+const SIDES=['ימין','שמאל'];
+const vidTag=v=>(v.set?'סט '+v.set:'')+(v.side?(v.set?', ':'')+v.side:'');
 // For now only the coach (page owner) can upload. Real version: clients upload too, and every video
 // is also saved to a Google Drive folder named after the client.
 const own=()=>S.owner&&!S.asClient; // the coach's own lines and buttons, hidden while he looks through a client's eyes
 const canVid=()=>!!S.assets;
-function vidBtn(e,i){if(e.video)return'';
-  return canVid()?'<label class="btn vup">+ העלאת סרטון <span class="vmax">עד דקה ורבע</span><input type="file" accept="video/*,.mov,.mp4,.m4v" data-vup="'+i+'" aria-label="העלאת סרטון ל'+esc(e.n)+'"></label>'
+function vidBtn(e,i){const n=vidsOf(e).length;if(n>=VMAX)return'';
+  return canVid()?'<label class="btn vup">'+(n?'+ עוד סרטון':'+ העלאת סרטון <span class="vmax">עד דקה ורבע</span>')+'<input type="file" accept="video/*,.mov,.mp4,.m4v" data-vup="'+i+'" aria-label="'+(n?'עוד סרטון ל':'העלאת סרטון ל')+esc(e.n)+'"></label>'
     :'<button class="btn" data-vsoon="'+i+'">+ העלאת סרטון</button>'}
-function vidHtml(e,i){const v=e.video;if(!v)return'';
-  return'<div class="exvid"><video controls playsinline preload="metadata" src="'+esc(mediaUrl(v))+'"></video><div class="vrow"><label for="vs'+i+'">מאיזה סט:</label><select id="vs'+i+'" data-vset="'+i+'"><option value="">לא צוין</option>'+
+function vidHtml(e,i){const vs=vidsOf(e);if(!vs.length)return'';const uni=isUni(e);
+  return vs.map((v,k)=>{const id='vs'+i+'_'+k;
+  return'<div class="exvid'+(vs.length>1?' vmulti':'')+'">'+(vs.length>1?'<div class="vnum">סרטון '+(k+1)+' מתוך '+vs.length+(v.set?', סט '+esc(String(v.set)):'')+(uni&&v.side?', '+esc(v.side):'')+'</div>':'')+'<video controls playsinline preload="metadata" src="'+esc(mediaUrl(v))+'"></video><div class="vrow"><label for="'+id+'">מאיזה סט:</label><select id="'+id+'" data-vset="'+i+'|'+k+'"><option value="">לא צוין</option>'+
     e.sets.map((_,j)=>'<option value="'+(j+1)+'"'+(+v.set===j+1?' selected':'')+'>סט '+(j+1)+'</option>').join('')+'</select>'+
-    (canVid()?'<label class="btn vup">החלפה<input type="file" accept="video/*,.mov,.mp4,.m4v" data-vup="'+i+'" aria-label="החלפת הסרטון"></label><button class="btn ghost" data-vdel="'+i+'">הסרה</button>':'')+'</div></div>'}
+    (uni?'<span class="seg vside" role="group" aria-label="צד">'+SIDES.map(sd=>'<button type="button" data-vside="'+i+'|'+k+'|'+sd+'" aria-pressed="'+(v.side===sd)+'">'+sd+'</button>').join('')+'</span>':'')+
+    (canVid()?'<label class="btn vup">החלפה<input type="file" accept="video/*,.mov,.mp4,.m4v" data-vup="'+i+'|'+k+'" aria-label="החלפת הסרטון"></label><button class="btn ghost" data-vdel="'+i+'|'+k+'">הסרה</button>':'')+'</div></div>'}).join('')}
 // technique videos up to a minute and a quarter: shorter clips of just the set, and less space in Drive
 const VID_MAX=75,VID_LONG='הסרטון ארוך מדקה ורבע. אפשר לקצר אותו בטלפון (עריכה, ואז חיתוך) או לצלם רק את הסט.';
 const vidDur=f=>new Promise(ok=>{try{ // iPhone Safari loads nothing until asked: a muted, inline video on the page, then load()
@@ -1235,7 +1271,8 @@ async function trimVid(f,title){
   stop();removeEventListener('resize',show);try{v.removeAttribute('src');v.load()}catch{}URL.revokeObjectURL(u);ov.remove();try{last&&last.focus&&last.focus()}catch{}
   return answer}
 const UPS={}; // running upload messages (workout|exercise), kept so a redraw doesn't wipe them
-async function uploadVid(inp){const i=+inp.dataset.vup;let f=inp.files?.[0];if(!f||!canVid()||!S.cur)return;
+async function uploadVid(inp){const [i,k0]=inp.dataset.vup.split('|').map(Number),slot=Number.isInteger(k0)?k0:null;let f=inp.files?.[0];if(!f||!canVid()||!S.cur)return;
+  if(slot==null&&vidsOf(S.cur.ex[i]).length>=VMAX){inp.value='';toast('אפשר עד '+VMAX+' סרטונים לתרגיל');return}
   const c=S.cur,cid=S.cid,exn=c.ex[i].n,here=()=>S.cid===cid&&S.cur&&S.cur.id===c.id;
   const say=m=>{UPS[c.id+'|'+i]=m;if(S.tab==='workout'&&here()){const s=$('[data-vst="'+i+'"]');if(s)s.textContent=m}};
   say('פותח את הסרטון…');
@@ -1243,10 +1280,11 @@ async function uploadVid(inp){const i=+inp.dataset.vup;let f=inp.files?.[0];if(!
   say('בודק את אורך הסרטון…');
   if(!await vidOk(f,m=>{say(m);toast(m)})){inp.value='';return}
   const Q=window.APP_QUEUE;
-  if(Q){say('שומר את הסרטון בטלפון…');const r=await Q.add(asUp(f),{cid,type:'video',ex:exn,day:c.date},'clients/'+cid+'/sessions/'+c.id).catch(()=>null);
+  if(Q){say('שומר את הסרטון בטלפון…');const r=await Q.add(asUp(f),{cid,type:'video',ex:exn,day:c.date,vn:(slot!=null?slot:vidsOf(c.ex[i]).length)+1},'clients/'+cid+'/sessions/'+c.id).catch(()=>null);
     if(r){const cp=WQ[wPath(cid,c.id)]||(S.cid===cid?S.sessions.find(s=>s.id===c.id):null)||c,w=here()?S.cur:JSON.parse(JSON.stringify(cp));
-      const e=w.ex[i]?.n===exn?w.ex[i]:w.ex.find(x=>x.n===exn);if(e){if(e.video?.q)Q.remove(e.video.q);
-        e.video={id:r.id,url:r.url,q:r.qid,name:f.name||'',set:e.video?.set||'',at:Date.now()};if(!w.startedAt)w.startedAt=Date.now();
+      const e=w.ex[i]?.n===exn?w.ex[i]:w.ex.find(x=>x.n===exn);if(e){const a=vidsOf(e),old=slot!=null?a[slot]:null;if(old?.q)Q.remove(old.q);
+        const nv={id:r.id,url:r.url,q:r.qid,name:f.name||'',set:old?.set||'',side:old?.side||'',at:Date.now()};if(old)a[slot]=nv;else if(a.length<VMAX)a.push(nv);else{Q.remove(r.qid);toast('אפשר עד '+VMAX+' סרטונים לתרגיל');return}
+        setVids(e,a);if(!w.startedAt)w.startedAt=Date.now();
         delete UPS[c.id+'|'+i];if(here())dirty();else{const {id,_cid,...data}=w;queueW(cid,c.id,data)}
         if(S.tab==='workout')softRender();toast('הסרטון בתור להעלאה. אפשר להמשיך באימון');return}
       Q.remove(r.qid)}} // no room on the phone: straight up, as before
@@ -1255,7 +1293,7 @@ async function uploadVid(inp){const i=+inp.dataset.vup;let f=inp.files?.[0];if(!
   try{const r=await S.assets.upload(f,{cid,type:'video',ex:exn,day:c.date});
     const cp=WQ[wPath(cid,c.id)]||(S.cid===cid?S.sessions.find(s=>s.id===c.id):null)||c,w=here()?S.cur:JSON.parse(JSON.stringify(cp));
     const e=w.ex[i]?.n===exn?w.ex[i]:w.ex.find(x=>x.n===exn);if(!e)throw new Error('');
-    e.video={id:r.id,url:r.url,name:f.name||'',set:e.video?.set||'',at:Date.now()};if(!w.startedAt)w.startedAt=Date.now();
+    {const a=vidsOf(e),old=slot!=null?a[slot]:null,nv={id:r.id,url:r.url,name:f.name||'',set:old?.set||'',side:old?.side||'',at:Date.now()};if(old)a[slot]=nv;else a.push(nv);setVids(e,a)}if(!w.startedAt)w.startedAt=Date.now();
     delete UPS[c.id+'|'+i];
     if(here())dirty();else{const {id,_cid,...data}=w;queueW(cid,c.id,data)}
     if(S.tab==='workout')softRender();toast('הסרטון עלה ונשמר באימון')}
@@ -1310,7 +1348,9 @@ function dailyDoc(date){return S.daily[date]||null}
 // and the draft kept on the phone so closing the app doesn't lose it
 const dNorm=v=>v==null?'':String(v).trim();
 function dDirty(){const v=S.dailyDraft;if(!v||v._cid!==S.cid||!S.loaded.daily||!v._edited)return false;const sv=S.daily[v._date]||{};return QS.some(q=>q[0]!=='sec'&&dNorm(v[q[1]])!==dNorm(sv[q[1]]))}
-function ldSave(){const v=S.dailyDraft;if(v&&dDirty()){const {_date,_cid,_edited,...draft}=v;store.set('dd',{cid:_cid,date:_date,draft})}else{const ld=store.get('dd',null);if(ld&&(!v||(ld.cid===v._cid&&ld.date===v._date)))store.set('dd',null)}}
+function ldSave(){const v=S.dailyDraft;if(v&&dDirty()){const {_date,_cid,_edited,_base,...draft}=v;store.set('dd',{cid:_cid,date:_date,draft,base:_base})}else{const ld=store.get('dd',null);if(ld&&(!v||(ld.cid===v._cid&&ld.date===v._date)))store.set('dd',null)}}
+// the same day saved meanwhile from another phone or by the coach: a field this draft didn't touch takes what is saved now, instead of being wiped by the older copy
+function dRebase(v,sv){const b=v._base||{};for(const q of QS){const k=q[1];if(q[0]!=='sec'&&dNorm(v[k])===dNorm(b[k])){if(sv[k]==null)delete v[k];else v[k]=sv[k]}}v._base={...sv}}
 function dMark(){const e=$('#ddirty');if(e)e.hidden=!dDirty();ldSave();missMark()}
 function askLeave(next){
   $('#leave')?.remove();const v=S.dailyDraft,ov=document.createElement('div');ov.id='leave';
@@ -1318,6 +1358,7 @@ function askLeave(next){
   document.body.appendChild(ov);
   ov.onclick=async e=>{const b=e.target.closest('[data-lv]');if(!b){if(e.target===ov)ov.remove();return}const k=b.dataset.lv;
     if(k==='stay'){ov.remove();return}
+    if(k==='save'&&dBad()){ov.remove();return}
     if(k==='save'){b.disabled=true;b.textContent='שומר…';const ok=await saveDaily($('#dsave'));ov.remove();if(ok)next();return}
     S.dailyDraft=null;store.set('dd',null);ov.remove();next()};
   ov.querySelector('[data-lv=save]').focus()}
@@ -1418,6 +1459,7 @@ let remT=null;
 function remSave(k){clearTimeout(remT);remT=setTimeout(()=>{const P=PUSH();if(!P)return;P.reminders.set(k,remData[k]||[]).then(ok=>toast(ok?'התזכורות נשמרו ✓':'השמירה לא הצליחה, אפשר לנסות שוב')).catch(()=>toast('השמירה לא הצליחה, אפשר לנסות שוב'))},600)}
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-remk]')||!remData)return;const k=t.dataset.remk,def=(REM.find(x=>x[0]===k)||[])[2]||[];
   remData[k]=t.checked?def.slice():[];remSave(k);keepScroll(render)});
+let tdNew={};
 async function homeClick(b){
   if(b.dataset.upretry){window.APP_QUEUE?.retry(b.dataset.upretry);toast('מנסה שוב להעלות');return}
   if(b.id==='pushon'){const P=PUSH();if(!P)return;const pr=P.enable(); // straight from the tap: iPhone asks for permission only then
@@ -1426,8 +1468,10 @@ async function homeClick(b){
     if(!a.length){toast('צריך לפחות שעה אחת. כדי לכבות, אפשר להוריד את הסימון');return}remData[k]=a;b.setAttribute('aria-pressed',a.includes(hv));remSave(k);return}
   if(b.dataset.tdk!=null||b.dataset.tdx||b.dataset.tdadd){const t=today(),cur=S.todo[t]||{},doc={date:t,done:{...(cur.done||{})},own:[...(cur.own||[])]};
     if(b.dataset.tdk!=null){const k=b.dataset.tdk;if(doc.done[k])delete doc.done[k];else doc.done[k]=true}
+    if(b.dataset.tdx&&b.dataset.tdx===tdNew.id&&Date.now()-tdNew.t<800)return; // the second tap of a double tap on הוספה lands on the × of the new item
+    if(b.dataset.tdx&&delTwice())return;
     if(b.dataset.tdx){doc.own=doc.own.filter(x=>x.id!==b.dataset.tdx);delete doc.done[b.dataset.tdx]}
-    if(b.dataset.tdadd){const v=($('#tdnew')?.value||'').trim();if(!v){$('#tdnew')?.focus();return}doc.own.push({id:'o'+Date.now().toString(36),t:v})}
+    if(b.dataset.tdadd){const v=($('#tdnew')?.value||'').trim();if(!v){$('#tdnew')?.focus();return}tdNew={id:'o'+Date.now().toString(36),t:Date.now()};doc.own.push({id:tdNew.id,t:v})}
     doc.updatedAt=Date.now();await saveTodo(t,doc);return}
   if(b.dataset.go){const tb=b.dataset.go;if(tb==='daily'){S.dailyDate=today();S.dailyPicked=false;S.dailyDraft=null}if(tb==='checkin')S.ciWeek=weekStart(today());if(tb==='workout'){S.dayKey=null;S.cur=null}go(tb);return}
   if(b.id==='wthist'){wCid=null;shAll=false;wRange=phaseOn(S.cid,today())?'ph':'3m';showWeight();return}
@@ -1469,8 +1513,9 @@ function renderDaily(){
   {const ld=store.get('dd',null);if(ld&&!Object.values(ld.draft||{}).some(v=>dNorm(v)!==''))store.set('dd',null)} // an empty copy on the phone is not a real edit
   const date=S.dailyDate,saved=dailyDoc(date);
   if(!S.dailyDraft||S.dailyDraft._date!==date||S.dailyDraft._cid!==S.cid){const ld=store.get('dd',null);
-    S.dailyDraft=ld&&ld.cid===S.cid&&ld.date===date?{...ld.draft,_date:date,_cid:S.cid,_edited:1}:{...(saved||{}),_date:date,_cid:S.cid}}
-  else if(!S.dailyDraft._edited)S.dailyDraft={...(saved||{}),_date:date,_cid:S.cid}; // not touched yet: always show the saved day as it is now
+    S.dailyDraft=ld&&ld.cid===S.cid&&ld.date===date?{...ld.draft,_date:date,_cid:S.cid,_edited:1,_base:ld.base}:{...(saved||{}),_date:date,_cid:S.cid,_base:{...(saved||{})}}}
+  else if(!S.dailyDraft._edited)S.dailyDraft={...(saved||{}),_date:date,_cid:S.cid,_base:{...(saved||{})}}; // not touched yet: always show the saved day as it is now
+  if(S.dailyDraft._edited)dRebase(S.dailyDraft,saved||{});
   if(S.dailyDraft._edited&&!dDirty()){const ld=store.get('dd',null);if(ld&&ld.cid===S.cid&&ld.date===date)store.set('dd',null)}
   const v=S.dailyDraft;
   let h='<div class="hero"><div><div class="sub">'+(date===today()?'היום, ':'')+esc(heDay(date))+' '+esc(heDate(date))+'</div><h1>יומן יומי'+(()=>{const ph=phaseOn(S.cid,date);if(!ph)return'';const wk=Math.floor((dnum(date)-dnum(ph.from))/7)+1;return'<span class="pill phtag">'+esc(ph.name)+', שבוע <span class="num">'+wk+'</span></span>'})()+'</h1></div></div>';
@@ -1554,7 +1599,7 @@ $('#main').addEventListener('change',ev=>{
   if(S.tab==='daily'&&ev.target.id==='ddate'){const v=ev.target.value;if(v){S.dailyDate=v;S.dailyPicked=v!==today();S.dailyDraft=null;renderDaily();savePos()}}
   if(S.tab==='checkin'&&ev.target.dataset.up)uploadMedia(ev.target);
   if(S.tab==='workout'&&ev.target.dataset.vup)uploadVid(ev.target);
-  if(S.tab==='workout'&&ev.target.dataset.vset){const e=S.cur.ex[+ev.target.dataset.vset];if(e.video){e.video.set=ev.target.value;dirty()}}
+  if(S.tab==='workout'&&ev.target.dataset.vset){const [i,k]=ev.target.dataset.vset.split('|').map(Number),e=S.cur.ex[i];const a=vidsOf(e),v=a[k||0];if(v){v.set=ev.target.value;setVids(e,a);dirty()}}
 });
 $('#main').addEventListener('input',ev=>{
   const t=ev.target;
@@ -1562,13 +1607,17 @@ $('#main').addEventListener('input',ev=>{
   if(t.id==='bugtxt'){S.bugTxt=t.value;bugKeep()}
   if(S.tab==='coach'){const P=S.planDraft;
     if(P&&t.dataset.pd){const [i,k]=t.dataset.pd.split('|');if(P.days[+i]){P.days[+i][k]=t.value;pdMark()}}
-    if(P&&t.dataset.pe){const [i,j,k]=t.dataset.pe.split('|');const e=P.days[+i]?.ex[+j];if(e){e[k]=t.value;pdMark()}}
-    if(t.dataset.mac){const tt=t.dataset.mac.split('|')[0],m={};$$('[data-mac^="'+tt+'|"]').forEach(x=>{const k=x.dataset.mac.split('|')[1],v=x.value.replace(/[^0-9.]/g,'');if(v)m[k]=+v});
+    if(P&&t.dataset.pe){const [i,j,k]=t.dataset.pe.split('|');const e=P.days[+i]?.ex[+j];if(e){e[k]=t.type==='checkbox'?t.checked:t.value;pdMark()}}
+    if(t.dataset.mac){const tt=t.dataset.mac.split('|')[0],m={};$$('[data-mac^="'+tt+'|"]').forEach(x=>{const k=x.dataset.mac.split('|')[1],v=num(x.value);if(v!=null)m[k]=v});
       const o=$('[data-mack="'+tt+'"]');if(o){const k=pcfKcal(m);o.textContent=k!=null?fmtN(k):'–'}}
-    if(t.id==='csearch'){const q=t.value.trim().toLowerCase();let n=0;$$('.cprow').forEach(x=>{const ok=!q||x.dataset.cname.includes(q);x.hidden=!ok;if(ok)n++});const e=$('.cpnone');if(e)e.hidden=n>0;return}
+    if(t.id==='csearch'){const q=t.value.trim().toLowerCase();let n=0;$$('.cprow[data-cc]').forEach(x=>{const ok=!q||x.dataset.cname.includes(q);x.hidden=!ok;if(ok)n++});const e=$('.cpnone');if(e)e.hidden=n>0;return}
     if(t.dataset.nc&&newCl)newCl[t.dataset.nc]=t.value;if(t.dataset.tn&&teamNew)teamNew[t.dataset.tn]=t.value;saveCoachPos()}
   if(S.tab==='checkin'&&t.dataset.ck){S.ciDraft[t.dataset.ck]=t.value;snap();ciKeep();missMark()}
 });
+// a number field that holds something else, or less than zero: said at the field, and nothing is saved. Every way to save goes through here
+function dBad(){const v=S.dailyDraft,bad=QS.find(q=>q[0]==='num'&&applies(q[1],v)&&v[q[1]]!=null&&String(v[q[1]]).replace(NUMWS,'')!==''&&noNum(v[q[1]]));if(!bad)return false;
+  const f=document.querySelector('[data-k="'+bad[1]+'"]');document.querySelectorAll('.nbad').forEach(x=>x.remove());
+  if(f){f.insertAdjacentHTML('afterend','<div class="nbad small" role="alert">זה לא נראה כמו מספר. אפשר לתקן ולשמור שוב.</div>');f.setAttribute('aria-invalid','true');f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return true}
 function dailyClick(b){
   if(b.dataset.k&&b.dataset.v!=null){const k=b.dataset.k,cur=S.dailyDraft[k];S.dailyDraft[k]=cur===b.dataset.v?'':b.dataset.v;S.dailyDraft._edited=1;
     b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.dailyDraft[k]===x.dataset.v));snap();dMark();
@@ -1577,9 +1626,7 @@ function dailyClick(b){
   if(b.id==='wthist'){wCid=null;shAll=false;wRange=phaseOn(S.cid,today())?'ph':'3m';showWeight();return}
   if(b.dataset.fday){const nd=b.dataset.fday,goDay=()=>{S.dailyDate=nd;S.dailyPicked=nd!==today();S.dailyDraft=null;renderDaily();savePos()};if(nd!==S.dailyDate&&dDirty()){askLeave(goDay);return}goDay();return}
   if(b.id==='dback'){const k=b.dataset.k;$('.dwarn')?.remove();const f=document.querySelector('[data-k="'+k+'"]');if(f){f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return}
-  if(b.id==='dsave'||b.id==='dsave2'){const v=S.dailyDraft,bad=QS.find(q=>q[0]==='num'&&applies(q[1],v)&&v[q[1]]!=null&&String(v[q[1]]).replace(NUMWS,'')!==''&&num(v[q[1]])==null);
-    if(bad){const f=document.querySelector('[data-k="'+bad[1]+'"]');document.querySelectorAll('.nbad').forEach(x=>x.remove());
-      if(f){f.insertAdjacentHTML('afterend','<div class="nbad small" role="alert">זה לא נראה כמו מספר. אפשר לתקן ולשמור שוב.</div>');f.setAttribute('aria-invalid','true');f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return}}
+  if((b.id==='dsave'||b.id==='dsave2')&&dBad())return;
   if(b.id==='dsave2'){saveDaily(document.getElementById('dsave'));return}
   if(b.id==='dsave'){const v=S.dailyDraft,miss=[['weight','משקל'],['steps','צעדים']].filter(([k])=>v[k]==null||String(v[k]).trim()==='');
     if(miss.length&&!document.querySelector('.dwarn')){b.parentElement.insertAdjacentHTML('beforebegin','<div class="dwarn" role="alert"><p>לא מילאת '+miss.map(x=>x[1]).join(' ו')+'. לשמור בכל זאת?</p><div class="row"><button class="btn pri" id="dsave2">שמירה בכל זאת</button><button class="btn" id="dback" data-k="'+miss[0][0]+'">חזרה למילוי</button></div></div>');return}}
@@ -1587,11 +1634,11 @@ function dailyClick(b){
 }
 async function saveDaily(b){
   if(!S.db){toast('אין חיבור לשמירה');return false}
-  const {_date,_cid,...data}=S.dailyDraft,was=JSON.stringify(S.dailyDraft);const out={date:_date,savedAt:Date.now()};
+  const v0=S.dailyDraft,{_date,_cid}=v0,out={date:_date,savedAt:Date.now()};b.disabled=true;b.textContent='שומר…';
+  try{const g=await S.db.doc('clients/'+_cid+'/daily/'+_date).get();dRebase(v0,g.exists?g.data():{});const data={...v0},was=JSON.stringify(v0);
   for(const q of QS){if(q[0]==='sec')continue;if(!applies(q[1],data))continue; // answers left from before switching the workout answer are not kept
-    const v=data[q[1]];if(v!==''&&v!=null)out[q[1]]=q[0]==='num'?(num(v)??String(v)):String(v)}
-  b.disabled=true;b.textContent='שומר…';
-  try{await S.db.doc('clients/'+_cid+'/daily/'+_date).set(out);S.daily[_date]=out;toast('היומן נשמר ✓');
+    const v=data[q[1]];if(v!==''&&v!=null)out[q[1]]=q[0]==='num'?((q[1]==='steps'?stepsN(v):num(v))??String(v)):String(v)}
+  await S.db.doc('clients/'+_cid+'/daily/'+_date).set(out);S.daily[_date]=out;toast('היומן נשמר ✓');
     if(S.dailyDraft&&S.dailyDraft._cid===_cid&&S.dailyDraft._date===_date&&JSON.stringify(S.dailyDraft)!==was){b.disabled=false;b.textContent='שמירה';dMark();return true} // typed something more while it was saving: keep it, still marked as unsaved
     S.dailyDraft=null;{const ld=store.get('dd',null);if(ld&&ld.cid===_cid&&ld.date===_date)store.set('dd',null)}snap();if(S.tab==='daily')keepScroll(renderDaily);return true}
   catch(e){toast('השמירה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שמירה';return false}
@@ -1603,7 +1650,7 @@ function renderCheckin(){
   // wait for the sent check-ins: a form built before they arrive looks empty, and sending it would replace what was sent
   if(!S.loaded.checkins){m.innerHTML='<div class="empty">טוען את הצ\'ק-אין…</div>';return}
   const wk=S.ciWeek,saved=S.checkins[wk];
-  if(!S.ciDraft||S.ciDraft._wk!==wk||S.ciDraft._cid!==S.cid||!S.ciDraft._ed){const d=ciKept(S.cid,wk);S.ciDraft=d?{...d,_wk:wk,_cid:S.cid,_ed:1,media:[...(d.media||[])]}:{...(saved||{}),_wk:wk,_cid:S.cid,media:[...(saved?.media||[])]}}
+  if(!S.ciDraft||S.ciDraft._wk!==wk||S.ciDraft._cid!==S.cid||!S.ciDraft._ed){const d=ciKept(S.cid,wk);S.ciDraft=d?{...d,_wk:wk,_cid:S.cid,_ed:1,media:[...(d.media||[])]}:{...(saved||{}),_wk:wk,_cid:S.cid,media:[...(saved?.media||[])],_base:JSON.parse(JSON.stringify(saved||{}))}}
   const v=S.ciDraft;
   let h='<div class="hero"><div><div class="sub">שבוע שמתחיל ב'+esc(heDay(wk))+' '+esc(heDate(wk))+'</div><h1>צ\'ק אין שבועי</h1></div></div>';
   h+='<div class="chips">'+[0,-7,-14].map(n=>{const w=addDays(weekStart(today()),n);return'<button class="chip" data-wk="'+w+'" aria-pressed="'+(w===wk)+'">'+(n===0?'השבוע':n===-7?'שבוע שעבר':'לפני שבועיים')+(S.checkins[w]?'<span class="ck'+(ciPart(S.checkins[w])?' part':'')+'" role="img" aria-label="'+(ciPart(S.checkins[w])?'הצ\'ק-אין נשלח חלקית':'הצ\'ק-אין נשלח')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>':'')+'</button>'}).join('')+'</div>';
@@ -1628,13 +1675,17 @@ function ciTraining(wk){
 const mediaUrl=p=>p.url&&/^(https:\/\/|\/_blob\/|drive:|queue:)/.test(p.url)?p.url:'/_blob/'+encodeURIComponent(p.id);
 function ciClick(b){
   if(b.dataset.wk){S.ciWeek=b.dataset.wk;S.ciDraft=null;renderCheckin();return}
-  if(b.dataset.rmv){const v=S.ciDraft;v.media.filter(x=>x.id===b.dataset.rmv&&x.q).forEach(x=>window.APP_QUEUE?.remove(x.q));v.media=v.media.filter(x=>x.id!==b.dataset.rmv);ciKeep();keepScroll(renderCheckin);toast('הסרטון הוסר. השינוי נשמר כששולחים');return}
+  if(b.dataset.rmv){if(delTwice())return;const v=S.ciDraft;v.media.filter(x=>x.id===b.dataset.rmv&&x.q).forEach(x=>window.APP_QUEUE?.remove(x.q));v.media=v.media.filter(x=>x.id!==b.dataset.rmv);ciKeep();keepScroll(renderCheckin);toast('הסרטון הוסר. השינוי נשמר כששולחים');return}
   if(b.id==='csave')saveCheckin(b);
 }
+// a file that isn't a picture, or an empty or broken one, used to go up and show the coach an empty frame. HEIC can't be opened on every phone, so it passes
+const photoOk=f=>new Promise(ok=>{if(!f.size||/^(video|audio|text)\//.test(f.type||''))return ok(false);if(/hei[cf]/i.test(f.type||'')||/\.hei[cf]$/i.test(f.name||''))return ok(true);
+  const im=new Image(),u=URL.createObjectURL(f),e=v=>{URL.revokeObjectURL(u);ok(v)};im.onload=()=>e(im.width>0);im.onerror=()=>e(false);setTimeout(()=>e(true),8000);im.src=u});
 async function uploadMedia(inp){
   let f=inp.files?.[0];if(!f||!S.assets||!S.ciDraft)return;const kind=inp.dataset.up,cid=S.cid,wk=S.ciWeek; // the week it was picked for, also if another one is open when it ends
   const here=()=>S.ciDraft&&S.ciDraft._cid===cid&&S.ciDraft._wk===wk;
   const say=m=>{UPS['ci|'+cid+'|'+wk]=m;if(S.tab==='checkin'&&S.cid===cid&&S.ciWeek===wk){const e=$('#upst');if(e)e.textContent=m}};
+  if(kind!=='video'&&!await photoOk(f)){inp.value='';say('הקובץ הזה לא נפתח כתמונה. אפשר לבחור תמונה אחרת.');return}
   if(kind==='video'){say('פותח את הסרטון…');const t=await trimVid(f,'סרטון לצ׳ק-אין');if(!t||t.err){inp.value='';say(t?t.err:'');return}f=t;
     say('בודק את אורך הסרטון…');if(!await vidOk(f,say)){inp.value='';return}}
   const Q=window.APP_QUEUE;
@@ -1690,15 +1741,17 @@ function ciKeep(){const v=S.ciDraft;if(!v)return;v._ed=1;const {_wk,_cid,_ed,...
   Object.keys(a).forEach(k=>{if(k.split('|')[1]<addDays(today(),-28))delete a[k]});a[ciKey(_cid,_wk)]=d;store.set('cdrafts',a)}
 async function saveCheckin(b){
   if(!S.db){toast('אין חיבור לשמירה');return}
-  const {_wk,_cid,...d}=S.ciDraft,was=JSON.stringify(S.ciDraft);const prev=S.checkins[_wk]||{};
-  // a new photo that the queue stopped on (it can't reach Drive): the photo sent before stays in the check-in until a new one goes up
-  const stopped=new Set((window.APP_QUEUE?.list()||[]).filter(m=>m.state==='err').map(m=>m.qid));
-  const media=(d.media||[]).map(x=>x.q&&stopped.has(x.q)?((prev.media||[]).find(y=>y.kind===x.kind&&!y.q)||x):x);
-  const out={week:_wk,savedAt:Date.now(),media,feedback:prev.feedback||''};CIQ.forEach(([k])=>{if(d[k])out[k]=d[k]});
-  if(!out.media.length&&!CIQ.some(([k])=>(out[k]||'').trim())){toast('אפשר לשלוח אחרי שעונים על שאלה אחת לפחות או מעלים תמונה');return}
+  const {_wk,_cid,_base,...d}=S.ciDraft,was=JSON.stringify(S.ciDraft);let prev=S.checkins[_wk]||{};
+  if(!(d.media||[]).length&&!CIQ.some(([k])=>(d[k]||'').trim())){toast('אפשר לשלוח אחרי שעונים על שאלה אחת לפחות או מעלים תמונה');return}
   b.disabled=true;b.textContent='שולח…';
   const uk=_cid+'|'+_wk;if(ciUp[uk])ciSent[uk]=1;
-  try{await S.db.doc('clients/'+_cid+'/checkins/'+_wk).set(out);S.checkins[_wk]=out;
+  try{const g=await S.db.doc('clients/'+_cid+'/checkins/'+_wk).get();prev=g.exists?g.data():{}; // as it is now: the coach's feedback, and answers sent from another phone
+  // a new photo that the queue stopped on (it can't reach Drive): the photo sent before stays in the check-in until a new one goes up
+  const stopped=new Set((window.APP_QUEUE?.list()||[]).filter(m=>m.state==='err').map(m=>m.qid));
+  const mine=_base&&JSON.stringify(d.media||[])===JSON.stringify(_base.media||[])?prev.media||[]:d.media||[]; // photos not touched here: the ones that are saved now
+  const media=mine.map(x=>x.q&&stopped.has(x.q)?((prev.media||[]).find(y=>y.kind===x.kind&&!y.q)||x):x);
+  const out={week:_wk,savedAt:Date.now(),media,feedback:prev.feedback||''};CIQ.forEach(([k])=>{const v=(d[k]||'')===(_base?.[k]||'')?prev[k]:d[k];if(v)out[k]=v}); // an answer not touched here stays as it is saved now
+  await S.db.doc('clients/'+_cid+'/checkins/'+_wk).set(out);S.checkins[_wk]=out;
     if(S.ciDraft&&S.ciDraft._cid===_cid&&S.ciDraft._wk===_wk&&JSON.stringify(S.ciDraft)!==was){b.disabled=false;b.textContent='שליחת הצ\'ק אין';toast('הצ\'ק אין נשלח ✓'+(ciSent[uk]&&CIQ.every(([k])=>(S.ciDraft[k]||'')===(out[k]||''))?'':' מה שנכתב אחרי הלחיצה עוד לא נשלח'));return}
     if(!ciUp[uk])delete UPS['ci|'+uk];S.ciDraft=null;ciForget(_cid,_wk);snap();setTimeout(ckSweep,500);toast('הצ\'ק אין נשלח ✓'+(ciUp[uk]?' הקובץ שעוד עולה יתווסף אליו לבד':''));keepScroll(renderCheckin)}
   catch(e){delete ciSent[uk];toast('השליחה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שליחת הצ\'ק אין'}
@@ -1711,7 +1764,7 @@ function coachLoad(){ // each client's data is read once and then follows change
   if(S.lead&&!coachSubs.has('team'))coachSubs.set('team',[S.db.collection('team').onSnapshot(q=>{S.teamAll=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));if(S.tab==='coach'&&teamOpen)keepScroll(renderCoach)},()=>{})]);
   for(const id of ids){if(coachSubs.has(id))continue;const us=[];coachSubs.set(id,us);coachData[id]=coachData[id]||{sessions:[],daily:{},checkins:{},bugs:{},todo:{}};
     for(const k of['sessions','daily','checkins','bugs','todo'])us.push(S.db.collection('clients/'+id+'/'+k).onSnapshot(q=>{
-      const o=q.docs.map(d=>({id:d.id,...d.data()}));if(!coachData[id]['_'+k]){coachData[id]['_'+k]=1;coachData[id]._n=(coachData[id]._n||0)+1}coachData[id][k]=k==='sessions'?o:Object.fromEntries(o.map(x=>[x.id,x]));
+      const o=q.docs.map(d=>({id:d.id,...d.data()}));if(!coachData[id]['_'+k]){coachData[id]['_'+k]=1;coachData[id]._n=(coachData[id]._n||0)+1}{const m=()=>Object.fromEntries(o.map(x=>[x.id,x]));coachData[id][k]=k==='sessions'?okS(o):k==='daily'?okDay(m()):k==='checkins'?okCi(m()):m()}
       if(k==='bugs'&&S.lead)bcAdd(o.filter(x=>!x.copied).map(x=>'clients/'+id+'/bugs/'+x.id));
       if(S.tab==='coach')softRender()},()=>{}));}
 }
@@ -1972,15 +2025,15 @@ function cTrain(id,s){
     d.ex.map((e,j)=>{const t=exTrend(ss,d.key,e.n);
       return'<button class="exrow" data-cex="'+esc(d.key)+'|'+j+'"><span class="en">'+esc(e.n)+'</span><span class="ev">'+(t.lb?'<span class="pill '+(t.c||'')+' num">'+esc(fmtKg(t.lb.kg))+'×'+esc(fmt(t.lb.r))+'</span>':'<span class="small muted">עוד אין</span>')+(t.st>=3?' <span class="pill dn">'+t.st+' בלי התקדמות</span>':'')+'</span></button>'}).join('')+'</div></div>').join('');
   // technique videos the client uploaded, newest first
-  const vids=[...s.cd.sessions].sort((a,b)=>b.date.localeCompare(a.date)).flatMap(x=>(x.ex||[]).filter(e=>e.video).map(e=>({x,e}))).slice(0,6);
-  if(vids.length)h+='<div class="sec">סרטוני טכניקה אחרונים</div><div class="card">'+vids.map(({x,e})=>'<div class="nrow"><div class="small"><b>'+esc(e.n)+'</b> · '+esc(x.dayName||x.day)+' '+esc(heDate(x.date))+(e.video.set?' · סט '+esc(e.video.set):'')+'</div><video class="cvid" controls playsinline preload="metadata" src="'+esc(mediaUrl(e.video))+'"></video></div>').join('')+'</div>';
+  const vids=[...s.cd.sessions].sort((a,b)=>b.date.localeCompare(a.date)).flatMap(x=>(x.ex||[]).flatMap(e=>vidsOf(e).map(v=>({x,e,v})))).slice(0,6);
+  if(vids.length)h+='<div class="sec">סרטוני טכניקה אחרונים</div><div class="card">'+vids.map(({x,e,v})=>'<div class="nrow"><div class="small"><b>'+esc(e.n)+'</b> · '+esc(x.dayName||x.day)+' '+esc(heDate(x.date))+(vidTag(v)?' · '+esc(vidTag(v)):'')+'</div><video class="cvid" controls playsinline preload="metadata" src="'+esc(mediaUrl(v))+'"></video></div>').join('')+'</div>';
   // recent sessions in full
   const rs=[...s.cd.sessions].sort((a,b)=>b.date.localeCompare(a.date)||(b.startedAt||0)-(a.startedAt||0)).slice(0,10);
   h+='<div class="sec">אימונים אחרונים</div>'+(rs.length?rs.map((x,k)=>{
     const older=s.cd.sessions.filter(o=>o.date<x.date||(o.date===x.date&&(o.startedAt||0)<(x.startedAt||0))).sort((a,b)=>b.date.localeCompare(a.date)||(b.startedAt||0)-(a.startedAt||0));
     const pf=n=>{for(const o of older){if(o.day!==x.day)continue;const e=(o.ex||[]).find(e=>e.n===n);if(hasData(e))return e}return null};
     let ups=0;
-    const rows=(x.ex||[]).filter(e=>hasData(e)||e.video).map(e=>{const p=pf(e.n);return'<tr><td>'+esc(e.n)+(e.note?'<div class="small muted">'+esc(e.note)+'</div>':'')+(e.video?'<video class="cvid" controls playsinline preload="metadata" src="'+esc(mediaUrl(e.video))+'"></video>'+(e.video.set?'<div class="small muted">סרטון מסט '+esc(e.video.set)+'</div>':''):'')+'</td><td>'+e.sets.filter(z=>num(z.kg)!=null||num(z.reps)!=null).map((z,j)=>{const cc=cmp(z,p?.sets[j]);if(cc==='up')ups++;return'<span class="pill '+cc+' num">'+esc(fmtKg(num(z.kg))||'–')+'×'+esc(fmt(num(z.reps))||'–')+'</span>'}).join(' ')+'</td></tr>'}).join('');
+    const rows=(x.ex||[]).filter(e=>hasData(e)||vidsOf(e).length).map(e=>{const p=pf(e.n);return'<tr><td>'+esc(e.n)+(e.note?'<div class="small muted">'+esc(e.note)+'</div>':'')+vidsOf(e).map(v=>'<video class="cvid" controls playsinline preload="metadata" src="'+esc(mediaUrl(v))+'"></video>'+(vidTag(v)?'<div class="small muted">סרטון: '+esc(vidTag(v))+'</div>':'')).join('')+'</td><td>'+e.sets.filter(z=>num(z.kg)!=null||num(z.reps)!=null).map((z,j)=>{const cc=cmp(z,p?.sets[j]);if(cc==='up')ups++;return'<span class="pill '+cc+' num">'+esc(fmtKg(num(z.kg))||'–')+'×'+esc(fmt(num(z.reps))||'–')+'</span>'}).join(' ')+'</td></tr>'}).join('');
     const dur=x.durMs?Math.round(x.durMs/60000):null;
     return'<details class="card sess"'+(k===0?' open':'')+'><summary><span>'+esc(x.dayName||x.day)+' · '+esc(heDay(x.date))+' '+esc(heDate(x.date))+(dur?' · <span class="num">'+dur+'</span> דק׳':'')+'</span><span class="small muted">'+(x.finishedAt?'':'לא הסתיים ')+(ups?'<span class="pill up">'+(ups===1?'סט אחד עם התקדמות':ups+' סטים עם התקדמות')+'</span>':'')+'</span></summary><div class="scroll"><table><tbody>'+(rows||'<tr><td class="muted">לא נרשמו סטים</td></tr>')+'</tbody></table></div></details>';
   }).join(''):'<div class="card muted">עוד אין אימונים רשומים.</div>');
@@ -2029,6 +2082,7 @@ function cPlan(id,s){
     (d.ex||[]).map((e,j)=>'<div class="pex"><div class="hrow"><span class="small muted">תרגיל '+(j+1)+'</span><span class="pbtns"><button class="btn ghost sm" data-pemv="'+i+'|'+j+'|-1" aria-label="להזיז למעלה"'+(j?'':' disabled')+'>↑</button><button class="btn ghost sm" data-pemv="'+i+'|'+j+'|1" aria-label="להזיז למטה"'+(j<d.ex.length-1?'':' disabled')+'>↓</button><button class="btn ghost sm" data-pedel="'+i+'|'+j+'" aria-label="מחיקת התרגיל">✕</button></span></div>'+
       '<input data-pe="'+i+'|'+j+'|n" value="'+esc(e.n||'')+'" aria-label="שם התרגיל" placeholder="שם התרגיל">'+((e.n||'').trim()&&!P.names[d.key+'|'+e.n]?'<div class="small" style="color:var(--mid);margin-top:2px">שם חדש: ההיסטוריה של התרגיל הזה מתחילה מאפס</div>':'')+
       '<div class="prow"><label>סטים<input data-pe="'+i+'|'+j+'|s" inputmode="numeric" dir="ltr" value="'+esc(e.s??'')+'"></label><label>טווח חזרות<input data-pe="'+i+'|'+j+'|r" dir="ltr" value="'+esc(e.r||'')+'" placeholder="8-10"></label></div>'+
+      '<label class="small puni"><input type="checkbox" data-pe="'+i+'|'+j+'|uni"'+(e.uni?' checked':'')+'> חד-צדדי (סרטון לכל צד)</label>'+
       '<textarea rows="1" data-pe="'+i+'|'+j+'|note" placeholder="דגשים לתרגיל (המתאמן רואה)" aria-label="דגשים לתרגיל">'+esc(e.note||'')+'</textarea></div>').join('')+
     '<button class="btn ghost" data-peadd="'+i+'" style="width:100%">+ תרגיל</button></details>').join('');
   h+='<button class="btn ghost" data-pdadd="1" style="width:100%;margin-bottom:10px">+ אימון חדש</button>';
@@ -2086,7 +2140,7 @@ function showCoachEx(id,dayKey,name){
         o.ex.sets.map((x,j)=>{if(num(x.kg)==null&&num(x.reps)==null)return'';const c=prev?cmp(x,prev.sets[j]):'';
           return'<span class="sc '+c+'"><span class="sl">סט '+(j+1)+'</span><span class="num">'+esc(fmtKg(num(x.kg))||'–')+' ק״ג × '+esc(fmt(num(x.reps))||'–')+'</span></span>'}).join('')+'</span>'+
         (o.ex.note?'<div class="small muted">'+esc(o.ex.note)+'</div>':'')+
-        (o.ex.video?'<video class="hvid" controls playsinline preload="metadata" src="'+esc(mediaUrl(o.ex.video))+'"></video>':'')+'</div>'}).join('')+
+        vidsOf(o.ex).map(v=>'<video class="hvid" controls playsinline preload="metadata" src="'+esc(mediaUrl(v))+'"></video>').join('')+'</div>'}).join('')+
       (rev.length>8?'<button class="btn ghost" data-more="1" style="width:100%;margin-top:6px">'+(shAll?'הצג פחות':'הצג הכול')+'</button>':'')+'</div>'}
   const fresh=$('#sheet').hidden;$('#shC').innerHTML=h;if(fresh)shY=scrollY;const sh=$('#sheet');sh.hidden=false;if(fresh)sh.scrollTop=0;document.body.style.overflow='hidden';
   const ch=sh.querySelector('.chart');if(ch)ch.innerHTML=chartSvg(occ,Math.max(280,Math.min(680,(ch.clientWidth||sh.clientWidth-56||320))));
@@ -2129,7 +2183,7 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
     $$('[data-todo]').forEach(x=>{const v=x.value.trim();if(v)out.push({id:x.dataset.todo||('c'+Date.now().toString(36)+(n++)),t:v})});
     try{await S.db.doc('clients/'+id).update({todos:out});S.clients[id].todos=out;toast('המשימות נשמרו ✓');keepScroll(renderCoach)}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}return true}
   if(b.dataset.macsave){const id=b.dataset.macsave,out={train:{},rest:{}};let bad=false;
-    $$('[data-mac]').forEach(x=>{const [t,k]=x.dataset.mac.split('|'),v=x.value.replace(/[^0-9.]/g,'');if(x.value.trim()&&!v)bad=true;if(v)out[t][k]=Math.round(+v)});
+    $$('[data-mac]').forEach(x=>{const [t,k]=x.dataset.mac.split('|'),v=num(x.value);if(x.value.trim()&&noNum(v))bad=true;if(v!=null)out[t][k]=Math.round(v)}); // 150,5 is 150.5, not 1505
     const tdv=($('#macdays')?.value||'').trim(),td=tdv===''?null:+tdv;if(td!=null&&!(Number.isInteger(td)&&td>=0&&td<=7)){toast('ימי אימון בשבוע: מספר שלם בין 0 ל-7');return true}
     if(bad){toast('אפשר לרשום רק מספרים');return true}
     for(const tt of['train','rest']){delete out[tt].kcal;const k=pcfKcal(out[tt]);if(k!=null)out[tt].kcal=k}
@@ -2140,7 +2194,7 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
   // new client
   if(b.dataset.ncl){pickOpen=false;if(pdDirty()){toast('יש שינויים בתוכנית שלא נשמרו. אפשר לשמור או לבטל אותם קודם');return true}teamOpen=false;newCl={name:'',from:''};keepScroll(renderCoach);setTimeout(()=>$('[data-nc=name]')?.focus(),50);return true}
   if(b.dataset.ncx){newCl=null;keepScroll(renderCoach);return true}
-  if(b.dataset.ncsave){const name=(newCl.name||'').trim();if(!name){toast('צריך לכתוב שם');return true}
+  if(b.dataset.ncsave){if(!newCl)return true;const name=(newCl.name||'').trim();if(!name){toast('צריך לכתוב שם');return true}
     const id='c'+Date.now().toString(36),src=newCl.from&&S.clients[newCl.from];
     const days=src?JSON.parse(JSON.stringify(src.days||[])):[{key:'d1',name:'אימון A',ex:[{n:'תרגיל ראשון',s:3,r:'8-10',note:''}]}];
     const order=Math.max(0,...Object.values(S.clients).map(c=>+c.order||0))+1;
@@ -2154,15 +2208,16 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
   if(b.dataset.pddel){const i=+b.dataset.pddel;if(pdelArm!==i){pdelArm=i;keepScroll(renderCoach);return true}P.days.splice(i,1);nd();toast('האימון ירד מהטיוטה. הוא יימחק רק בשמירה');return true}
   if(b.dataset.pdadd){P.days.push({key:'d'+Date.now().toString(36),name:'',ex:[{n:'',s:3,r:'8-10',note:''}]});planOpen.add(P.cid+'|'+(P.days.length-1));nd();setTimeout(()=>{const x=$$('[data-pd$="|name"]');x[x.length-1]?.focus()},50);return true}
   if(b.dataset.pemv){const [i,j,dir]=b.dataset.pemv.split('|').map(Number),k=j+dir,ex=P.days[i].ex;if(k<0||k>=ex.length)return true;[ex[j],ex[k]]=[ex[k],ex[j]];nd();return true}
-  if(b.dataset.pedel){const [i,j]=b.dataset.pedel.split('|').map(Number);P.days[i].ex.splice(j,1);nd();return true}
+  if(b.dataset.pedel){if(delTwice())return true;const [i,j]=b.dataset.pedel.split('|').map(Number);P.days[i].ex.splice(j,1);nd();return true}
   if(b.dataset.peadd){const i=+b.dataset.peadd;P.days[i].ex.push({n:'',s:3,r:'8-10',note:''});nd();setTimeout(()=>{const x=$$('[data-pe^="'+i+'|"][data-pe$="|n"]');x[x.length-1]?.focus()},50);return true}
   if(b.dataset.preset){pdInit(P.cid);nd();return true}
   if(b.dataset.prest){const x=(S.clients[P.cid].planHistory||[])[+b.dataset.prest];if(x){P.days=JSON.parse(JSON.stringify(x.days||[]));nd();toast('הגרסה נטענה לעריכה. היא תחול רק אחרי שמירה')}return true}
   if(b.dataset.psave){const id=P.cid;
-    const clean=P.days.map(d=>{const o={key:d.key,name:(d.name||'').trim(),ex:(d.ex||[]).filter(e=>(e.n||'').trim()).map(e=>({n:e.n.trim(),s:Math.max(1,Math.min(10,parseInt(e.s)||1)),r:String(e.r||'').trim(),note:(e.note||'').trim()}))};if((d.sub||'').trim())o.sub=d.sub.trim();if((d.note||'').trim())o.note=d.note.trim();return o});
+    const clean=P.days.map(d=>{const o={key:d.key,name:(d.name||'').trim(),ex:(d.ex||[]).filter(e=>(e.n||'').trim()).map(e=>({n:e.n.trim(),s:num(e.s),r:String(e.r||'').trim(),note:(e.note||'').trim(),...(e.uni?{uni:true}:{})}))};if((d.sub||'').trim())o.sub=d.sub.trim();if((d.note||'').trim())o.note=d.note.trim();return o});
     if(!clean.length){toast('צריך לפחות אימון אחד');return true}
     if(clean.some(d=>!d.name)){toast('לכל אימון צריך שם');return true}
     if(clean.some(d=>!d.ex.length)){toast('בכל אימון צריך לפחות תרגיל אחד עם שם');return true}
+    for(const d of P.days)for(const e of d.ex||[])if((e.n||'').trim()&&!(Number.isInteger(num(e.s))&&num(e.s)>=1&&num(e.s)<=10)){toast('סטים ב"'+e.n.trim()+'": מספר שלם בין 1 ל-10');return true} // "3-4" used to be saved as 3, and an empty field as 1
     const hist=[...(S.clients[id].planHistory||[]),{at:Date.now(),days:S.clients[id].days||[]}].slice(-10);
     b.disabled=true;try{await S.db.doc('clients/'+id).update({days:clean,planHistory:hist,planAt:Date.now()});S.clients[id].days=clean;S.clients[id].planHistory=hist;pdInit(id);toast('התוכנית נשמרה ✓');nd()}
     catch(e){toast('השמירה נכשלה, אפשר לנסות שוב');b.disabled=false}return true}
@@ -2179,11 +2234,11 @@ async function coachClick(b){
     try{await S.db.doc('clients/'+cid+'/bugs/'+bid).update({handled:true,handledAt:Date.now()})}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב');b.disabled=false}return}
   if(b.dataset.phn){phPick=b.dataset.phn;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
   if(b.dataset.phsave){const id=b.dataset.phsave,name=phPick,from=$('#phfrom').value;
-    if(!name){toast('צריך לבחור שלב: מסה, חיטוב או ריקומפוזיציה');return}if(!/^\d{4}-\d{2}-\d{2}$/.test(from)){toast('צריך לבחור תאריך התחלה');return}
+    if(!name){toast('צריך לבחור שלב: מסה, חיטוב או ריקומפוזיציה');return}if(!/^20\d\d-\d{2}-\d{2}$/.test(from)){toast('צריך לבחור תאריך התחלה');return}
     const arr=phases(id).filter(x=>x.from!==from);arr.push({from,name});arr.sort((a,b)=>a.from.localeCompare(b.from));
     b.disabled=true;try{await S.db.doc('clients/'+id).update({phases:arr});S.clients[id].phases=arr;phPick=null;toast('השלב נשמר: '+name+' מ-'+heDate(from));renderCoach()}
     catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}b.disabled=false;return}
-  if(b.dataset.stgt){const id=b.dataset.stgt,v=Math.round(num($('#stgt').value.replace(/[^0-9.]/g,''))||0);
+  if(b.dataset.stgt){const id=b.dataset.stgt,v=Math.round(stepsN($('#stgt').value)||0); // 8000-10000 is not 800,010,000
     if(!(v>0)){toast('צריך לרשום מספר צעדים');return}
     const t=today(),arr=stepTargets(id).filter(x=>x.from!==t);arr.push({from:t,v});
     b.disabled=true;try{await S.db.doc('clients/'+id).update({stepTargets:arr});S.clients[id].stepTargets=arr;toast('היעד נשמר: '+fmtN(v)+' צעדים');renderCoach()}
@@ -2219,7 +2274,8 @@ savePos();{const p=getPos();restoreY=tab!=='coach'&&p&&p.ys[tab]?p.ys[tab]:null}
 $$('nav button').forEach(b=>b.onclick=()=>{if(S.tab==='coach'&&b.dataset.tab==='coach'){S.coachSub='settings';newCl=null}const t=b.dataset.tab;if(S.tab==='daily'&&t!=='daily'&&dDirty()){askLeave(()=>go(t));return}go(t)});
 let pend=false;
 function softRender(){ // never rebuild under a focused field
-  const a=document.activeElement;if(a&&$('#main').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){pend=true;return}
+  const a=document.activeElement;if(a&&$('#main').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='file'){pend=true;return} // a file button keeps the focus after a video was picked, and the video stayed hidden until a tap elsewhere
+  if(S.tab==='daily'&&$('#main .nbad,#main .dwarn[role=alert]')){pend=true;return} // a question before saving is on the screen: a redraw would take it away, and the day would stay unsaved without a word
   if(Date.now()-ptr<1500){setTimeout(softRender,100);return}
   keepScroll(render);
 }
@@ -2283,7 +2339,7 @@ function selectClient(id){
   const base='clients/'+id+'/';
   const lt=setTimeout(()=>{if(!S.loaded.sessions)sync('לא מצליח להתחבר כרגע')},10000);
   S.subs.push(S.db.collection(base+'sessions').onSnapshot(q=>{clearTimeout(lt);
-    S.sessions=withPending(id,q.docs.map(d=>({id:d.id,...d.data()})));setTimeout(qFix,0);if(!S.loaded.sessions){flushWorkout();if(/^לא מצליח/.test($('#sync').textContent))sync('')}
+    S.sessions=okS(withPending(id,q.docs.map(d=>({id:d.id,...d.data()}))));setTimeout(qFix,0);if(!S.loaded.sessions){flushWorkout();if(/^לא מצליח/.test($('#sync').textContent))sync('')}
     if(!q.metadata.fromCache||q.size>0)S.loaded.sessions=true; // an empty cached answer is not proof of no data
     if(S.tab!=='workout'){softRender();return}
     if(S.cur&&(saving||wPend(S.cid,S.cur.id)))return; // our own edit wins
@@ -2292,8 +2348,8 @@ function selectClient(id){
       if(fresh){const c=JSON.parse(JSON.stringify(fresh));c._cid=S.cid;S.cur=c}}
     softRender()},e=>{clearTimeout(lt);sync('לא מצליח להתחבר')}));
   S.subs.push(S.db.collection(base+'todo').onSnapshot(q=>{S.todo=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));S.loaded.todo=true;if(S.tab==='home')softRender()},()=>{}));
-  S.subs.push(S.db.collection(base+'daily').onSnapshot(q=>{S.daily=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));S.loaded.daily=true;if(S.tab!=='workout')softRender()},()=>{}));
-  S.subs.push(S.db.collection(base+'checkins').onSnapshot(q=>{S.checkins=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));S.loaded.checkins=true;if(S.tab==='checkin'||S.tab==='coach'||S.tab==='home')softRender()},()=>{}));
+  S.subs.push(S.db.collection(base+'daily').onSnapshot(q=>{S.daily=okDay(Object.fromEntries(q.docs.map(d=>[d.id,d.data()])));S.loaded.daily=true;if(S.tab!=='workout')softRender()},()=>{}));
+  S.subs.push(S.db.collection(base+'checkins').onSnapshot(q=>{S.checkins=okCi(Object.fromEntries(q.docs.map(d=>[d.id,d.data()])));S.loaded.checkins=true;if(S.tab==='checkin'||S.tab==='coach'||S.tab==='home')softRender()},()=>{}));
 }
 addEventListener('hashchange',()=>{const h=location.hash.slice(1),id=idFromHash(h);
   if(!id&&window.APP_STANDALONE&&/^k[a-z0-9]{6,}$/.test(h)){location.reload();return} // a personal link opened in a page that is already open: start again with it
@@ -2329,7 +2385,7 @@ async function start(prev){
   const ct=setTimeout(()=>{if(!S.loaded.clients)$('#main').innerHTML='<div class="empty">הנתונים לא נטענים כרגע. אפשר לנסות שוב עוד רגע.</div>'},10000);
   db.doc('config/app').onSnapshot(x=>{S.cfg=x.exists?x.data():{};softRender()},()=>{});
   db.collection('clients').onSnapshot(q=>{
-    clearTimeout(ct);S.clients=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));S.loaded.clients=true;
+    clearTimeout(ct);S.clients=okCl(Object.fromEntries(q.docs.map(d=>[d.id,d.data()])));S.loaded.clients=true;
     if(S.lead)Object.keys(S.clients).forEach(id=>{if(!S.clients[id].key)db.doc('clients/'+id).update({key:newKey()}).catch(()=>{})});
     let id;
     if(S.owner){const want=idFromHash(location.hash.slice(1))||(S.clients[prev.cid]?prev.cid:null)||store.get('cid',null);
