@@ -1271,19 +1271,24 @@ async function trimVid(f,title){
   stop();removeEventListener('resize',show);try{v.removeAttribute('src');v.load()}catch{}URL.revokeObjectURL(u);ov.remove();try{last&&last.focus&&last.focus()}catch{}
   return answer}
 const UPS={}; // running upload messages (workout|exercise), kept so a redraw doesn't wipe them
-async function uploadVid(inp){const [i,k0]=inp.dataset.vup.split('|').map(Number),slot=Number.isInteger(k0)?k0:null;let f=inp.files?.[0];if(!f||!canVid()||!S.cur)return;
+async function uploadVid(inp){const [i,k0]=inp.dataset.vup.split('|').map(Number);let slot=Number.isInteger(k0)?k0:null,f=inp.files?.[0];if(!f||!canVid()||!S.cur)return;
   if(slot==null&&vidsOf(S.cur.ex[i]).length>=VMAX){inp.value='';toast('אפשר עד '+VMAX+' סרטונים לתרגיל');return}
   const c=S.cur,cid=S.cid,exn=c.ex[i].n,here=()=>S.cid===cid&&S.cur&&S.cur.id===c.id;
   const say=m=>{UPS[c.id+'|'+i]=m;if(S.tab==='workout'&&here()){const s=$('[data-vst="'+i+'"]');if(s)s.textContent=m}};
-  say('פותח את הסרטון…');
+  const pk=[f.name||'',f.size].join('|');say('פותח את הסרטון…');
   {const t=await trimVid(f,'סרטון: '+exn);if(!t||t.err){inp.value='';if(t)toast(t.err);say(t?t.err:'');if(!t)delete UPS[c.id+'|'+i];return}f=t}
   say('בודק את אורך הסרטון…');
   if(!await vidOk(f,m=>{say(m);toast(m)})){inp.value='';return}
+  // the same file with the same cut, already in this exercise: a second copy would only go up again
+  const src=pk+'|'+f.size;{const e=here()?S.cur.ex[i]:c.ex[i],q=window.APP_QUEUE?.list()||[],n=e?vidsOf(e).findIndex(v=>v.src===src):-1,v=n>=0?vidsOf(e)[n]:null;
+    // unless that copy never made it (its upload stopped, or it waits on another phone): then this pick takes its place
+    const dead=v&&/^queue:/.test(v.url||'')&&!window.APP_QUEUE?.done(v.q||v.url)&&!q.some(m=>'queue:'+m.qid===v.url&&m.state!=='err');
+    if(dead){if(slot==null||slot===n)slot=n}else if(v){inp.value='';delete UPS[c.id+'|'+i];say('');delete UPS[c.id+'|'+i];toast('הסרטון הזה כבר נמצא בתרגיל');return}}
   const Q=window.APP_QUEUE;
   if(Q){say('שומר את הסרטון בטלפון…');const r=await Q.add(asUp(f),{cid,type:'video',ex:exn,day:c.date,vn:(slot!=null?slot:vidsOf(c.ex[i]).length)+1},'clients/'+cid+'/sessions/'+c.id).catch(()=>null);
     if(r){const cp=WQ[wPath(cid,c.id)]||(S.cid===cid?S.sessions.find(s=>s.id===c.id):null)||c,w=here()?S.cur:JSON.parse(JSON.stringify(cp));
       const e=w.ex[i]?.n===exn?w.ex[i]:w.ex.find(x=>x.n===exn);if(e){const a=vidsOf(e),old=slot!=null?a[slot]:null;if(old?.q)Q.remove(old.q);
-        const nv={id:r.id,url:r.url,q:r.qid,name:f.name||'',set:old?.set||'',side:old?.side||'',at:Date.now()};if(old)a[slot]=nv;else if(a.length<VMAX)a.push(nv);else{Q.remove(r.qid);toast('אפשר עד '+VMAX+' סרטונים לתרגיל');return}
+        const nv={id:r.id,url:r.url,q:r.qid,src,name:f.name||'',set:old?.set||'',side:old?.side||'',at:Date.now()};if(old)a[slot]=nv;else if(a.length<VMAX)a.push(nv);else{Q.remove(r.qid);toast('אפשר עד '+VMAX+' סרטונים לתרגיל');return}
         setVids(e,a);if(!w.startedAt)w.startedAt=Date.now();
         delete UPS[c.id+'|'+i];if(here())dirty();else{const {id,_cid,...data}=w;queueW(cid,c.id,data)}
         if(S.tab==='workout')softRender();toast('הסרטון בתור להעלאה. אפשר להמשיך באימון');return}
@@ -1293,7 +1298,7 @@ async function uploadVid(inp){const [i,k0]=inp.dataset.vup.split('|').map(Number
   try{const r=await S.assets.upload(f,{cid,type:'video',ex:exn,day:c.date});
     const cp=WQ[wPath(cid,c.id)]||(S.cid===cid?S.sessions.find(s=>s.id===c.id):null)||c,w=here()?S.cur:JSON.parse(JSON.stringify(cp));
     const e=w.ex[i]?.n===exn?w.ex[i]:w.ex.find(x=>x.n===exn);if(!e)throw new Error('');
-    {const a=vidsOf(e),old=slot!=null?a[slot]:null,nv={id:r.id,url:r.url,name:f.name||'',set:old?.set||'',side:old?.side||'',at:Date.now()};if(old)a[slot]=nv;else a.push(nv);setVids(e,a)}if(!w.startedAt)w.startedAt=Date.now();
+    {const a=vidsOf(e),old=slot!=null?a[slot]:null,nv={id:r.id,url:r.url,src,name:f.name||'',set:old?.set||'',side:old?.side||'',at:Date.now()};if(old)a[slot]=nv;else a.push(nv);setVids(e,a)}if(!w.startedAt)w.startedAt=Date.now();
     delete UPS[c.id+'|'+i];
     if(here())dirty();else{const {id,_cid,...data}=w;queueW(cid,c.id,data)}
     if(S.tab==='workout')softRender();toast('הסרטון עלה ונשמר באימון')}
