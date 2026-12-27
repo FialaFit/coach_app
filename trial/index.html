@@ -792,6 +792,19 @@ html .set.done .ok svg,html .rtick.on svg{stroke-dashoffset:0;transition:stroke-
 html[data-mode=dark] .set .ok::before,html[data-mode=dark] .rtick::before{border-color:#7d8a90;background:transparent}
 html[data-mode=dark] .set.done .ok::before,html[data-mode=dark] .rtick.on::before{background:#1c6f7d;border-color:#1c6f7d}
 @media (prefers-reduced-motion:reduce){html .set .ok::before,html .set .ok svg,html .rtick::before,html .rtick svg{transition:none!important}}
+
+/* reminder hours (Dec 27): only the chosen hours, each with ×, and "+ הוספת שעה"; a tap opens the hour wheel #hw, the same sheet and wheel as the rest time */
+html .nlist .remhrs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:2px;padding:0 0 14px}
+html .remhrs .rhr{display:inline-flex;align-items:stretch;border:1px solid var(--line);background:var(--card)}
+html .remhrs .rhv{border:0;background:none;color:var(--ink);font:500 16px var(--f);padding:0 6px 0 12px;min-height:42px;min-width:58px;cursor:pointer}
+html .remhrs .rhx{border:0;background:none;color:var(--mut);font:400 20px/1 var(--f);width:36px;min-height:42px;cursor:pointer}
+html .remhrs .rhadd{border:0;background:none;color:var(--acc);font:500 15px var(--f);min-height:42px;padding:0 4px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+html[data-mode=dark] .remhrs .rhadd{color:#7fc4cf}
+html #hw{position:fixed;inset:0;z-index:40;background:#0008;display:flex;align-items:flex-end;justify-content:center}html #hw[hidden]{display:none}
+html #hw .in{background:var(--card);width:100%;max-width:520px;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+html #hw h3{margin:0 0 10px;font-size:19px;text-align:center}
+html #hw .wheel{width:150px}
+html #hw .row{display:flex;gap:8px;margin-top:12px}html #hw .row .btn{flex:1;min-height:50px;font-size:17px}
 </style><!--/design-->
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
 <script src="design/motion.js?v=9" defer></script>
@@ -815,6 +828,7 @@ html[data-mode=dark] .set.done .ok::before,html[data-mode=dark] .rtick.on::befor
   <div class="bar" id="rbar"></div>
 </div></div>
 <div id="rw" hidden role="dialog" aria-modal="true" aria-labelledby="rwt"><div class="in"><h3 id="rwt">זמן מנוחה בין סטים</h3><div class="wheels" dir="ltr"><div class="band"></div><div class="wheel" id="wm" tabindex="0" role="listbox" aria-label="דקות"></div><div class="colon">:</div><div class="wheel" id="ws" tabindex="0" role="listbox" aria-label="שניות"></div></div><div class="wlbl" dir="ltr"><span>דקות</span><i></i><span>שניות</span></div><div class="row"><button class="btn pri" id="rwok">שמירה</button><button class="btn" id="rwno">ביטול</button></div></div></div>
+<div id="hw" hidden role="dialog" aria-modal="true" aria-labelledby="hwt"><div class="in"><h3 id="hwt">הוספת שעה</h3><div class="wheels" dir="ltr"><div class="band"></div><div class="wheel hwh" id="wh" tabindex="0" role="listbox" aria-label="שעה"></div></div><div class="row"><button class="btn pri" id="hwok">אישור</button><button class="btn" id="hwno">ביטול</button></div></div></div>
 <div id="askfin" hidden role="dialog" aria-labelledby="askfint"><div class="in"><p id="askfint">סיימת את כל הסטים. ללחוץ על סיום אימון?</p><div class="row"><button class="btn pri" id="askyes">סיום אימון</button><button class="btn" id="askno">עוד לא</button></div></div></div>
 <div class="toast" id="toast"></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" hidden>
@@ -1457,6 +1471,22 @@ function closeWheel(){$('#rw').hidden=true;const b=document.getElementById('rest
 $('#rwok').onclick=()=>{let t=wheelVal($('#wm'))*60+wheelVal($('#ws'));if(t<5)t=5;store.set('restLen',t);
   const b=document.querySelector('#restset .num');if(b){b.textContent=mmss(t);b.parentNode.setAttribute('aria-label','זמן מנוחה '+mmss(t)+', לשינוי')}closeWheel();toast('מנוחה בין סטים: '+mmss(t))};
 $('#rwno').onclick=closeWheel;
+// the reminder hour wheel: whole hours 0-23 (the server keeps whole hours and sends once an hour). It opens on the hour tapped, or for a new
+// hour on the first free hour after the last one chosen; an hour already chosen is not added twice
+let hwK=null,hwOld=null;
+function hwOpen(k,old){hwK=k;hwOld=old;const hrs=(remData&&remData[k]||[]).slice().sort((p,q)=>p-q);
+  let start=old;if(start==null){const base=hrs.length?hrs[hrs.length-1]:((REM.find(x=>x[0]===k)||[])[2]||[20])[0]-1;start=base;for(let i=1;i<=24;i++){const c=(base+i)%24;if(!hrs.includes(c)){start=c;break}}}
+  $('#hwt').textContent=old==null?'הוספת שעה':'שינוי השעה';$('#hw').hidden=false;wheelFill($('#wh'),[...Array(24).keys()],start,v=>pad(v)+':00');$('#wh').focus({preventScroll:true})}
+function hwClose(){$('#hw').hidden=true;const b=hwK&&document.querySelector(hwOld==null?'[data-remadd="'+hwK+'"]':'[data-remedit="'+hwK+'|'+hwOld+'"]');hwK=null;if(b)b.focus({preventScroll:true})}
+{const el=$('#wh');el.addEventListener('click',ev=>{const it=ev.target.closest('[data-wi]');if(it)el.scrollTo({top:+it.dataset.wi*IH,behavior:'smooth'})});
+  el.addEventListener('keydown',ev=>{if(ev.key==='ArrowUp'||ev.key==='ArrowDown'){ev.preventDefault();el.scrollBy({top:ev.key==='ArrowUp'?-IH:IH,behavior:'smooth'})}})}
+$('#hwok').onclick=()=>{const k=hwK;if(!k||!remData)return hwClose();const v=wheelVal($('#wh')),hrs=(remData[k]||[]).slice();
+  if(v===hwOld){hwClose();return}
+  if(hrs.includes(v)){toast('השעה '+v+':00 כבר ברשימה');return}
+  const a=(hwOld==null?[...hrs,v]:hrs.map(y=>y===hwOld?v:y)).sort((p,q)=>p-q);remData[k]=a;if(nState()!=='trial')remSave(k);hwClose();keepScroll(render)};
+$('#hwno').onclick=hwClose;
+$('#hw').addEventListener('click',ev=>{if(ev.target.id==='hw')hwClose()});
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#hw').hidden)hwClose()});
 $('#rw').addEventListener('click',ev=>{if(ev.target.id==='rw')closeWheel()});
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#rw').hidden)closeWheel()});
 // Technique videos: up to 4 per exercise per workout (e.videos), each with its set and, on a one-sided exercise, its side.
@@ -1901,7 +1931,9 @@ function notifScreen(){const st=nState(),live=st==='on';if(live)remLoad();
   const dis=['home','denied','busy'].includes(st)||(live&&!remData);
   let h='<div class="nscr"><div class="nhead"><button class="lnk nback" data-notifx="1" aria-label="חזרה לבית">› חזרה</button><h1>התראות</h1></div><div class="card nlist">';
   NROWS.forEach(([k,l])=>{const on=nOn(k);h+='<div class="nfrow"><span class="nl" id="nl_'+k+'">'+l+'</span><button type="button" class="nsw" role="switch" aria-checked="'+on+'" aria-labelledby="nl_'+k+'" data-nsw="'+k+'"'+(dis?' disabled':'')+'><i></i></button></div>';
-    if(on&&k!=='rest'){const hrs=remData[k]||[];h+='<div class="remhrs" role="group" aria-label="שעות: '+l+'">'+[...Array(17)].map((_,i)=>i+6).map(x=>'<button class="chip" data-remh="'+k+'|'+x+'" aria-pressed="'+hrs.includes(x)+'"><span class="num">'+x+':00</span></button>').join('')+'</div>'}});
+    if(on&&k!=='rest'){const hrs=(remData[k]||[]).slice().sort((p,q)=>p-q); // only the chosen hours; a tap on one, or on הוספת שעה, opens the hour wheel (his ask Dec 27)
+      h+='<div class="remhrs" role="group" aria-label="שעות: '+l+'">'+hrs.map(x=>'<span class="rhr"><button type="button" class="rhv" data-remedit="'+k+'|'+x+'" aria-label="'+x+':00, לשינוי השעה"><span class="num">'+x+':00</span></button><button type="button" class="rhx" data-remdel="'+k+'|'+x+'" aria-label="הסרת השעה '+x+':00">×</button></span>').join('')+
+        '<button type="button" class="rhadd" data-remadd="'+k+'">+ הוספת שעה</button></div>'}});
   h+='</div>';if(msg)h+='<p class="small muted nmsg" role="status">'+esc(msg)+'</p>';return h+'</div>'}
 let nBusy=false,tdJust={},tdClosed=0;
 // the switch slides on the same element: it changes first, and the screen is drawn again only after the slide (a new element would appear already moved)
@@ -1910,9 +1942,13 @@ function nSlide(b,k,want){if(!want){const r=b.closest('.nfrow')?.nextElementSibl
   return new Promise(r=>setTimeout(r,nStill()?0:300))}
 function nGrow(k){if(nStill())return;const sw=document.querySelector('[data-nsw="'+k+'"]'),r=sw&&sw.closest('.nfrow')?.nextElementSibling;
   if(r&&r.classList.contains('remhrs')&&r.animate){r.style.overflow='hidden';const a=r.animate([{height:'0px',opacity:0},{height:r.offsetHeight+'px',opacity:1}],{duration:320,easing:'cubic-bezier(.2,0,0,1)'});a.onfinish=a.oncancel=()=>{r.style.overflow=''}}}
+// every tap counts, also one during a slide (the knob turns back from where it is); the screen is drawn again only when the last slide ends
+const nSl={},nGrowQ=new Set();
+async function nAfter(b,k,want){nSl[k]=(nSl[k]||0)+1;if(want)nGrowQ.add(k);else nGrowQ.delete(k);try{await nSlide(b,k,want)}finally{if(!--nSl[k])delete nSl[k]}
+  if(Object.keys(nSl).length)return;keepScroll(render);const g=[...nGrowQ];nGrowQ.clear();g.forEach(x=>{if(nOn(x))nGrow(x)})}
 async function nToggle(b){const k=b.dataset.nsw,P=PUSH(),tr=nState()==='trial';if((!P&&!tr)||b.disabled||nBusy)return;const want=b.getAttribute('aria-checked')!=='true';nBusy=true;
   b.setAttribute('aria-checked',String(want));
-  if(tr){try{if(k==='rest')nTrRest=want;else{remData=remData||{};remData[k]=want?((REM.find(x=>x[0]===k)||[])[2]||[]).slice():[]}await nSlide(b,k,want);keepScroll(render);if(want)nGrow(k)}finally{nBusy=false}return} // trial: nothing is saved, asked or sent
+  if(tr){try{if(k==='rest')nTrRest=want;else{remData=remData||{};remData[k]=want?((REM.find(x=>x[0]===k)||[])[2]||[]).slice():[]}nBusy=false;await nAfter(b,k,want)}finally{nBusy=false}return} // trial: nothing is saved, asked or sent
   try{let st=P.state();
     if(want&&st!=='on'){const pr=P.enable(); // straight from the tap: the phone asks for permission only now, on the first switch turned on
       b.setAttribute('aria-checked','true');st=await pr;
@@ -1921,7 +1957,7 @@ async function nToggle(b){const k=b.dataset.nsw,P=PUSH(),tr=nState()==='trial';i
     if(k==='rest'){store.set('restPush',want);if(!want&&R&&R.sched){Promise.resolve(P.cancel()).catch(()=>{});R.sched=false;store.set('rest',R)}else if(want)restPush();toast(want?'ההתראה בסוף מנוחה פועלת':'ההתראה בסוף מנוחה כבויה')}
     else{if(!remData){try{remData=await P.reminders.get()}catch(e){toast('לא הצלחתי לשמור. אפשר לנסות שוב');keepScroll(render);return}}
       remData[k]=want?((REM.find(x=>x[0]===k)||[])[2]||[]).slice():[];remSave(k)}
-    await nSlide(b,k,want);keepScroll(render);if(want)nGrow(k)}finally{nBusy=false}}
+    nBusy=false;await nAfter(b,k,want)}finally{nBusy=false}}
 const remT={}; // one wait per kind: turning on water and then the log right after must save both
 function remSave(k){clearTimeout(remT[k]);remT[k]=setTimeout(()=>{const P=PUSH();if(!P)return;P.reminders.set(k,remData[k]||[]).then(ok=>toast(ok?'התזכורות נשמרו ✓':'השמירה לא הצליחה, אפשר לנסות שוב')).catch(()=>toast('השמירה לא הצליחה, אפשר לנסות שוב'))},600)}
 async function homeClick(b){
@@ -1931,6 +1967,11 @@ async function homeClick(b){
     keepScroll(render);pr.then(st=>{toast(st==='on'?'מעולה, ההתראות פועלות':st==='denied'?'ההתראות לא אושרו. אפשר לשנות בהגדרות הטלפון':'לא הצלחתי להפעיל התראות. אפשר לנסות שוב');if(S.tab==='home')keepScroll(render)});return}
   if(b.dataset.remh){const [k,x]=b.dataset.remh.split('|'),hv=+x;let a=(remData[k]||[]).slice();a=a.includes(hv)?a.filter(y=>y!==hv):[...a,hv].sort((p,q)=>p-q);
     if(!a.length){toast('צריך לפחות שעה אחת. כדי לכבות, אפשר להוריד את הסימון');return}remData[k]=a;b.setAttribute('aria-pressed',a.includes(hv));if(nState()!=='trial')remSave(k);return}
+  if(b.dataset.remadd){hwOpen(b.dataset.remadd,null);return}
+  if(b.dataset.remedit){const [k,x]=b.dataset.remedit.split('|');hwOpen(k,+x);return}
+  if(b.dataset.remdel){const [k,x]=b.dataset.remdel.split('|'),hv=+x;const a=(remData&&remData[k]||[]).filter(y=>y!==hv);
+    if(!a.length){const sw=document.querySelector('[data-nsw="'+k+'"]');if(sw)nToggle(sw);return} // the last hour taken off turns the reminder off, as the switch does
+    remData[k]=a;if(nState()!=='trial')remSave(k);keepScroll(render);return}
   if(b.dataset.notif){S.homeView='notif';render();scrollTo(0,0);return}
   if(b.dataset.notifx){S.homeView=null;render();scrollTo(0,0);return}
   if(b.dataset.nsw){nToggle(b);return}
