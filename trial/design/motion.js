@@ -12,33 +12,49 @@
   const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 
   // ---------- 1. light / dark ----------
-  let want=R.dataset.mode==='dark'?'dark':'light',vt=null;const INK=1600; // ms, both directions
+  let want=R.dataset.mode==='dark'?'dark':'light',vt=null,busy=false,guard=0;const INK=1600; // ms, both directions
   function apply(m){
+    want=m;
     if(m==='dark')R.dataset.mode='dark';else delete R.dataset.mode;
     try{localStorage.setItem(KEY,m)}catch(e){}
     const sw=document.getElementById('modesw');if(sw){sw.setAttribute('aria-checked',String(m==='dark'))}
     const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=m==='dark'?'#0e3d46':'#0b5563';
   }
+  const shown=()=>R.dataset.mode==='dark'?'dark':'light';
   // a ring with a liquid edge: the same number of points in every frame, so the browser can move between them
   function blob(cx,cy,r,ph,N){const p=[];for(let j=0;j<N;j++){const a=j/N*Math.PI*2;
       const w=1+.11*Math.sin(3*a+ph)+.06*Math.sin(7*a-ph*1.7)+.035*Math.sin(13*a+ph*2.3);
       p.push((cx+Math.cos(a)*r*w).toFixed(1)+'px '+(cy+Math.sin(a)*r*w).toFixed(1)+'px')}
     return'polygon('+p.join(',')+')'}
+  // One change at a time. While the ink spreads, the switch takes no taps (a tap there does nothing at all), so there is never a second
+  // change on top of a first. The state is cleared when the ink ends, when the browser drops it (leaving the page, hiding the app),
+  // and in any case a little after the 1.6 s, so the switch can never stay stuck. If the browser refuses the ink, it is a plain switch.
+  let ink=null; // the running ink animation: always cancelled when its change ends, however it ends. A leftover one, still aimed at the
+  // change's picture after the browser dropped the change (screen resized, app sent to the background), crashed the test browser the
+  // moment the next change started (reproduced: zz_resize, zz_two)
+  function end(t){if(t&&vt!==t)return;busy=false;vt=null;clearTimeout(guard);if(ink){try{ink.cancel()}catch(e){}ink=null}
+    const sw=document.getElementById('modesw');if(sw)sw.removeAttribute('aria-busy')}
   function flip(){
-    want=want==='dark'?'light':'dark';const to=want;
-    if(!document.startViewTransition||reduce()){apply(to);return}
-    // a tap while the ink is still spreading: noted, and applied plainly the moment the ink ends. Cutting the running ink short
-    // (or starting a second one on top) crashed the test browser under fast taps, so the running one is always left to finish
-    if(vt)return;
-    const b=document.getElementById('modesw').getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
+    if(busy)return;
+    const to=shown()==='dark'?'light':'dark';
+    if(!document.startViewTransition||reduce()||document.visibilityState!=='visible'){apply(to);return}
+    const swb=document.getElementById('modesw'),b=swb.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
     // the far corner is covered only when the ring's narrowest point passes it (about 0.8 of its radius), so the ring grows to 1.3 times
     // that distance and at an even pace: the edge is seen crossing the screen for nearly the whole 1.6 s (his ask: slow enough to take in)
     const far=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))*1.27;
-    let t;try{t=document.startViewTransition(()=>apply(want))}catch(e){apply(to);return}  // the latest choice, if taps came in between
-    vt=t;t.finished.finally(()=>{if(vt===t)vt=null;const now=R.dataset.mode==='dark'?'dark':'light';if(now!==want)apply(want)});
+    busy=true;swb.setAttribute('aria-busy','true');
+    let t;try{t=document.startViewTransition(()=>apply(to))}catch(e){end();apply(to);return}
+    vt=t;guard=setTimeout(()=>{if(shown()!==to)apply(to);end(t)},INK+2500);
+    const fix=()=>{if(shown()!==to)apply(to)};   // the browser refused or dropped it: the new look still comes, plainly
+    t.updateCallbackDone.catch(fix);
+    t.finished.then(()=>{fix();end(t)},()=>{fix();end(t)});
     t.ready.then(()=>{if(vt!==t)return;const K=12,F=[];for(let k=0;k<=K;k++){const o=k/K,f=Math.pow(o,.85); /* the covered area grows at a near-even pace */F.push({clipPath:blob(x,y,Math.max(1,far*f),k*.55,48),offset:o})}
-      R.animate(F,{duration:INK,easing:'linear',pseudoElement:'::view-transition-new(root)'})}).catch(()=>{});
+      try{ink=R.animate(F,{duration:INK,easing:'linear',pseudoElement:'::view-transition-new(root)'})}catch(e){ink=null}}).catch(fix);
   }
+  // the app goes to the background or the page is left while the ink runs: drop the ink, keep the new look
+  // (the browser drops the change by itself there; this only clears our side, it never cuts a change short itself)
+  const drop=()=>{if(vt){const t=vt;if(shown()!==want)apply(want);end(t)}};
+  addEventListener('pagehide',drop);document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')drop()});
   const SUN='<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
   const MOON='<svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
   function addSwitch(){const h=document.querySelector('header');if(!h||document.getElementById('modesw'))return;
@@ -47,7 +63,7 @@
     b.addEventListener('click',ev=>{ev.stopPropagation();flip()});
     const before=document.getElementById('chpw')||document.getElementById('logout');before&&before.parentNode===h?h.insertBefore(b,before):h.appendChild(b)}
   // another tab or window changed it
-  addEventListener('storage',e=>{if(e.key===KEY&&e.newValue&&e.newValue!==want){want=e.newValue;apply(want)}});
+  addEventListener('storage',e=>{if(e.key===KEY&&e.newValue&&e.newValue!==shown()){drop();apply(e.newValue)}});
 
   // ---------- 2. the sliding tab marker ----------
   const GROUPS=[['nav','button[aria-current=page]:not([hidden])'],['.ctabs','.ctab[aria-selected=true]'],['.chips','.chip[aria-pressed=true]']];
@@ -77,25 +93,27 @@
   // ---------- 4. upload progress that moves smoothly ----------
   // The queue reports progress in steps (a piece at a time). Every bar and number here instead moves on its own, at the speed the upload
   // is running (from the queue's own time-left estimate, or from the steps so far), and is corrected each time the real figure arrives.
-  // To stay true it never runs more than 2.5 seconds (and 12 points) ahead of the real figure, never shows 100% before the file is in, never goes back,
+  // To stay true it never runs more than 2.5 seconds (and 12 points) ahead of the real figure, never shows 100% before the file is in, goes back only when the real figure itself goes back
+  // (an upload that starts a piece over),
   // and stands still while an upload waits or has stopped.
   const SM=new Map();let raf=0,lastT=0;
   function track(now){const Q=window.APP_QUEUE,items=Q&&Q.list?Q.list():[];const live=new Set();
     for(const m of items){live.add(m.qid);const p=+m.pct||0;let s=SM.get(m.qid);
       if(!s){s={d:p,pct:p,t:now,rate:m.state==='up'&&m.left>0?(100-p)/m.left:0};SM.set(m.qid,s)}
       if(p!==s.pct){const dt=(now-s.t)/1000,r=dt>.05?(p-s.pct)/dt:0;
-        s.rate=m.state==='up'&&m.left>0?(100-p)/m.left:(s.rate?s.rate*.6+r*.4:r);s.pct=p;s.t=now}
+        s.rate=m.state==='up'&&m.left>0?(100-p)/m.left:(s.rate?s.rate*.6+Math.max(0,r)*.4:Math.max(0,r));s.pct=p;s.t=now}
       s.state=m.state;s.gone=0}
     for(const [q,s] of SM)if(!live.has(q)){if(!s.gone)s.gone=now;if(now-s.gone>1500)SM.delete(q)}
     return items}
   function step(s,now,dt){
     if(s.gone){s.d=Math.min(100,s.d+(100-s.d)*Math.min(1,dt*8)+dt*40);return s.d}         // in: run to 100
+    const cap=Math.min(99,s.pct+12);if(s.d>cap+.5){s.d+=(cap-s.d)*Math.min(1,dt*6);return s.d} // the upload started a piece over (real figure went back): follow it down, never stay far ahead
     if(s.state==='err'||s.state==='wait'){s.d=Math.max(s.d,s.pct);return s.d}               // stopped or waiting: no guessing
     const pred=Math.min(99,s.pct+Math.max(0,Math.min(s.rate*(now-s.t)/1000,s.rate*2.5,12))); // at most 2.5 s, and 12 points, ahead of the last real figure
     const tgt=Math.max(s.d,pred,s.pct);s.d+= (tgt-s.d)*Math.min(1,dt*5);return s.d}
   const pc=v=>Math.floor(v)+'%';
   function paintUp(now,dt){const items=track(now);let busy=false;
-    for(const s of SM.values()){step(s,now,dt);if(s.state==='up'||s.state==='prep'||(s.gone&&s.d<100))busy=true}
+    for(const s of SM.values()){step(s,now,dt);if(s.state==='up'||s.state==='prep'||(s.gone&&s.d<100)||(!s.gone&&s.d>Math.min(99,s.pct+12)+.5))busy=true}
     // the add button of each exercise
     for(const l of $$('label.vup').filter(l=>{const i=l.querySelector('input[data-vup]');return i&&!/\|/.test(i.dataset.vup)})){ /* the add button only, not each video's own replace button */
       const box=l.closest('section[data-e]')||l.closest('.ex')||l.parentNode;
@@ -156,7 +174,20 @@
 
   // ---------- wiring: one pass per frame after the screen changes ----------
   let q=false;
-  function pass(){q=false;addSwitch();bar();skel();holdBtns();upFill();marks()}
+  // ---------- the app's name and logo on the sign-in screens ----------
+  // the sign-in, sign-up and new-password screens are built by the app each time; the photo on top gets the logo and the name at its
+  // bottom corner, from the one place they are set (brand.json, written into the page's app-brand line and the top bar's logo)
+  function brandLogin(){const L=document.getElementById('login');if(!L||L.querySelector(':scope>.lphoto'))return;
+    const m=document.querySelector('meta[name=app-brand]'),name=m?m.content:'',lg=document.querySelector('header .logo');
+    const d=document.createElement('div');d.className='lphoto';
+    d.innerHTML='<p class="lbrand" dir="ltr"><span class="lmark" aria-hidden="true"></span><b></b></p>';
+    if(lg)d.querySelector('.lmark').innerHTML=lg.innerHTML;d.querySelector('b').textContent=name;
+    L.insertBefore(d,L.firstChild);L.classList.add('hasphoto')}
+  // ---------- his back photo behind the top of the home screen (his pick, design rounds 13 to 21) ----------
+  // only on the client's home: the photo sits behind the greeting and the first card, and scrolls away with the page
+  function homePhoto(){const on=!!document.querySelector('nav [data-tab=home][aria-current=page]')&&!!document.querySelector('#main>.hero:first-child')&&!document.querySelector('#main .nscr');
+    if(document.body.classList.contains('homeph')!==on)document.body.classList.toggle('homeph',on)}
+  function pass(){q=false;addSwitch();brandLogin();homePhoto();bar();skel();holdBtns();upFill();marks()}
   function soon(){if(!q){q=true;requestAnimationFrame(pass)}}
   new MutationObserver(soon).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','aria-selected','aria-pressed','hidden','class']});
   addEventListener('resize',soon);

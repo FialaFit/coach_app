@@ -263,7 +263,8 @@
     const directOk=u=>/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?/.test(u||'')||(!!DRIVE&&/^http:\/\/(127\.0\.0\.1|localhost):\d+\/gup\//.test(u||'')&&/^http:\/\/127\.0\.0\.1:\d+\/drive$/.test(DRIVE)); // the second form: the test server only, never on the site
     const DCH=8*1024*1024; // Google's advice: pieces of 8 MB (multiples of 256 KB); the percentage follows every byte, so a big piece doesn't hold it back
     // one piece straight to Google; resolves {next} or {id}, rejects with .blocked when the browser may not talk to Google here (an older Drive script), .net on a dropped line
-    const putDirect=(m,blob,s0,e0,onp)=>new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',m.u);x.setRequestHeader('Content-Range','bytes '+s0+'-'+(e0-1)+'/'+m.size);
+    const flying=new Map(); // the request on its way for each file: removing the file stops it, so its last piece doesn't complete a file nobody wants
+    const putDirect=(m,blob,s0,e0,onp)=>new Promise((ok,no)=>{const x=new XMLHttpRequest();flying.set(m.qid,x);x.onabort=()=>no(new Error('removed'));x.onloadend=()=>{if(flying.get(m.qid)===x)flying.delete(m.qid)};x.open('PUT',m.u);x.setRequestHeader('Content-Range','bytes '+s0+'-'+(e0-1)+'/'+m.size);
       let sent=0;x.upload.onprogress=e=>{sent=e.loaded;onp(e.loaded)};x.timeout=10*60*1000;
       // Google answers 308 with "Range: bytes=0-N"; if the browser can't read that header, the whole piece counts only if every byte left the phone, otherwise the script is asked
       x.onload=()=>{const c=x.status;if(c===308){const g=String(/^range:/im.test(x.getAllResponseHeaders())?x.getResponseHeader('Range'):'').match(/bytes=0-(\d+)/);ok(g?{next:+g[1]+1}:{next:e0,unsure:sent<e0-s0||e0>=m.size});return}
@@ -271,7 +272,10 @@
         const er=new Error('drive '+c);er.code='drive '+c;no(er)};
       x.onerror=()=>{const er=new Error('direct');er.blocked=true;no(er)};x.ontimeout=()=>{const er=new Error('timeout');er.net=true;no(er)};
       x.send(blob.slice(s0,e0))});
-    const status=async m=>{try{const r=await call({a:'status',u:m.u,n:m.size});if(r.id)return{id:r.id};if(typeof r.next==='number')return{next:r.next}}catch(e){if(/drive (404|410)/.test(e.code||''))return{gone:true};if(e.fin)throw e;return null}return null}; // an older Drive script has no "status": go on from the last piece it confirmed
+    const status=async m=>{try{const r=await call({a:'status',u:m.u,n:m.size});if(r.id)return{id:r.id};if(typeof r.next==='number')return{next:r.next}}catch(e){if(/drive (404|410)/.test(e.code||''))return{gone:true};if(e.fin)throw e;return e.code==='unknown'?null:{lost:true}}return null};
+    // no answer about where the upload stands: the file may already be whole in Drive, so ask again later. Opening a new upload here would leave the same video there twice
+    const sure=s=>{if(s&&s.lost)throw new Error('status');return s}; // an older Drive script has no "status": go on from the last piece it confirmed
+    let finP=Promise.resolve();const fin=id=>{finP=Promise.race([call({a:'fin',id}).catch(()=>{}),new Promise(r=>setTimeout(r,8000))])}; // the next upload waits for it, otherwise two videos of one exercise are both noted as the first
     async function one(m){
       let blob=await getBlob(m.qid);
       if(!blob){m.state='err';m.err='הקובץ לא נשמר בטלפון. אפשר לבחור אותו שוב.';await putMeta(m);return}
@@ -282,29 +286,29 @@
       let resumed=!!m.u;
       for(let restarts=0;;){
         if(!(await getMeta(m.qid)))return; // removed (replaced or deleted) while waiting: it must not come back
-        if(!m.u){const ctx=m.ctx;const st=await(starts=starts.catch(()=>{}).then(()=>again(async()=>call({a:'start',t:await tok(),origin:location.origin,cid:m.cid,type:ctx.type,week:ctx.week,label:ctx.label,ex:ctx.ex,vn:ctx.vn,day:ctx.day,size:m.size,mime:m.mime||'',fname:m.name||''}))));
+        if(!m.u){const ctx=m.ctx;const st=await(starts=starts.catch(()=>{}).then(()=>finP).then(()=>again(async()=>call({a:'start',t:await tok(),origin:location.origin,cid:m.cid,type:ctx.type,week:ctx.week,label:ctx.label,ex:ctx.ex,vn:ctx.vn,day:ctx.day,size:m.size,mime:m.mime||'',fname:m.name||''}))));
           m.u=st.u;m.next=0;resumed=false;await putMeta(m)}
-        if(resumed){const s=await status(m);resumed=false;if(s&&s.id){if(directOk(m.u))call({a:'fin',id:s.id}).catch(()=>{});await finish(m,s.id);return}if(s&&s.gone){m.u=null;m.next=0;await putMeta(m);continue}if(s&&typeof s.next==='number'){m.next=s.next;await putMeta(m)}}
+        if(resumed){const s=sure(await status(m));resumed=false;if(s&&s.id){if(directOk(m.u))fin(s.id);await finish(m,s.id);return}if(s&&s.gone){m.u=null;m.next=0;await putMeta(m);continue}if(s&&typeof s.next==='number'){m.next=s.next;await putMeta(m)}}
         m.state='up';emit();
         while(true){
           if(!(await getMeta(m.qid)))return;
           if(m.direct!==false&&directOk(m.u)){
-            if((m.next||0)>=m.size){const st=await status(m);if(st&&st.id){call({a:'fin',id:st.id}).catch(()=>{});await finish(m,st.id);return}if(st&&typeof st.next==='number'&&st.next<m.size){m.next=st.next;await putMeta(m);continue}
+            if((m.next||0)>=m.size){const st=sure(await status(m));if(st&&st.id){fin(st.id);await finish(m,st.id);return}if(st&&typeof st.next==='number'&&st.next<m.size){m.next=st.next;await putMeta(m);continue}
               if(restarts<2){restarts++;m.u=null;m.next=0;await putMeta(m);break}throw new Error('שמירה בדרייב נכשלה')} // every byte went, but Google has no file: ask where it stands
             const s0=m.next||0,e0=Math.min(s0+DCH,m.size),t0=Date.now();live[m.qid]={...(live[m.qid]||{}),t0:0,sent:0,dir:1,piece:e0-s0};emit();
             let r;try{r=await putDirect(m,blob,s0,e0,n=>{const l=live[m.qid];if(l){l.sent=n;const dt=Math.max(1,Date.now()-t0);if(n>0)l.speed=n/dt;emit()}})}
-            catch(e){const l=live[m.qid];if(l){l.sent=0;l.dir=0}
+            catch(e){const l=live[m.qid];if(l){l.sent=0;l.dir=0}if(!(await getMeta(m.qid)))return;
               if(/drive (404|410)/.test(e.code||'')){if(restarts<2){restarts++;m.u=null;m.next=0;await putMeta(m);break}throw e}
               // the first piece never got through: this upload goes the old way, through the script (Google may still hold part of it, so ask)
               // the first piece never got through: once more straight (it may have been the line), then this upload goes the old way, through the script.
               // Google may still hold part of it either way, so the script says where it stands
-              if(e.blocked&&!m.dok&&navigator.onLine!==false){m.dfail=(m.dfail||0)+1;if(m.dfail>=2)m.direct=false;await putMeta(m);const st=await status(m);if(st&&st.id){call({a:'fin',id:st.id}).catch(()=>{});await finish(m,st.id);return}if(st&&typeof st.next==='number'){m.next=st.next;await putMeta(m)}continue}
+              if(e.blocked&&!m.dok&&navigator.onLine!==false){m.dfail=(m.dfail||0)+1;if(m.dfail>=2)m.direct=false;await putMeta(m);const st=await status(m);if(st&&st.id){fin(st.id);await finish(m,st.id);return}if(st&&typeof st.next==='number'){m.next=st.next;await putMeta(m)}continue}
               throw e} // a dropped line mid-upload: the queue tries again, and the status check finds where it stands
             if(!(await getMeta(m.qid)))return; // removed (replaced or deleted) while the piece was on its way: it must not come back
             const l=live[m.qid];if(l){l.sent=0;try{if(l.speed)localStorage.setItem(SPK,String(l.speed))}catch{}}
             if(!m.dok){m.dok=true}
-            if(r.id){call({a:'fin',id:r.id}).catch(()=>{});await finish(m,r.id);return} // fin: the script notes a first video of an exercise (an older script ignores it)
-            if(r.unsure||!(r.next>s0)){const st=await status(m);if(st&&st.id){call({a:'fin',id:st.id}).catch(()=>{});await finish(m,st.id);return}if(st&&st.next>s0){m.next=st.next;await putMeta(m);emit();continue}
+            if(r.id){fin(r.id);await finish(m,r.id);return} // fin: the script notes a first video of an exercise (an older script ignores it)
+            if(r.unsure||!(r.next>s0)){const st=sure(await status(m));if(st&&st.id){fin(st.id);await finish(m,st.id);return}if(st&&st.next>s0){m.next=st.next;await putMeta(m);emit();continue}
               if(restarts<2){restarts++;m.u=null;m.next=0;await putMeta(m);break}throw new Error('שמירה בדרייב נכשלה')}
             m.next=r.next;await putMeta(m);emit();continue}
           // piece size: about 4 seconds of upload at the speed seen so far, in steps of 256 KB, from 256 KB up to 2 MB (the first piece is small, so the percentage moves at once)
@@ -316,19 +320,23 @@
           const dt=Math.max(1,Date.now()-t0),l=live[m.qid];l.speed=l.speed?l.speed*0.5+(e0-s0)/dt*0.5:(e0-s0)/dt;l.t0=0;try{localStorage.setItem(SPK,String(l.speed))}catch{}
           if(r.id){await finish(m,r.id);return}
           if(r.next>s0){m.next=r.next;await putMeta(m);emit();continue}
-          const st=await status(m);if(st&&st.id){await finish(m,st.id);return}
+          const st=sure(await status(m));if(st&&st.id){await finish(m,st.id);return}
           if(st&&st.next>s0){m.next=st.next;await putMeta(m);continue}
           if(restarts<2){restarts++;m.u=null;m.next=0;await putMeta(m);break}throw new Error('שמירה בדרייב נכשלה')}
       }
     }
     async function run(){if(running)return;running=true;let wait=0;
+      // the app open twice on one phone (a browser tab and the home-screen icon): only one of them sends; the other waits its turn
+      let free=()=>{};if(navigator.locks){const got=await new Promise(ok=>{navigator.locks.request('upq',{ifAvailable:true},l=>{if(!l){ok(false);return}return new Promise(r=>{free=r;ok(true)})}).catch(()=>ok(true))});
+        if(!got){running=false;items=await allMeta().catch(()=>items);emit();if(items.some(m=>m.state!=='err'&&m.state!=='done'))later(5000);return}}
       try{for(;;){items=await allMeta();emit();wake();
         const m=items.find(x=>x.state!=='err'&&x.state!=='done');if(!m)break;
         if(navigator.onLine===false){wait=15000;break}
         try{await one(m);if(!(await getMeta(m.qid))||m.state==='err'){}else{await drop(m.qid)}delete live[m.qid];items=await allMeta();emit()}
-        catch(e){delete live[m.qid];if(e.fin&&!/להתחבר/.test(e.message)){m.state='err';m.err=e.message;await putMeta(m)}else{m.state='wait';m.err='';m.tries=(m.tries||0)+1;if(m.tries%3===0&&m.next>0&&navigator.onLine!==false){m.u=null;m.next=0} // the same piece keeps failing: start this file over
+        catch(e){delete live[m.qid];if(e.fin&&!/להתחבר/.test(e.message)){m.state='err';m.err=e.message;await putMeta(m)}else{m.state='wait';m.err='';m.tries=m.at0===(m.next||0)?(m.tries||0)+1:1;m.at0=m.next||0; // counted from the last piece that went through: three short drops along a long video are not a reason to begin again
+          if(m.tries%3===0&&m.next>0&&navigator.onLine!==false&&e.message!=='status'){const s=await status(m).catch(()=>null);if(!s||s.gone||typeof s.next==='number'&&s.next<=m.next){m.u=null;m.next=0}} // the same piece keeps failing, and Google says the file isn't whole: start this file over
           await putMeta(m);wait=Math.min(60000,m.tries*15000);break}}}}
-      catch{wait=30000}finally{running=false;items=await allMeta().catch(()=>items);emit();wake();if(wait)later(wait)}}
+      catch{wait=30000}finally{running=false;free();items=await allMeta().catch(()=>items);emit();wake();if(wait)later(wait)}}
     const kick=()=>{clearTimeout(kickT);if(!running)start().then(run).catch(()=>later(30000))};
     const qline=q=>{const m=list().find(x=>x.qid===q),d=doneMap()[q];
       if(d)return null;if(!m)return'הקובץ עוד עולה מהטלפון של המתאמן';
@@ -346,7 +354,7 @@
         const m={qid,cid:ctx.cid,ctx:{type:ctx.type,week:ctx.week||'',label:ctx.label||'',ex:ctx.ex||'',day:ctx.day||'',vn:+ctx.vn||0},name:file.name||'',mime:file.type||'',size:file.size,u:null,next:0,state:'wait',err:'',at:Date.now(),path:path||'',prepared:!!ctx.prepared};
         try{await putBlob(qid,file);await putMeta(m)}catch(e){await drop(qid);return null}
         items.push(m);emit();setTimeout(kick,0);return{id:'queue:'+qid,url:'queue:'+qid,qid}},
-      remove:async qid=>{gone.add(String(qid).replace(/^queue:/,''));await drop(String(qid).replace(/^queue:/,''));items=items.filter(m=>m.qid!==String(qid).replace(/^queue:/,''));emit();wake()},
+      remove:async qid=>{gone.add(String(qid).replace(/^queue:/,''));try{flying.get(String(qid).replace(/^queue:/,''))?.abort()}catch{}await drop(String(qid).replace(/^queue:/,''));items=items.filter(m=>m.qid!==String(qid).replace(/^queue:/,''));emit();wake()},
       retry:async qid=>{const m=await getMeta(qid);if(m){m.state='wait';m.err='';m.tries=0;await putMeta(m)}kick()},
       list,done:q=>doneMap()[String(q).replace(/^queue:/,'')]||null,kick,prepare:null};
     addEventListener('online',kick);document.addEventListener('visibilitychange',()=>{wake();if(!document.hidden)kick()});

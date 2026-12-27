@@ -7,7 +7,7 @@ self.addEventListener('push',e=>{
   // (it beeps by itself), the notification is taken away again right after.
   e.waitUntil((async()=>{const tag=d.tag||'rest';
     let seen=false;if(tag==='rest'){try{seen=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).some(c=>c.visibilityState==='visible')}catch{}}
-    await self.registration.showNotification(d.title||'המנוחה נגמרה',{body:d.body||'',tag,renotify:true,icon:'icon.png',badge:'icon.png',lang:'he',dir:'rtl',data:{url:'./'}});
+    await self.registration.showNotification(d.title||'המנוחה נגמרה',{body:d.body||'',tag,renotify:true,icon:'icon.png',badge:'icons/badge-96.png',lang:'he',dir:'rtl',data:{url:'./'}});
     if(seen){try{(await self.registration.getNotifications({tag})).forEach(n=>n.close())}catch{}}})());
 });
 self.addEventListener('notificationclick',e=>{

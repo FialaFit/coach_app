@@ -37,7 +37,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="מעקב ניסיון">
+<meta name="apple-mobile-web-app-title" content="Deadset ניסיון">
 <meta name="theme-color" content="#ff5a1f">
 <script>
 // always the newest version: browsers keep a copy of the page for about 10 minutes, so ask the site once per opening and reload if ours is older
@@ -47,8 +47,9 @@
     try{if(sessionStorage.getItem('fresh')===h)return;sessionStorage.setItem('fresh',h)}catch{return}location.reload()}).catch(()=>{})})();
 </script>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon.png">
-<title>מעקב ניסיון</title>
+<!-- brand icons --><link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png"><link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png"><link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png"><!-- /brand icons -->
+<meta name="app-brand" content="Deadset">
+<title>Deadset ניסיון</title>
 <meta name="claude:search" content="Hebrew right-to-left mobile app for an online fitness coach and his clients. Opens straight on today's workout: log weight and reps for every set, see last time's numbers, and run a rest timer between sets. Also has a daily log with weekly averages, a weekly check-in with photos and videos, and a coach view of every client's entries. Dark sporty look with orange accents, like a gym tracker app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -173,6 +174,13 @@ details.cue p{margin:4px 0 0;color:var(--ink);opacity:.9}
 .restpick .chip{min-height:36px;padding:5px 12px;font-size:14px}
 .upcard .uprow{padding:6px 0}.upbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}.upbar i{display:block;height:100%;background:var(--acc);transition:width .9s linear}
 .uppill{position:fixed;inset-inline:0;margin:0 auto;width:max-content;max-width:92vw;bottom:calc(var(--navh,64px) + 10px + env(safe-area-inset-bottom));z-index:7;background:var(--card,#151515);color:var(--ink,#fff);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;min-height:36px}
+.navrow{display:flex;align-items:center;gap:12px;width:100%;text-align:start;font:inherit;color:var(--ink);cursor:pointer}.navrow .t{flex:1;font-weight:600}.navrow .nvic svg{width:20px;height:20px;display:block}.navrow .chev{font-size:22px;line-height:1;color:var(--mut)}
+.nscr .nhead{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:6px 2px 14px}.nscr .nhead h1{margin:0;font-size:30px}.nscr .nback{padding:6px 0}
+.nlist{padding:4px 16px}.nrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;border-top:1px solid var(--line)}.nlist .nrow:first-child{border-top:0}.nrow .nl{font-size:17px}
+.nsw{position:relative;flex:none;width:52px;height:30px;border-radius:15px;border:0;background:var(--line);cursor:pointer;padding:0;transition:background .2s}.nsw i{position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3);transition:transform .2s}
+.nsw[aria-checked=true]{background:var(--acc)}.nsw[aria-checked=true] i{transform:translateX(-22px)}[dir=ltr] .nsw[aria-checked=true] i{transform:translateX(22px)}.nsw:disabled{opacity:.45;cursor:default}
+.nlist .remhrs{padding:0 0 12px}.nmsg{margin:10px 4px}
+.tdhd{display:flex;align-items:center;gap:12px}.tdedb{padding:4px 0}.tdempty{padding:6px 0 2px}.tderow input,.tdnewrow input{flex:1;min-width:0}.tdebtns{display:flex;gap:8px;margin-top:12px}.tdebtns .btn{flex:1}.tded .tdx{width:40px;height:40px}
 .remcard .remrow{padding:8px 0;border-top:1px solid var(--line)}.remcard .remrow:first-of-type{border-top:0}.remsw{display:flex;gap:8px;align-items:center;font-weight:600;min-height:40px}.remsw input{width:22px;height:22px;accent-color:var(--acc)}.remhrs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.remhrs .chip{min-height:34px;padding:4px 10px;font-size:13px}
 .pushrow{display:flex;flex-direction:column;gap:8px;margin:-4px 0 12px;padding:10px 12px}.pushbtns{display:flex;gap:12px;align-items:center}.pushbtns .btn{min-height:40px}
 #rw{position:fixed;inset:0;z-index:40;background:#0008;display:flex;align-items:flex-end;justify-content:center}
@@ -401,13 +409,13 @@ nav{background:rgb(0 0 0/.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:
 .num,.sc,#hclock{font-variant-numeric:tabular-nums}
 </style>
 <script>/* the light or dark look chosen on this phone, set before the first paint so the screen never flashes the other one */try{if(localStorage.getItem("appMode")==="dark"){document.documentElement.dataset.mode="dark";var m=document.querySelector("meta[name=theme-color]");if(m)m.content="#0e3d46"}}catch(e){}</script>
-<link rel="stylesheet" href="design/design.css?v=3">
-<style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}html .photos .ph:not(:has(img))>span::before{display:none}html body #login .box::before{content:"עותק ניסיון";display:inline-block;font:500 12px/1 var(--f);padding:4px 7px;border:1px solid var(--ink);margin-bottom:10px}</style>
-<script src="design/motion.js?v=3" defer></script>
+<link rel="stylesheet" href="design/design.css?v=7">
+<style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}html body #login .box::before{content:"עותק ניסיון";display:inline-block;font:500 12px/1 var(--f);padding:4px 7px;border:1px solid var(--ink);margin-bottom:10px}</style>
+<script src="design/motion.js?v=7" defer></script>
 </head>
 <body>
 <header>
-  <div class="who"><div class="logo" aria-hidden="true">ע</div><span class="trialmark">ניסיון</span>
+  <div class="who"><div class="logo" aria-hidden="true"><img src="design/logo.svg" alt=""></div><span class="trialmark">ניסיון</span>
     <label class="muted small" for="cl" style="position:absolute;width:1px;height:1px;overflow:hidden">מתאמן</label>
     <select id="cl" aria-label="מתאמן"><option>טוען…</option></select><span id="clname" hidden></span>
   </div>
@@ -663,7 +671,7 @@ function restLen(){return store.get('restLen',120)}
 const PUSH=()=>window.APP_PUSH||null; // only on the real site: the phone notification when a rest ends (screen off or another app open)
 // The phone notification at the end of a rest: the server holds one job per person and sends it when the rest ends, whatever the screen does by then.
 // It is cancelled only when the rest is stopped by hand. If the app is open on the screen at that moment, the app beeps and sw.js takes the notification away again.
-function restPush(){if(!R||R.fired||R.sched)return;const P=PUSH();if(!P||P.state()!=='on')return;const left=(R.end-Date.now())/1000;if(left<1)return;
+function restPush(){if(!R||R.fired||R.sched)return;const P=PUSH();if(!P||P.state()!=='on'||!restOn())return;const left=(R.end-Date.now())/1000;if(left<1)return;
   const r=R;r.sched='wait';Promise.resolve(P.schedule(left,r.label||'')).then(ok=>{if(R===r){R.sched=ok?true:false;store.set('rest',R)}}).catch(()=>{if(R===r)R.sched=false})}
 addEventListener('apppush',()=>setTimeout(restPush,0)); // notifications were just turned on, or this phone was confirmed: a rest already running gets its notification too
 document.addEventListener('visibilitychange',()=>{if(document.hidden)restPush()}); // the screen goes off and the schedule hadn't gone through yet: once more
@@ -959,7 +967,9 @@ $('#main').addEventListener('input',ev=>{
   if(S.tab!=='workout'||!S.cur)return;const t=ev.target;
   if(t.dataset.note!=null){S.cur.ex[+t.dataset.note].note=t.value;dirty();return}
   const f=t.dataset.f;if(!f)return;const i=+t.closest('[data-e]').dataset.e,j=+t.closest('[data-s]').dataset.s;
-  S.cur.ex[i].sets[j][f]=t.value.trim();dirty();refreshSet(i,j);
+  const s=S.cur.ex[i].sets[j];s[f]=t.value.trim();
+  if(s.done&&setBad(s)){s.done=false;toast('זה לא נראה כמו מספר. אפשר לתקן ולסמן שוב')} // a set already marked done never keeps (or saves) a value no history could read
+  dirty();refreshSet(i,j);
 });
 $('#main').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
@@ -1307,19 +1317,24 @@ async function trimVid(f,title){
   stop();removeEventListener('resize',show);try{v.removeAttribute('src');v.load()}catch{}URL.revokeObjectURL(u);ov.remove();try{last&&last.focus&&last.focus()}catch{}
   return answer}
 const UPS={}; // running upload messages (workout|exercise), kept so a redraw doesn't wipe them
-async function uploadVid(inp){const [i,k0]=inp.dataset.vup.split('|').map(Number),slot=Number.isInteger(k0)?k0:null;let f=inp.files?.[0];if(!f||!canVid()||!S.cur)return;
+async function uploadVid(inp){const [i,k0]=inp.dataset.vup.split('|').map(Number);let slot=Number.isInteger(k0)?k0:null,f=inp.files?.[0];if(!f||!canVid()||!S.cur)return;
   if(slot==null&&vidsOf(S.cur.ex[i]).length>=VMAX){inp.value='';toast('אפשר עד '+VMAX+' סרטונים לתרגיל');return}
   const c=S.cur,cid=S.cid,exn=c.ex[i].n,here=()=>S.cid===cid&&S.cur&&S.cur.id===c.id;
   const say=m=>{UPS[c.id+'|'+i]=m;if(S.tab==='workout'&&here()){const s=$('[data-vst="'+i+'"]');if(s)s.textContent=m}};
-  say('פותח את הסרטון…');
+  const pk=[f.name||'',f.size].join('|');say('פותח את הסרטון…');
   {const t=await trimVid(f,'סרטון: '+exn);if(!t||t.err){inp.value='';if(t)toast(t.err);say(t?t.err:'');if(!t)delete UPS[c.id+'|'+i];return}f=t}
   say('בודק את אורך הסרטון…');
   if(!await vidOk(f,m=>{say(m);toast(m)})){inp.value='';return}
+  // the same file with the same cut, already in this exercise: a second copy would only go up again
+  const src=pk+'|'+f.size;{const e=here()?S.cur.ex[i]:c.ex[i],q=window.APP_QUEUE?.list()||[],n=e?vidsOf(e).findIndex(v=>v.src===src):-1,v=n>=0?vidsOf(e)[n]:null;
+    // unless that copy never made it (its upload stopped, or it waits on another phone): then this pick takes its place
+    const dead=v&&/^queue:/.test(v.url||'')&&!window.APP_QUEUE?.done(v.q||v.url)&&!q.some(m=>'queue:'+m.qid===v.url&&m.state!=='err');
+    if(dead){if(slot==null||slot===n)slot=n}else if(v){inp.value='';delete UPS[c.id+'|'+i];say('');delete UPS[c.id+'|'+i];toast('הסרטון הזה כבר נמצא בתרגיל');return}}
   const Q=window.APP_QUEUE;
   if(Q){say('שומר את הסרטון בטלפון…');const r=await Q.add(asUp(f),{cid,type:'video',ex:exn,day:c.date,vn:(slot!=null?slot:vidsOf(c.ex[i]).length)+1},'clients/'+cid+'/sessions/'+c.id).catch(()=>null);
     if(r){const cp=WQ[wPath(cid,c.id)]||(S.cid===cid?S.sessions.find(s=>s.id===c.id):null)||c,w=here()?S.cur:JSON.parse(JSON.stringify(cp));
       const e=w.ex[i]?.n===exn?w.ex[i]:w.ex.find(x=>x.n===exn);if(e){const a=vidsOf(e),old=slot!=null?a[slot]:null;if(old?.q)Q.remove(old.q);
-        const nv={id:r.id,url:r.url,q:r.qid,name:f.name||'',set:old?.set||'',side:old?.side||'',at:Date.now()};if(old)a[slot]=nv;else if(a.length<VMAX)a.push(nv);else{Q.remove(r.qid);toast('אפשר עד '+VMAX+' סרטונים לתרגיל');return}
+        const nv={id:r.id,url:r.url,q:r.qid,src,name:f.name||'',set:old?.set||'',side:old?.side||'',at:Date.now()};if(old)a[slot]=nv;else if(a.length<VMAX)a.push(nv);else{Q.remove(r.qid);toast('אפשר עד '+VMAX+' סרטונים לתרגיל');return}
         setVids(e,a);if(!w.startedAt)w.startedAt=Date.now();
         delete UPS[c.id+'|'+i];if(here())dirty();else{const {id,_cid,...data}=w;queueW(cid,c.id,data)}
         if(S.tab==='workout')softRender();toast('הסרטון בתור להעלאה. אפשר להמשיך באימון');return}
@@ -1329,7 +1344,7 @@ async function uploadVid(inp){const [i,k0]=inp.dataset.vup.split('|').map(Number
   try{const r=await S.assets.upload(f,{cid,type:'video',ex:exn,day:c.date});
     const cp=WQ[wPath(cid,c.id)]||(S.cid===cid?S.sessions.find(s=>s.id===c.id):null)||c,w=here()?S.cur:JSON.parse(JSON.stringify(cp));
     const e=w.ex[i]?.n===exn?w.ex[i]:w.ex.find(x=>x.n===exn);if(!e)throw new Error('');
-    {const a=vidsOf(e),old=slot!=null?a[slot]:null,nv={id:r.id,url:r.url,name:f.name||'',set:old?.set||'',side:old?.side||'',at:Date.now()};if(old)a[slot]=nv;else a.push(nv);setVids(e,a)}if(!w.startedAt)w.startedAt=Date.now();
+    {const a=vidsOf(e),old=slot!=null?a[slot]:null,nv={id:r.id,url:r.url,src,name:f.name||'',set:old?.set||'',side:old?.side||'',at:Date.now()};if(old)a[slot]=nv;else a.push(nv);setVids(e,a)}if(!w.startedAt)w.startedAt=Date.now();
     delete UPS[c.id+'|'+i];
     if(here())dirty();else{const {id,_cid,...data}=w;queueW(cid,c.id,data)}
     if(S.tab==='workout')softRender();toast('הסרטון עלה ונשמר באימון')}
@@ -1369,7 +1384,7 @@ addEventListener('uploadq',()=>{const c=$('#upcard');if(S.tab==='home'){const t=
 function keepScroll(fn){const y=scrollY,had=restoreY!=null;fn();if(!(had&&restoreY==null))scrollTo(0,y)}
 // keep the reading position when the page reloads by itself (a new version, or iPhone reloading an idle page)
 let restoreY=null,pendingDay=null,pendingCid=null;
-const readyFor=t=>t==='coach'?S.loaded.clients&&(!S.coachCid||(coachData[S.coachCid]?._n||0)>=5):t==='home'?S.loaded.sessions&&S.loaded.daily&&S.loaded.checkins&&S.loaded.todo:t==='workout'?S.loaded.sessions:t==='daily'?S.loaded.daily:t==='checkin'?S.loaded.checkins:S.loaded.clients;
+const readyFor=t=>t==='coach'?S.loaded.clients&&(!S.coachCid||(coachData[S.coachCid]?._n||0)>=5):t==='home'?S.loaded.sessions&&S.loaded.daily&&S.loaded.checkins&&S.loaded.todo&&S.loaded.prefs!==false:t==='workout'?S.loaded.sessions:t==='daily'?S.loaded.daily:t==='checkin'?S.loaded.checkins:S.loaded.clients;
 // where the person was: tab, workout day and scroll point per tab, for today only
 function getPos(){const p=store.get('pos',null);return p&&p.ys&&p.date===today()&&p.cid===S.cid?p:null}
 function savePos(){if(restoreY!=null||!S.cid||S.locked||S.tab==='coach'||!$('#sheet').hidden||!readyFor(S.tab))return;
@@ -1403,13 +1418,16 @@ addEventListener('beforeunload',e=>{if(S.tab==='daily'&&dDirty()){e.preventDefau
 const SCR={home:'בית',workout:'אימון',daily:'יומן יומי',checkin:"צ'ק אין",other:'אחר'};
 function nextCheckin(c,from){const cd=c&&c.ciDay;if(cd==null||cd==='')return null;let d=from;for(let i=0;i<7;i++){if(parseYmd(d).getDay()===+cd)return d;d=addDays(d,1)}return null}
 // nutrition targets set by the coach: clients/{id}.macros {train:{p,c,f,kcal},rest:{...}} in grams / kcal
-// ---------- daily to-do list: the coach's items (per client) plus the client's own items for the day; ticks are saved per date ----------
-const TODO_DEF=['צעדים יומיים','שעות שינה','מים','עמידה בערכים התזונתיים','מילוי היומן היומי'];
+// ---------- daily to-do list: the client's own list (clients/{id}/prefs/todo {items:[{id,t}]}), ticks saved per date ----------
+// It starts as the list the client had (set by the coach earlier, or the built-in one); from the first edit it is the client's alone:
+// add, rename and delete any item, built-in ones too. Each day's ticks keep a copy of the list they were made on (items), for the coach's history.
+const TODO_DEF=['צעדים יומיים','שעות שינה','מים','עמידה בערכים התזונתיים','מילוי היומן היומי'],TODO_MAX=30;
 function todoItems(c){return Array.isArray(c?.todos)?c.todos.filter(x=>x&&x.id&&(x.t||'').trim()):TODO_DEF.map((t,i)=>({id:'d'+(i+1),t}))}
+function todoList(cid,prefs){const L=prefs?.todo;if(L&&Array.isArray(L.items))return L.items.filter(x=>x&&x.id&&String(x.t||'').trim()).map(x=>({id:String(x.id),t:String(x.t).slice(0,80)}));return todoItems(S.clients[cid])}
 function todoText(cid,it){ // the default steps item shows the client's current step target
   if(it.id==='d1'&&it.t==='צעדים יומיים'){const tg=targetOn(cid,today());if(tg)return it.t+' (יעד '+fmtN(num(tg.v))+')'}return it.t}
-function todoDay(cid,date,todoMap){const doc=todoMap?.[date]||{},c=S.clients[cid],coach=todoItems(c),own=(doc.own||[]).filter(x=>x&&x.id);
-  const all=[...coach.map(x=>({...x,own:false})),...own.map(x=>({...x,own:true}))];return{all,done:doc.done||{},n:all.filter(x=>doc.done?.[x.id]).length}}
+function todoDay(cid,date,todoMap,prefs){const doc=todoMap?.[date]||{},snapL=date!==today()&&Array.isArray(doc.items)?doc.items.filter(x=>x&&x.id):null,list=snapL||todoList(cid,prefs),own=(doc.own||[]).filter(x=>x&&x.id);
+  const all=[...list.map(x=>({...x,own:false})),...own.map(x=>({...x,own:true}))];return{all,done:doc.done||{},n:all.filter(x=>doc.done?.[x.id]).length}}
 const MACK=[['p','חלבון','ג׳'],['c','פחמימות','ג׳'],['f','שומן','ג׳'],['kcal','קלוריות','']];
 const macKcal=m=>{const p=num(m?.p),c=num(m?.c),f=num(m?.f);return p!=null&&c!=null&&f!=null?Math.round(p*4+c*4+f*9):null};
 const macSet=m=>!!m&&MACK.some(([k])=>num(m[k])!=null);
@@ -1443,6 +1461,7 @@ function calStat(date){const c=client(),ci=calInfo(c,S.daily,date);if(!ci)return
 function renderHome(){
   const m=$('#main'),c=client();
   if(!c){m.innerHTML='<div class="empty">'+(S.loaded.clients?'עדיין אין מתאמנים במערכת.':'טוען…')+'</div>';return}
+  if(S.homeView==='notif'){m.innerHTML=notifScreen();return}
   if(!readyFor('home')){m.innerHTML='<div class="empty">טוען…</div>';return}
   const t=today(),days=plan(),key=suggestDay(),d=days.find(x=>x.key===key);
   const open=S.sessions.find(s=>s.date===t&&!s.finishedAt),done=!open&&S.sessions.find(s=>s.date===t&&s.day===key&&s.finishedAt);
@@ -1458,7 +1477,7 @@ function renderHome(){
     h+='<div class="card'+(isToday&&!sent?' hl':'')+'"><div class="hrow"><span class="t">'+(isToday?"היום יום הצ'ק-אין":"הצ'ק-אין הבא")+'</span><span>'+(isToday?(sent?(ciPart(S.checkins[weekStart(t)])?'<span style="color:var(--mid);font-weight:700">נשלח חלקית</span>':'<span style="color:var(--up);font-weight:700">נשלח ✓</span>'):''):esc(heDay(nc))+', <span class="num">'+esc(heDate(nc))+'</span>')+'</span></div>'+
       (isToday&&!sent?'<button class="btn pri" data-go="checkin" style="width:100%;margin-top:10px">למילוי הצ\'ק-אין</button>':'')+(sent?bookBtn():'')+'</div>'}
   else if(own())h+='<div class="card small muted">יום הצ\'ק-אין של '+esc(c.name)+' עוד לא נקבע. אפשר לקבוע אותו במסך המאמן.</div>';
-  h+=remCard();
+  h+=notifEntry();
   if(Object.values(BQ).some(x=>x.cid===S.cid))h+='<div class="small muted" role="status" style="margin:4px 2px">הדיווח שלך שמור בטלפון ויישלח לבד כשיהיה חיבור.</div>';
   if(!S.bugOpen)h+='<button class="btn ghost" data-bug="1" style="width:100%;margin-top:4px">דיווח על באג</button>';
   else{const sc=S.bugScr||(S.prevTab&&SCR[S.prevTab]?S.prevTab:'home');
@@ -1469,11 +1488,18 @@ function renderHome(){
   m.innerHTML=h;
 }
 const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-function todoCard(t){const td=todoDay(S.cid,t,S.todo);
-  return'<section class="card todo" aria-label="משימות להיום"><div class="hrow"><span class="t" style="font-weight:600">משימות להיום</span><span class="small muted"><span class="num">'+td.n+'</span> מתוך <span class="num">'+td.all.length+'</span></span></div>'+
-   td.all.map(x=>{const on=!!td.done[x.id];return'<div class="tdrow"><button class="tdck'+(on?' on':'')+'" data-tdk="'+esc(x.id)+'" role="checkbox" aria-checked="'+on+'"><span class="cbx'+(on?' on':'')+'" aria-hidden="true">'+(on?CHK:'')+'</span><span class="tdt">'+esc(x.own?x.t:todoText(S.cid,x))+'</span></button>'+
-     (x.own?'<button class="tdx" data-tdx="'+esc(x.id)+'" aria-label="מחיקת המשימה '+esc(x.t)+'">×</button>':'')+'</div>'}).join('')+
-   '<div class="tdadd"><input id="tdnew" placeholder="משימה משלך להיום" aria-label="משימה משלך להיום" maxlength="80"><button class="btn sm" data-tdadd="1">הוספה</button></div></section>'}
+function todoCard(t){if(S.tdEdit&&S.tdDraft)return todoEdit();const td=todoDay(S.cid,t,S.todo,S.prefs);
+  return'<section class="card todo" aria-label="משימות להיום"><div class="hrow"><span class="t" style="font-weight:600">משימות להיום</span><span class="tdhd">'+(td.all.length?'<span class="small muted"><span class="num">'+td.n+'</span> מתוך <span class="num">'+td.all.length+'</span></span>':'')+'<button class="lnk small tdedb" data-tdedit="1">עריכה</button></span></div>'+
+   (td.all.length?td.all.map(x=>{const on=!!td.done[x.id];return'<div class="tdrow"><button class="tdck'+(on?' on':'')+'" data-tdk="'+esc(x.id)+'" role="checkbox" aria-checked="'+on+'"><span class="cbx'+(on?' on':'')+'" aria-hidden="true">'+(on?CHK:'')+'</span><span class="tdt">'+esc(x.own?x.t:todoText(S.cid,x))+'</span></button>'+
+     (x.own?'<button class="tdx" data-tdx="'+esc(x.id)+'" aria-label="מחיקת המשימה '+esc(x.t)+'">×</button>':'')+'</div>'}).join(''):'<div class="small muted tdempty">אין משימות כרגע. אפשר להוסיף בעריכה.</div>')+'</section>'}
+function todoEdit(){const D=S.tdDraft;
+  return'<section class="card todo tded" aria-label="עריכת המשימות"><div class="hrow"><span class="t" style="font-weight:600">עריכת המשימות</span><span class="small muted"><span class="num">'+D.length+'</span> משימות</span></div>'+
+   D.map((x,i)=>'<div class="tdadd tderow"><input data-tde="'+i+'" value="'+esc(x.t)+'" aria-label="שם המשימה" maxlength="80" enterkeyhint="done"><button class="tdx" data-tdedel="'+i+'" aria-label="מחיקת המשימה '+esc(x.t||'בלי שם')+'">×</button></div>').join('')+
+   (D.length>=TODO_MAX?'<div class="small muted" style="margin-top:6px">אפשר עד <span class="num">'+TODO_MAX+'</span> משימות.</div>':'<div class="tdadd tdnewrow"><input id="tdnew" placeholder="משימה חדשה" aria-label="משימה חדשה" maxlength="80" enterkeyhint="done" value="'+esc(S.tdNewTxt||'')+'"><button class="btn sm" data-tdadd="1">הוספה</button></div>')+
+   '<div class="tdebtns"><button class="btn pri" data-tdesave="1">שמירה</button><button class="btn ghost" data-tdecancel="1">ביטול</button></div></section>'}
+// the editor's typing is kept as it goes, so a redraw (a tick from another phone, a save elsewhere) never loses it
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset)return;if(t.dataset.tde!=null&&S.tdDraft){const x=S.tdDraft[+t.dataset.tde];if(x)x.t=t.value}else if(t.id==='tdnew')S.tdNewTxt=t.value});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t||t.id!=='tdnew')return;e.preventDefault();const b=document.querySelector('[data-tdadd]');if(b)b.click()});
 async function saveTodo(date,doc){if(!S.db){toast('אין חיבור לשמירה');return}const cid=S.cid;S.todo[date]=doc;keepScroll(render);
   try{await S.db.doc('clients/'+cid+'/todo/'+date).set(doc)}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}}
 // ---------- reminders on the phone, turned on by the client himself (real site only) ----------
@@ -1482,32 +1508,67 @@ const REM=[['water','שתיית מים',[10,12,14,16,18,20]],['daily','למלא 
 let remData=null,remLoading=false,remFail=0;
 function remLoad(){const P=PUSH();if(!P||remLoading||remData||Date.now()-remFail<15000)return;remLoading=true; // after a failure wait 15 seconds: asking again on every redraw redraws the page without end
   P.reminders.get().then(d=>{remData=d;remFail=0}).catch(()=>{remFail=Date.now();setTimeout(()=>{if(S.tab==='home')softRender()},15500)}).then(()=>{remLoading=false;if(S.tab==='home')softRender()})}
-function remCard(){const P=PUSH();if(!P)return'';const st=P.state();if(st==='unsupported')return'';
-  let h='<section class="card remcard" aria-labelledby="remh"><h3 id="remh" style="margin:0 0 4px">תזכורות לטלפון</h3>';
-  if(st!=='on'){h+='<div class="small muted" style="margin-bottom:8px">'+({home:'כדי לקבל תזכורות ואת ההתראה בסוף מנוחה, צריך לפתוח את האפליקציה מהאייקון במסך הבית (ב-Safari: כפתור השיתוף, ואז ״הוספה למסך הבית״).',denied:PUSH_OFF(),busy:'מפעיל התראות…'}[st]||'תזכורת לשתות מים, תזכורת למלא את היומן, והתראה כשהמנוחה באימון נגמרת. הכול כבוי עד שמפעילים.')+'</div>'+(st==='off'?'<button class="btn pri" id="pushon">הפעלת התראות</button>':'')+'</section>';return h}
-  if(!remData){remLoad();return h+'<div class="small muted">'+(remFail?'התזכורות לא נטענו כרגע. ננסה שוב עוד רגע.':'טוען…')+'</div></section>'}
-  REM.forEach(([k,l,def])=>{const hrs=remData[k]||[],isOn=hrs.length>0;
-    h+='<div class="remrow"><label class="remsw"><input type="checkbox" data-remk="'+k+'"'+(isOn?' checked':'')+'> '+l+'</label>';
-    if(isOn)h+='<div class="remhrs" role="group" aria-label="שעות: '+l+'">'+[...Array(17)].map((_,i)=>i+6).map(x=>'<button class="chip" data-remh="'+k+'|'+x+'" aria-pressed="'+hrs.includes(x)+'"><span class="num">'+x+':00</span></button>').join('')+'</div>';
-    h+='</div>'});
-  return h+'<div class="small muted" style="margin-top:6px">ההתראה בסוף מנוחה פועלת ✓</div></section>'}
-let remT=null;
-function remSave(k){clearTimeout(remT);remT=setTimeout(()=>{const P=PUSH();if(!P)return;P.reminders.set(k,remData[k]||[]).then(ok=>toast(ok?'התזכורות נשמרו ✓':'השמירה לא הצליחה, אפשר לנסות שוב')).catch(()=>toast('השמירה לא הצליחה, אפשר לנסות שוב'))},600)}
-document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-remk]')||!remData)return;const k=t.dataset.remk,def=(REM.find(x=>x[0]===k)||[])[2]||[];
-  remData[k]=t.checked?def.slice():[];remSave(k);keepScroll(render)});
-let tdNew={};
+const restOn=()=>store.get('restPush',true)!==false; // the end-of-rest notification: on for everyone who had notifications before this switch existed
+const appName=()=>document.querySelector('meta[name=app-brand]')?.content||document.title;
+const BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+const NROWS=[['water','שתיית מים'],['daily','מילוי היומן'],['rest','סוף מנוחה באימון']];
+function nState(){const P=PUSH();if(!P)return window.APP_TRIAL?'trial':'none';return P.state()}
+function nOn(k){if(nState()!=='on')return false;return k==='rest'?restOn():!!(remData&&(remData[k]||[]).length)}
+function notifEntry(){const st=nState();if(st==='none'||st==='unsupported')return'';if(st==='on')remLoad();
+  const n=st==='on'&&remData?NROWS.filter(([k])=>nOn(k)).length:0,sum=st==='on'&&!remData?'':n?'פועלות: '+n:'כבויות';
+  return'<button class="card navrow" data-notif="1"><span class="nvic">'+BELL+'</span><span class="t">התראות</span><span class="small muted nsum">'+(sum?'<span class="num">'+esc(sum)+'</span>':'')+'</span><span class="chev" aria-hidden="true">‹</span></button>'}
+function nBlocked(){const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent),home=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  return ios?'ההתראות חסומות. אפשר להדליק: הגדרות, התראות, '+appName()+'.':home?'ההתראות חסומות. אפשר להדליק: הגדרות הטלפון, אפליקציות, '+appName()+', התראות.':'ההתראות חסומות. בכרום: הסמל ליד הכתובת, הרשאות, התראות.'}
+function notifScreen(){const st=nState(),live=st==='on';if(live)remLoad();
+  const msg=st==='trial'?'בעותק הניסיון ההתראות כבויות.':st==='home'?'באייפון ההתראות עובדות רק מהאייקון במסך הבית: שיתוף, ואז ״הוספה למסך הבית״.':st==='denied'?nBlocked():st==='busy'?'רגע…':live&&!remData?(remFail?'לא נטען כרגע. ננסה שוב עוד רגע.':'טוען…'):'';
+  const dis=['trial','home','denied','busy'].includes(st)||(live&&!remData);
+  let h='<div class="nscr"><div class="nhead"><button class="lnk nback" data-notifx="1" aria-label="חזרה לבית">› חזרה</button><h1>התראות</h1></div><div class="card nlist">';
+  NROWS.forEach(([k,l])=>{const on=nOn(k);h+='<div class="nrow"><span class="nl" id="nl_'+k+'">'+l+'</span><button type="button" class="nsw" role="switch" aria-checked="'+on+'" aria-labelledby="nl_'+k+'" data-nsw="'+k+'"'+(dis?' disabled':'')+'><i></i></button></div>';
+    if(on&&k!=='rest'){const hrs=remData[k]||[];h+='<div class="remhrs" role="group" aria-label="שעות: '+l+'">'+[...Array(17)].map((_,i)=>i+6).map(x=>'<button class="chip" data-remh="'+k+'|'+x+'" aria-pressed="'+hrs.includes(x)+'"><span class="num">'+x+':00</span></button>').join('')+'</div>'}});
+  h+='</div>';if(msg)h+='<p class="small muted nmsg" role="status">'+esc(msg)+'</p>';return h+'</div>'}
+let nBusy=false,tdJust={},tdClosed=0;
+async function nToggle(b){const k=b.dataset.nsw,P=PUSH();if(!P||b.disabled||nBusy)return;const want=b.getAttribute('aria-checked')!=='true';nBusy=true;
+  try{let st=P.state();
+    if(want&&st!=='on'){const pr=P.enable(); // straight from the tap: the phone asks for permission only now, on the first switch turned on
+      b.setAttribute('aria-checked','true');st=await pr;
+      if(st!=='on'){toast(st==='denied'?'ההתראות לא אושרו':'לא הצלחתי להפעיל התראות. אפשר לנסות שוב');keepScroll(render);return}
+      store.set('restPush',k==='rest')} // turned on for the first time here: only the switch that was pressed
+    if(k==='rest'){store.set('restPush',want);if(!want&&R&&R.sched){Promise.resolve(P.cancel()).catch(()=>{});R.sched=false;store.set('rest',R)}else if(want)restPush();toast(want?'ההתראה בסוף מנוחה פועלת':'ההתראה בסוף מנוחה כבויה')}
+    else{if(!remData){try{remData=await P.reminders.get()}catch(e){toast('לא הצלחתי לשמור. אפשר לנסות שוב');keepScroll(render);return}}
+      remData[k]=want?((REM.find(x=>x[0]===k)||[])[2]||[]).slice():[];remSave(k)}
+    keepScroll(render)}finally{nBusy=false}}
+const remT={}; // one wait per kind: turning on water and then the log right after must save both
+function remSave(k){clearTimeout(remT[k]);remT[k]=setTimeout(()=>{const P=PUSH();if(!P)return;P.reminders.set(k,remData[k]||[]).then(ok=>toast(ok?'התזכורות נשמרו ✓':'השמירה לא הצליחה, אפשר לנסות שוב')).catch(()=>toast('השמירה לא הצליחה, אפשר לנסות שוב'))},600)}
 async function homeClick(b){
+  if(Date.now()-tdClosed<450&&!b.dataset.tdedit)return; /* the task editor just closed under the finger: a second tap of a double tap on שמירה must not open what now sits there */
   if(b.dataset.upretry){window.APP_QUEUE?.retry(b.dataset.upretry);toast('מנסה שוב להעלות');return}
   if(b.id==='pushon'){const P=PUSH();if(!P)return;const pr=P.enable(); // straight from the tap: iPhone asks for permission only then
     keepScroll(render);pr.then(st=>{toast(st==='on'?'מעולה, ההתראות פועלות':st==='denied'?'ההתראות לא אושרו. אפשר לשנות בהגדרות הטלפון':'לא הצלחתי להפעיל התראות. אפשר לנסות שוב');if(S.tab==='home')keepScroll(render)});return}
   if(b.dataset.remh){const [k,x]=b.dataset.remh.split('|'),hv=+x;let a=(remData[k]||[]).slice();a=a.includes(hv)?a.filter(y=>y!==hv):[...a,hv].sort((p,q)=>p-q);
     if(!a.length){toast('צריך לפחות שעה אחת. כדי לכבות, אפשר להוריד את הסימון');return}remData[k]=a;b.setAttribute('aria-pressed',a.includes(hv));remSave(k);return}
-  if(b.dataset.tdk!=null||b.dataset.tdx||b.dataset.tdadd){const t=today(),cur=S.todo[t]||{},doc={date:t,done:{...(cur.done||{})},own:[...(cur.own||[])]};
+  if(b.dataset.notif){S.homeView='notif';render();scrollTo(0,0);return}
+  if(b.dataset.notifx){S.homeView=null;render();scrollTo(0,0);return}
+  if(b.dataset.nsw){nToggle(b);return}
+  if(b.dataset.tdedit){S.tdEdit=true;S.tdDraft=todoList(S.cid,S.prefs).map(x=>({id:x.id,t:x.t}));S.tdNewTxt='';keepScroll(render);return}
+  if(b.dataset.tdecancel){S.tdEdit=false;S.tdDraft=null;S.tdNewTxt='';tdClosed=Date.now();keepScroll(render);return}
+  if(b.dataset.tdedel!=null){if(delTwice()||!S.tdDraft)return;if(tdJust.i===+b.dataset.tdedel&&Date.now()-tdJust.t<800)return; /* the second tap of a double tap on הוספה lands on the × of the item just added */S.tdDraft.splice(+b.dataset.tdedel,1);keepScroll(render);return}
+  if(b.dataset.tdadd){if(!S.tdDraft)return;const v=(S.tdNewTxt||$('#tdnew')?.value||'').trim();if(!v){$('#tdnew')?.focus();return}if(S.tdDraft.length>=TODO_MAX)return;
+    S.tdDraft.push({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:v});tdJust={i:S.tdDraft.length-1,t:Date.now()};S.tdNewTxt='';keepScroll(render);$('#tdnew')?.focus();return}
+  if(b.dataset.tdesave){if(S.tdSaving||!S.tdDraft)return;
+    $$('[data-tde]').forEach(x=>{const d=S.tdDraft[+x.dataset.tde];if(d)d.t=x.value}); // what is on the screen is what gets saved
+    const extra=(S.tdNewTxt||'').trim();if(extra&&S.tdDraft.length<TODO_MAX){S.tdDraft.push({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:extra});S.tdNewTxt=''} // typed in "new" but הוספה not pressed
+    const bad=S.tdDraft.findIndex(x=>!String(x.t||'').trim());if(bad>=0){keepScroll(render);toast('משימה בלי שם לא נשמרת. אפשר לכתוב שם או למחוק אותה');$('[data-tde="'+bad+'"]')?.focus();return}
+    if(!S.db){toast('אין חיבור לשמירה');return}
+    const items=S.tdDraft.slice(0,TODO_MAX).map(x=>({id:x.id,t:String(x.t).trim().slice(0,80)})),cid=S.cid;S.tdSaving=true;
+    try{await Promise.race([S.db.doc('clients/'+cid+'/prefs/todo').set({items,updatedAt:Date.now()}),new Promise((_,j)=>setTimeout(()=>j(new Error('slow')),12000))]);
+      S.prefs={...S.prefs,todo:{items,updatedAt:Date.now()}};S.tdEdit=false;S.tdDraft=null;tdClosed=Date.now();toast('המשימות נשמרו ✓')}
+    catch(e){toast('השמירה נכשלה. השינויים נשארו כאן, אפשר לנסות שוב')}
+    finally{S.tdSaving=false}keepScroll(render);return}
+  if(b.dataset.tdk!=null||b.dataset.tdx){const t=today(),cur=S.todo[t]||{},doc={date:t,done:{...(cur.done||{})},own:[...(cur.own||[])]};
     if(b.dataset.tdk!=null){const k=b.dataset.tdk;if(doc.done[k])delete doc.done[k];else doc.done[k]=true}
-    if(b.dataset.tdx&&b.dataset.tdx===tdNew.id&&Date.now()-tdNew.t<800)return; // the second tap of a double tap on הוספה lands on the × of the new item
     if(b.dataset.tdx&&delTwice())return;
     if(b.dataset.tdx){doc.own=doc.own.filter(x=>x.id!==b.dataset.tdx);delete doc.done[b.dataset.tdx]}
-    if(b.dataset.tdadd){const v=($('#tdnew')?.value||'').trim();if(!v){$('#tdnew')?.focus();return}tdNew={id:'o'+Date.now().toString(36),t:Date.now()};doc.own.push({id:tdNew.id,t:v})}
+    doc.items=todoList(S.cid,S.prefs); // the list this day's ticks were made on, for the coach's history
     doc.updatedAt=Date.now();await saveTodo(t,doc);return}
   if(b.dataset.go){const tb=b.dataset.go;if(tb==='daily'){S.dailyDate=today();S.dailyPicked=false;S.dailyDraft=null}if(tb==='checkin')S.ciWeek=weekStart(today());if(tb==='workout'){S.dayKey=null;S.cur=null}go(tb);return}
   if(b.id==='wthist'){wCid=null;shAll=false;wRange=phaseOn(S.cid,today())?'ph':'3m';showWeight();return}
@@ -1798,8 +1859,8 @@ let coachData={},coachSubs=new Map();
 function coachLoad(){ // each client's data is read once and then follows changes by itself; called again when the list of clients changes
   const ids=coachIds();for(const[k,u]of coachSubs)if(k!=='team'&&!ids.includes(k)){u.forEach(f=>f());coachSubs.delete(k)}
   if(S.lead&&!coachSubs.has('team'))coachSubs.set('team',[S.db.collection('team').onSnapshot(q=>{S.teamAll=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));if(S.tab==='coach'&&teamOpen)keepScroll(renderCoach)},()=>{})]);
-  for(const id of ids){if(coachSubs.has(id))continue;const us=[];coachSubs.set(id,us);coachData[id]=coachData[id]||{sessions:[],daily:{},checkins:{},bugs:{},todo:{}};
-    for(const k of['sessions','daily','checkins','bugs','todo'])us.push(S.db.collection('clients/'+id+'/'+k).onSnapshot(q=>{
+  for(const id of ids){if(coachSubs.has(id))continue;const us=[];coachSubs.set(id,us);coachData[id]=coachData[id]||{sessions:[],daily:{},checkins:{},bugs:{},todo:{},prefs:{}};
+    for(const k of['sessions','daily','checkins','bugs','todo','prefs'])us.push(S.db.collection('clients/'+id+'/'+k).onSnapshot(q=>{
       const o=q.docs.map(d=>({id:d.id,...d.data()}));if(!coachData[id]['_'+k]){coachData[id]['_'+k]=1;coachData[id]._n=(coachData[id]._n||0)+1}{const m=()=>Object.fromEntries(o.map(x=>[x.id,x]));coachData[id][k]=k==='sessions'?okS(o):k==='daily'?okDay(m()):k==='checkins'?okCi(m()):m()}
       if(k==='bugs'&&S.lead)bcAdd(o.filter(x=>!x.copied).map(x=>'clients/'+id+'/bugs/'+x.id));
       if(S.tab==='coach')softRender()},()=>{}));}
@@ -1920,7 +1981,7 @@ function archView(){const ids=archIds();let h='<div class="card small muted">מ�
     return x+'</div>'}).join('')}
 async function wipeClient(id){ // removes every document of one client, then the client itself
   if(S.db.rpc){if(S.db.removeFiles)await S.db.removeFiles(id);if(await S.db.rpc('delete_client',{c:id})!==true)throw 0;return} // on the site the database removes everything in one step
-  for(const k of['sessions','daily','checkins','bugs','todo']){const q=await S.db.collection('clients/'+id+'/'+k).get();for(const d of q.docs)await S.db.doc('clients/'+id+'/'+k+'/'+d.id).delete()}
+  for(const k of['sessions','daily','checkins','bugs','todo','prefs']){const q=await S.db.collection('clients/'+id+'/'+k).get();for(const d of q.docs)await S.db.doc('clients/'+id+'/'+k+'/'+d.id).delete()}
   if(S.db.removeFiles)await S.db.removeFiles(id);
   for(const [tid,t] of Object.entries(S.teamAll||{}))if((t.clients||[]).includes(id))await S.db.doc('team/'+tid).update({clients:t.clients.filter(x=>x!==id)});
   await S.db.doc('clients/'+id).delete()}
@@ -1954,7 +2015,7 @@ function coachList(){
   return h;
 }
 const LOGCOLS=[['weight','משקל',v=>fmt(num(v))],['steps','צעדים',v=>num(v)!=null?fmtN(num(v)):''],['sleepH','שינה',v=>fmt(num(v))],['adherence','תזונה',v=>v],['trained','אימון',v=>v],['energy','אנרגיה',v=>v],['stress','לחץ',v=>v],['protein','חלבון',v=>v],['carbs','פחמ׳',v=>v],['fat','שומן',v=>v]];
-function dayTodo(id,date){const td=todoDay(id,date,coachData[id]?.todo);if(!coachData[id]?.todo?.[date]&&date!==today())return'';
+function dayTodo(id,date){const td=todoDay(id,date,coachData[id]?.todo,coachData[id]?.prefs);if(!coachData[id]?.todo?.[date]&&date!==today())return'';
   return'<div class="sec" style="margin-top:8px">משימות היום (<span class="num">'+td.n+'</span> מתוך <span class="num">'+td.all.length+'</span>)</div>'+td.all.map(x=>'<div class="qa"><span>'+esc(x.own?x.t+' (של המתאמן)':todoText(id,x))+'</span><span style="color:var(--'+(td.done[x.id]?'up)">✓':'mut)">–')+'</span></div>').join('')}
 function dayDetail(d,id){
   return'<div class="card" id="cdaycard"><div class="hrow"><b>'+esc(heDay(d.date))+' '+esc(heDate(d.date))+'</b><button class="btn ghost sm" data-cday="">סגירה</button></div>'+(id?dayTodo(id,d.date):'')+
@@ -2145,11 +2206,6 @@ function cSettings(id,s){
      '<div class="tgt"><label for="macdays" class="small" style="color:var(--ink)">ימי אימון בשבוע</label><input id="macdays" inputmode="numeric" dir="ltr" value="'+esc(c.trainDays??'')+'" placeholder="0-7" style="width:5em"></div>'+
      '<div class="small muted" style="margin-top:4px">היעד הממוצע שהמתאמן רואה ביומן: (ימי אימון × קלוריות ביום אימון + ימי מנוחה × קלוריות ביום מנוחה) ÷ 7. בלי מספר ימי אימון, השורה לא מופיעה.</div>'+
      '<button class="btn pri" data-macsave="'+esc(id)+'" style="margin-top:8px">שמירת ערכי תזונה</button></div>'}
-  {const it=todoItems(c);
-   h+='<div class="card"><div style="font-weight:600">משימות יומיות</div><div class="small muted" style="margin:2px 0 6px">המתאמן מסמן אותן בעמוד הבית, והסימונים מתאפסים כל יום. אפשר לכתוב יעד בתוך המשימה. המתאמן יכול להוסיף גם משימות משלו.</div>'+
-     '<div id="todoed">'+it.map(x=>'<div class="tdadd" style="margin-top:4px"><input data-todo="'+esc(x.id)+'" value="'+esc(x.t)+'" aria-label="משימה" maxlength="80"><button class="tdx" data-todox="1" aria-label="מחיקת המשימה">×</button></div>').join('')+'</div>'+
-     '<div class="tdadd" style="margin-top:4px"><input data-todo="" placeholder="משימה חדשה" aria-label="משימה חדשה" maxlength="80"></div>'+
-     '<button class="btn pri" data-todosave="'+esc(id)+'" style="margin-top:8px">שמירת משימות</button></div>'}
   {const cdy=s.cdy;
    h+='<div class="card"><div style="font-weight:600">יום הצ\'ק-אין</div><div class="chips" style="margin-top:8px" role="group" aria-label="יום הצ\'ק-אין">'+[0,1,2,3,4,5,6].map(i=>'<button class="chip" data-ciday="'+i+'" aria-pressed="'+(cdy===i)+'">'+'אבגדהוש'[i]+'׳</button>').join('')+'</div><div class="small muted" style="margin-top:6px">'+(cdy==null?'עוד לא נקבע. ':'כל שבוע ביום '+DAYS[cdy]+'. ')+'המתאמן רואה בעמוד הבית מתי הצ\'ק-אין הבא.</div></div>'}
   h+='<div class="card"><div style="font-weight:600">הקישור האישי</div><div class="small muted" style="margin:2px 0 8px">המתאמן נכנס לאפליקציה רק דרך הקישור הזה.</div><div class="clink"><button class="btn" data-link="'+esc(id)+'">העתקת הקישור האישי של '+esc(c.name)+'</button><span class="url" data-url="'+esc(id)+'" hidden></span></div></div>';
@@ -2214,10 +2270,6 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
     x.clients=next;keepScroll(renderCoach);try{await S.db.doc('team/'+tid).update({clients:next})}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}return true}
   if(b.dataset.tcode){try{await S.db.doc('team/'+b.dataset.tcode).update({code:newCode(),uid:null});toast('נוצר קוד חדש. הכניסה הקודמת בוטלה')}catch(e){toast('השמירה נכשלה')}return true}
   if(b.dataset.toff){const x=S.teamAll?.[b.dataset.toff];try{await S.db.doc('team/'+b.dataset.toff).update({off:!x?.off})}catch(e){toast('השמירה נכשלה')}return true}
-  if(b.dataset.todox){const r=b.closest('.tdadd'),i=r?.querySelector('input');if(i){i.value='';r.style.display='none'}return true} // emptied and hidden: counts as an unsaved change, so a redraw doesn't bring it back
-  if(b.dataset.todosave){const id=b.dataset.todosave,out=[];let n=0;
-    $$('[data-todo]').forEach(x=>{const v=x.value.trim();if(v)out.push({id:x.dataset.todo||('c'+Date.now().toString(36)+(n++)),t:v})});
-    try{await S.db.doc('clients/'+id).update({todos:out});S.clients[id].todos=out;toast('המשימות נשמרו ✓');keepScroll(renderCoach)}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}return true}
   if(b.dataset.macsave){const id=b.dataset.macsave,out={train:{},rest:{}};let bad=false;
     $$('[data-mac]').forEach(x=>{const [t,k]=x.dataset.mac.split('|'),v=num(x.value);if(x.value.trim()&&noNum(v))bad=true;if(v!=null)out[t][k]=Math.round(v)}); // 150,5 is 150.5, not 1505
     const tdv=($('#macdays')?.value||'').trim(),td=tdv===''?null:+tdv;if(td!=null&&!(Number.isInteger(td)&&td>=0&&td<=7)){toast('ימי אימון בשבוע: מספר שלם בין 0 ל-7');return true}
@@ -2305,7 +2357,7 @@ function render(){
   ({home:renderHome,workout:renderWorkout,daily:renderDaily,checkin:renderCheckin,coach:renderCoach})[S.tab]();
   }finally{if(restoreY!=null&&!S.locked&&readyFor(S.tab)){const y=restoreY;restoreY=null;requestAnimationFrame(()=>scrollTo(0,y))}}
 }
-function go(tab){if(tab==='coach'&&S.asClient)return;if(own()&&tab!=='coach')tab='coach'; // a coach sees only the coach screen; client tabs open through תצוגת מתאמן
+function go(tab){if(tab==='coach'&&S.asClient)return;S.homeView=null;if(own()&&tab!=='coach')tab='coach'; // a coach sees only the coach screen; client tabs open through תצוגת מתאמן
 savePos();{const p=getPos();restoreY=tab!=='coach'&&p&&p.ys[tab]?p.ys[tab]:null}if(tab==='coach'&&!S.owner)tab='workout';if(tab==='coach')coachLoad();if(tab==='home'&&S.tab!=='home')S.prevTab=S.tab;S.tab=tab;snap();render();scrollTo(0,0);{const p=getPos();if(p&&tab!=='coach'){p.tab=tab;store.set('pos',p)}}}
 $$('nav button').forEach(b=>b.onclick=()=>{if(S.tab==='coach'&&b.dataset.tab==='coach'){S.coachSub='settings';newCl=null}const t=b.dataset.tab;if(S.tab==='daily'&&t!=='daily'&&dDirty()){askLeave(()=>go(t));return}go(t)});
 let pend=false;
@@ -2367,8 +2419,8 @@ function selectClient(id){
   if(!S.clients[id]||id===S.cid&&S.subs.length)return;
   {const k=store.get('bugd',null);S.bugTxt=k&&k.cid===id?k.t:'';S.bugScr=S.bugTxt?k.scr:null;S.bugOpen=!!S.bugTxt} // a report that was being written when the app closed
   bugFlush();setTimeout(ckSweep,4000);
-  S.cid=id;S.cur=null;S.dayKey=pendingDay;pendingDay=null;if(pendingCid&&pendingCid!==id)restoreY=null;pendingCid=null;S.dailyDraft=null;S.ciDraft=null;S.sessions=[];S.daily={};S.checkins={};S.todo={};
-  S.loaded.sessions=S.loaded.daily=S.loaded.checkins=S.loaded.todo=false; // home waits for the to-do ticks too: a tick before they arrive would replace the day's list
+  S.cid=id;S.cur=null;S.dayKey=pendingDay;pendingDay=null;if(pendingCid&&pendingCid!==id)restoreY=null;pendingCid=null;S.dailyDraft=null;S.ciDraft=null;S.sessions=[];S.daily={};S.checkins={};S.todo={};S.prefs={};S.tdEdit=false;S.tdDraft=null;S.homeView=null;
+  S.loaded.sessions=S.loaded.daily=S.loaded.checkins=S.loaded.todo=S.loaded.prefs=false; // home waits for the to-do ticks too: a tick before they arrive would replace the day's list
   const hv=S.owner?id:(S.clients[id].key||id);if(location.hash.slice(1)!==hv)history.replaceState(null,'','#'+hv);
   if(S.owner)store.set('cid',id);else store.set('ckey',S.clients[id].key);fillPicker();snap();
   S.subs.forEach(u=>u());S.subs=[];
@@ -2384,6 +2436,7 @@ function selectClient(id){
       if(fresh){const c=JSON.parse(JSON.stringify(fresh));c._cid=S.cid;S.cur=c}}
     softRender()},e=>{clearTimeout(lt);sync('לא מצליח להתחבר')}));
   S.subs.push(S.db.collection(base+'todo').onSnapshot(q=>{S.todo=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));S.loaded.todo=true;if(S.tab==='home')softRender()},()=>{}));
+  S.subs.push(S.db.collection(base+'prefs').onSnapshot(q=>{S.prefs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));S.loaded.prefs=true;if(S.tab==='home')softRender()},()=>{S.loaded.prefs=true;if(S.tab==='home')softRender()}));
   S.subs.push(S.db.collection(base+'daily').onSnapshot(q=>{S.daily=okDay(Object.fromEntries(q.docs.map(d=>[d.id,d.data()])));S.loaded.daily=true;if(S.tab!=='workout')softRender()},()=>{}));
   S.subs.push(S.db.collection(base+'checkins').onSnapshot(q=>{S.checkins=okCi(Object.fromEntries(q.docs.map(d=>[d.id,d.data()])));S.loaded.checkins=true;if(S.tab==='checkin'||S.tab==='coach'||S.tab==='home')softRender()},()=>{}));
 }
