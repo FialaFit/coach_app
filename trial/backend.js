@@ -71,6 +71,7 @@
     let data,error;for(;;){({data,error}=await sb.auth.getSession());if(data?.session||!netErr(error))break;await noNet()}let s=data?.session;if(s&&RESET)await newPasswordScreen();if(!s)s=await signInScreen();
     // a client's personal link connects this login to their data, once
     const k=pendingKey();if(k){try{let r=await sb.rpc('claim_client',{k});for(let i=0;i<3&&netErr(r.error);i++){await new Promise(z=>setTimeout(z,1500));r=await sb.rpc('claim_client',{k})}if(r.data)try{localStorage.removeItem('pkey')}catch{}}catch{}}
+    askAhead('is_owner',askOwner);askAhead('team',()=>readCol('team'));askAhead('clients',()=>readCol('clients'));askAhead('config/app',()=>readDoc('config/app'));
     try{const e=await sb.rpc('ended');window.APP_ENDED=!!e.data}catch{}
     addLogout();return s;
   }
@@ -88,10 +89,15 @@
   const snapDoc=(p,d)=>({id:idOf(p),exists:d!==undefined&&d!==null,data:()=>d==null?undefined:JSON.parse(JSON.stringify(d)),metadata:{fromCache:false,hasPendingWrites:false}});
   const snapCol=rows=>{const docs=[...rows.entries()].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(([p,d])=>snapDoc(p,d));return{docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}}};
   function emitPath(p,d){ // d undefined = removed
-    const ds=docL.get(p);if(ds)ds.forEach(l=>{try{l(snapDoc(p,d))}catch(e){console.error(e)}});
+    const ds=docL.get(p);if(ds)ds.last=JSON.stringify(d),ds.forEach(l=>{try{l(snapDoc(p,d))}catch(e){console.error(e)}});
     const c=colL.get(parent(p));if(c&&c.over)c.over.set(p,d);if(c&&c.loaded){if(d===undefined)c.rows.delete(p);else c.rows.set(p,d);c.subs.forEach(l=>{try{l(snapCol(c.rows))}catch(e){console.error(e)}})}}
-  async function fetchCol(col){const rows=new Map();for(let from=0;;from+=1000){const {data,error}=await sb.from('docs').select('path,data').eq('col',col).order('path').range(from,from+999);if(error)throw error;data.forEach(r=>rows.set(r.path,r.data));if(data.length<1000)break}return rows}
-  async function fetchDoc(p){const {data,error}=await sb.from('docs').select('data').eq('path',p).maybeSingle();if(error)throw error;return data?data.data:undefined}
+  // opening: the first questions to the database go out together, instead of each waiting for the one before it.
+  // Every answer is used once, by whoever asks for it within 10 seconds; after that (or after an error) it is asked again as usual.
+  const ahead=new Map(),askAhead=(k,f)=>{const r=f();r.catch(()=>{});ahead.set(k,{r,t:Date.now()})},take=(k,f)=>{const a=ahead.get(k);ahead.delete(k);return a&&Date.now()-a.t<10000?a.r:f()};
+  const fetchCol=col=>take(col,()=>readCol(col)),fetchDoc=p=>take(p,()=>readDoc(p));
+  async function askOwner(){const {data,error}=await sb.rpc('is_owner');if(error)throw error;return!!data}
+  async function readCol(col){const rows=new Map();for(let from=0;;from+=1000){const {data,error}=await sb.from('docs').select('path,data').eq('col',col).order('path').range(from,from+999);if(error)throw error;data.forEach(r=>rows.set(r.path,r.data));if(data.length<1000)break}return rows}
+  async function readDoc(p){const {data,error}=await sb.from('docs').select('data').eq('path',p).maybeSingle();if(error)throw error;return data?data.data:undefined}
   // This phone's own writes: one at a time per document, in the order they were made. Until they are through, and after, an older
   // answer that arrives late (a slow read, or the live channel repeating an earlier save) must not bring back the previous state.
   const W=new Map();let seq=0;
@@ -99,13 +105,17 @@
   const mine=p=>{let w=W.get(p);if(!w)W.set(p,w={q:Promise.resolve(),n:0,s:0,t:0,c:null,v:undefined,old:[]});return w};
   function wrote(p,d){const w=mine(p);if(w.c!=null)w.old=[...w.old.slice(-19),w.c];w.v=d;w.c=d===undefined?'':canon(d);w.s=++seq;w.t=Date.now()}
   function write(p,f){const w=mine(p);w.n++;const r=w.q.then(f);w.q=r.then(()=>{},()=>{});
-    return r.then(async d=>{w.n--;wrote(p,d);if(!w.n)emitPath(p,d)},async e=>{w.n--;if(!w.n&&w.s)after(p);throw e})}
+    return r.then(async d=>{w.n--;wrote(p,d);if(!w.n)emitPath(p,d)},async e=>{w.n--;const c=colL.get(parent(p));if(c)c.off=true;if(!w.n&&w.s)after(p);throw e})}
   const lateEcho=(p,d)=>{const w=W.get(p);if(!w)return false;if(w.n)return true;const c=d===undefined?'':canon(d);return c!==w.c&&Date.now()-w.t<30000&&w.old.includes(c)};
+  // what the server sends is told to the screens only when it differs from what they already have: coming back to the app, or the echo of
+  // this phone's own save, used to redraw everything again for nothing. After a save that failed the screen may show more than was saved, so then it is told anyway (off).
+  const same=(a,b)=>{if(a===b)return true;if(a==null||b==null)return false;return JSON.stringify(a)===JSON.stringify(b)||canon(a)===canon(b)};
+  const known=(p,d)=>{const c=colL.get(parent(p));return!!c&&c.loaded&&!c.over&&!c.off&&!docL.has(p)&&same(c.rows.get(p),d)};
   async function loadCol(col){const c=colL.get(col);if(!c)return;const s0=seq,k=c.k=(c.k||0)+1;c.over=new Map();try{const rows=await fetchCol(col);if(c.k!==k)return; // a newer read is on its way
     c.over.forEach((d,p)=>{if(d===undefined)rows.delete(p);else rows.set(p,d)});
-    W.forEach((w,p)=>{if(parent(p)===col&&(w.n||w.s>s0)&&w.c!=null){if(w.v===undefined)rows.delete(p);else rows.set(p,w.v)}});c.over=null;c.rows=rows;c.loaded=true;c.wait=0;c.subs.forEach(l=>l(snapCol(c.rows)))}catch(e){c.errs.forEach(f=>f(e));
+    W.forEach((w,p)=>{if(parent(p)===col&&(w.n||w.s>s0)&&w.c!=null){if(w.v===undefined)rows.delete(p);else rows.set(p,w.v)}});c.over=null;const old=c.loaded&&!c.off?c.rows:null,news=!old||old.size!==rows.size||[...rows].some(([p,d])=>!same(old.get(p),d));c.rows=rows;c.loaded=true;c.off=false;c.wait=0;if(news)c.subs.forEach(l=>l(snapCol(c.rows)));return true}catch(e){c.errs.forEach(f=>f(e));
     if(!c.loaded){c.wait=Math.min(15000,(c.wait||1000)*2);clearTimeout(c.re);c.re=setTimeout(()=>{if(colL.get(col)===c&&!c.loaded)loadCol(col)},c.wait)}}} // the first read failed: try again by itself
-  async function loadDoc(p){const ds=docL.get(p);if(!ds)return;const s0=seq;try{const d=await fetchDoc(p),w=W.get(p);if(w&&(w.n||w.s>s0))return;ds.forEach(l=>l(snapDoc(p,d)))}catch(e){}}
+  async function loadDoc(p){const ds=docL.get(p);if(!ds)return;const s0=seq;try{const d=await fetchDoc(p),w=W.get(p);if(w&&(w.n||w.s>s0))return true;const j=JSON.stringify(d);if(ds.last!==j){ds.last=j;ds.forEach(l=>l(snapDoc(p,d)))}return true}catch(e){}}
   const clean=d=>JSON.parse(JSON.stringify(d??{}));
   async function after(p){try{emitPath(p,await fetchDoc(p))}catch{}} // show our own write at once, without waiting for the live channel
   function doc(p){return{id:idOf(p),path:p,
@@ -114,16 +124,16 @@
     update:d=>{const v=clean(d);return write(p,async()=>{const {data,error}=await sb.rpc('merge_doc',{p,patch:v});if(error)throw error;if(!data)throw new Error('not-found');
       try{return await fetchDoc(p)}catch{const c=colL.get(parent(p));return{...(c?.rows.get(p)||{}),...v}}})},
     delete:()=>write(p,async()=>{const {error}=await sb.from('docs').delete().eq('path',p);if(error)throw error;return undefined}),
-    onSnapshot:(cb,err)=>{let s=docL.get(p);if(!s)docL.set(p,s=new Set());s.add(cb);loadDoc(p);return()=>s.delete(cb)}}}
+    onSnapshot:(cb,err)=>{let s=docL.get(p);if(!s)docL.set(p,s=new Set());s.add(cb);s.last=null;loadDoc(p);return()=>s.delete(cb)}}}
   function collection(col){return{path:col,doc:id=>doc(col+'/'+id),
     get:async()=>snapCol(await fetchCol(col)),
     onSnapshot:(cb,err)=>{let c=colL.get(col);if(!c)colL.set(col,c={rows:new Map(),subs:new Set(),errs:new Set(),loaded:false});c.subs.add(cb);if(err)c.errs.add(err);
       if(c.loaded)setTimeout(()=>cb(snapCol(c.rows)),0);else if(c.subs.size===1)loadCol(col);return()=>{c.subs.delete(cb);if(err)c.errs.delete(err);if(!c.subs.size)colL.delete(col)}}}}
   let live=null;
   function goLive(){if(live)return;live=sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},m=>{
-      if(m.eventType==='DELETE'){const p=m.old?.path;if(p&&!lateEcho(p,undefined))emitPath(p,undefined)}else if(m.new?.path&&!lateEcho(m.new.path,m.new.data))emitPath(m.new.path,m.new.data)}).subscribe()}
+      if(m.eventType==='DELETE'){const p=m.old?.path;if(p&&!lateEcho(p,undefined))emitPath(p,undefined)}else if(m.new?.path&&!lateEcho(m.new.path,m.new.data)&&!known(m.new.path,m.new.data))emitPath(m.new.path,m.new.data)}).subscribe()}
   // when the phone comes back to the app, read again whatever is on screen, in case a live update was missed
-  function refreshAll(){colL.forEach((c,col)=>loadCol(col));docL.forEach((s,p)=>loadDoc(p))}
+  function refreshAll(){Promise.all([...[...colL.keys()].map(loadCol),...[...docL.keys()].map(loadDoc)]).then(a=>{if(a.some(Boolean))dispatchEvent(new Event('refreshed'))})}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAll()});addEventListener('online',refreshAll);
 
   // ---------- photos and videos: a private folder per client; the saved link opens for the app's users ----------
@@ -172,7 +182,7 @@
   const upload0=assets.upload;assets.upload=async(file,ctx)=>{ctx=typeof ctx==='object'&&ctx?ctx:{cid:ctx,type:/^video/.test(file.type||'')?'video':'checkin'};return DRIVE?driveUp(file,ctx):upload0(file,ctx.cid)};
 
   let sess=null;
-  const user={isOwner:async()=>{const {data,error}=await sb.rpc('is_owner');if(error)throw error;return!!data},id:async()=>sess?.user?.id||null,email:()=>sess?.user?.email||''};
+  const user={isOwner:()=>take('is_owner',askOwner),id:async()=>sess?.user?.id||null,email:()=>sess?.user?.email||''};
   const removeFiles=async cid=>{ // a client's photos and videos, before a permanent delete
     if(window.APP_DRIVE)await window.APP_DRIVE.trash(cid);
     const st=sb.storage.from('media');for(;;){const {data,error}=await st.list(cid,{limit:1000});if(error)throw error;if(!data||!data.length)return;
@@ -252,7 +262,6 @@
       if(busy&&!document.hidden&&!wakeL){try{wakeL=await navigator.wakeLock?.request('screen');wakeL?.addEventListener?.('release',()=>{wakeL=null})}catch{wakeL=null}}
       if(!busy&&wakeL){try{await wakeL.release()}catch{}wakeL=null}};
     const later=ms=>{clearTimeout(kickT);kickT=setTimeout(kick,ms)};
-    const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     const visible=()=>document.hidden?new Promise(r=>{const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);r()}};document.addEventListener('visibilitychange',f)}):Promise.resolve();
     // the finished file replaces its placeholder: first the app's own copy (it saves it as usual), and if nothing on this phone held it, the stored record
     const finish=async(m,id)=>{const url='drive:'+id,ph='queue:'+m.qid;saveDone(m.qid,{id,url,at:Date.now()});

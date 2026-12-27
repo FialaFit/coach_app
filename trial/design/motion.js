@@ -74,6 +74,7 @@
     for(const [sel,act] of GROUPS)for(const g of $$(sel)){
       const a=g.querySelector(':scope>'+act);let m=g.querySelector(':scope>.tmark');
       if(!a||!g.offsetParent&&getComputedStyle(g).position!=='fixed'){if(m){m.remove();g.classList.remove('hasmark')}continue}
+      if(!g.classList.contains('hasmark'))g.classList.add('hasmark'); // first: the class makes the row the marker's frame, and the position is read in that frame
       const k=keyOf(g,sel),pos={x:a.offsetLeft,w:a.offsetWidth};
       if(!m){m=document.createElement('span');m.className='tmark';m.setAttribute('aria-hidden','true');g.classList.add('hasmark');g.appendChild(m);
         const p=last.get(k)||pos;m.style.transition='none';m.style.transform='translateX('+p.x+'px)';m.style.width=p.w+'px';m.getBoundingClientRect();m.style.transition=''}
@@ -170,7 +171,7 @@
         two=need>avail+1}}
     if(h.classList.contains('two')!==two)h.classList.toggle('two',two);
     const hh=h.offsetHeight+'px';if(R.style.getPropertyValue('--hh')!==hh)R.style.setProperty('--hh',hh)}
-  if(window.ResizeObserver)addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('header');if(h)new ResizeObserver(()=>soon()).observe(h)});
+  if(window.ResizeObserver)addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('header');if(h)new ResizeObserver(()=>soon(['bar'])).observe(h)});
 
   // ---------- wiring: one pass per frame after the screen changes ----------
   let q=false;
@@ -187,10 +188,40 @@
   // only on the client's home: the photo sits behind the greeting and the first card, and scrolls away with the page
   function homePhoto(){const on=!!document.querySelector('nav [data-tab=home][aria-current=page]')&&!!document.querySelector('#main>.hero:first-child')&&!document.querySelector('#main .nscr');
     if(document.body.classList.contains('homeph')!==on)document.body.classList.toggle('homeph',on)}
-  function pass(){q=false;addSwitch();brandLogin();homePhoto();bar();skel();holdBtns();upFill();marks()}
-  function soon(){if(!q){q=true;requestAnimationFrame(pass)}}
-  new MutationObserver(soon).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','aria-selected','aria-pressed','hidden','class']});
-  addEventListener('resize',soon);
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(soon);
+  // Each part runs only when its own piece of the screen changed (it used to run all of them over the whole screen after every change,
+  // its own small changes included, which then started a second pass for nothing). A resize, the fonts arriving and the first pass run all.
+  const ALL=['sw','login','bar','skel','hold','up','marks'];
+  let need=new Set(ALL);
+  function pass(){q=false;const n=need;need=new Set();homePhoto();
+    if(n.has('sw'))addSwitch();if(n.has('login'))brandLogin();if(n.has('bar'))bar();if(n.has('skel'))skel();if(n.has('hold'))holdBtns();if(n.has('up'))upFill();if(n.has('marks'))marks()}
+  function soon(parts){(parts||ALL).forEach(x=>need.add(x));if(!q){q=true;requestAnimationFrame(pass)}}
+  // what this file adds to the screen itself, and the classes it sets: never a reason for another pass
+  const OWN='.tmark,.vprog,.lphoto,.skt,.skb,#modesw',MC=new Set(['hasmark','upng','holding','homeph','two','skel','hold','hasphoto']);
+  const GSEL=GROUPS.map(g=>g[0]).join(','),UPSEL='label.vup,.upbar[data-q],[data-qt],[data-qwait],#uppill';
+  const has=(e,sel)=>e.matches(sel)||!!e.querySelector(sel);
+  function look(recs){const p=new Set(),hd=document.querySelector('header');
+    for(const r of recs){const t=r.target;if(t.nodeType!==1)continue;
+      if(r.type==='attributes'){
+        if(r.attributeName==='class'){const o=new Set((r.oldValue||'').split(/\s+/).filter(Boolean)),c=new Set(t.classList);let other=false;
+          for(const x of o)if(!c.has(x)&&!MC.has(x))other=true;for(const x of c)if(!o.has(x)&&!MC.has(x))other=true;if(!other)continue}
+        if(t.closest(OWN))continue;
+        if(hd&&(hd.contains(t)||t.contains(hd))){p.add('bar');p.add('sw')}
+        if(t.closest(GSEL)||t.querySelector(GSEL))p.add('marks');
+        if(t.querySelector(UPSEL))p.add('up');
+        continue}
+      // children added or removed
+      const added=[...r.addedNodes].filter(x=>x.nodeType===1),gone=[...r.removedNodes].filter(x=>x.nodeType===1);
+      if(added.length+gone.length&&[...added,...gone].every(x=>x.matches(OWN)))continue;   // only this file's own pieces came or went
+      if(t.closest(OWN))continue;
+      if(hd&&(hd.contains(t)||added.some(x=>x.contains(hd)))){p.add('bar');p.add('sw')}
+      if(t.closest(GSEL))p.add('marks');
+      if(t.closest(UPSEL))p.add('up'); // the app wrote its own (stepwise) figure into an upload line: put the smooth one back at once
+      for(const x of added){if(x.matches(OWN))continue;
+        if(has(x,GSEL))p.add('marks');if(has(x,'#login')||t.closest('#login'))p.add('login');if(has(x,'.empty'))p.add('skel');
+        if(has(x,'[data-delgo]'))p.add('hold');if(has(x,UPSEL)||has(x,'video[src^="queue:"],img[src^="queue:"]'))p.add('up')}}
+    if(p.size)soon([...p]);else if(!q)homePhoto()}
+  new MutationObserver(look).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeOldValue:true,attributeFilter:['aria-current','aria-selected','aria-pressed','hidden','class']});
+  addEventListener('resize',()=>soon());
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>soon());
   pass();
 })();
