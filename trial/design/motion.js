@@ -187,7 +187,12 @@
   // ---------- his back photo behind the top of the home screen (his pick, design rounds 13 to 21) ----------
   // only on the client's home: the photo sits behind the greeting and the first card, and scrolls away with the page
   function homePhoto(){const on=!!document.querySelector('nav [data-tab=home][aria-current=page]')&&!!document.querySelector('#main>.hero:first-child')&&!document.querySelector('#main .nscr');
-    if(document.body.classList.contains('homeph')!==on)document.body.classList.toggle('homeph',on)}
+    if(document.body.classList.contains('homeph')!==on)document.body.classList.toggle('homeph',on);
+    if(on){const h=document.querySelector('#main>.hero:first-child');if(h&&!h.querySelector(':scope>.hsh')){const i=document.createElement('i');i.className='hsh';i.setAttribute('aria-hidden','true');h.insertBefore(i,h.firstChild)}heroMove()}}
+  // the photo scrolls slower than the page (0.55 of its speed) and darkens after 270 px, so the page rises over it; with less motion asked for, it simply scrolls
+  let hf=0;function heroMove(){if(!document.body.classList.contains('homeph'))return;const h=document.querySelector('#main>.hero:first-child');if(!h)return;
+    const s=Math.max(0,scrollY);h.style.setProperty('--hy',(reduce()?0:s*.45).toFixed(1)+'px');h.style.setProperty('--hd',Math.min(1,Math.max(0,(s-270)/160)).toFixed(2))}
+  addEventListener('scroll',()=>{if(!hf&&document.body.classList.contains('homeph'))hf=requestAnimationFrame(()=>{hf=0;heroMove()})},{passive:true});
   // Each part runs only when its own piece of the screen changed (it used to run all of them over the whole screen after every change,
   // its own small changes included, which then started a second pass for nothing). A resize, the fonts arriving and the first pass run all.
   const ALL=['sw','login','bar','skel','hold','up','marks'];
@@ -196,7 +201,7 @@
     if(n.has('sw'))addSwitch();if(n.has('login'))brandLogin();if(n.has('bar'))bar();if(n.has('skel'))skel();if(n.has('hold'))holdBtns();if(n.has('up'))upFill();if(n.has('marks'))marks()}
   function soon(parts){(parts||ALL).forEach(x=>need.add(x));if(!q){q=true;requestAnimationFrame(pass)}}
   // what this file adds to the screen itself, and the classes it sets: never a reason for another pass
-  const OWN='.tmark,.vprog,.lphoto,.skt,.skb,#modesw',MC=new Set(['hasmark','upng','holding','homeph','two','skel','hold','hasphoto']);
+  const OWN='.tmark,.vprog,.lphoto,.skt,.skb,#modesw,.hsh',MC=new Set(['hasmark','upng','holding','homeph','two','skel','hold','hasphoto']);
   const GSEL=GROUPS.map(g=>g[0]).join(','),UPSEL='label.vup,.upbar[data-q],[data-qt],[data-qwait],#uppill';
   const has=(e,sel)=>e.matches(sel)||!!e.querySelector(sel);
   function look(recs){const p=new Set(),hd=document.querySelector('header');

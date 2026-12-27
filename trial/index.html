@@ -762,7 +762,10 @@ html[data-mode=dark] .nsw i{background:#7d8a90}html[data-mode=dark] .nsw[aria-ch
 
 /* round 6: his back photo on the home screen (the one he marked liked on Dec 27), light and dark: whole shoulders in view at the top,
    dark at the top for the bar and behind the greeting, fading into the page where the first card starts; it scrolls away with the page */
-html body.homeph #main>.hero:first-child{position:relative;display:flex;align-items:flex-end;min-height:min(112vw,452px);margin:-12px -12px -96px;padding:0 20px 118px;background:#07090b url(design/home.jpg) 50% 0/cover no-repeat;box-shadow:none;clip-path:none;overflow:hidden}
+html body.homeph #main>.hero:first-child{position:relative;display:flex;align-items:flex-end;min-height:min(112vw,452px);margin:-12px -12px -96px;padding:0 20px 118px;background:#07090b;box-shadow:none;clip-path:none;overflow:hidden}
+/* the photo moves at 0.55 of the page's speed, so the page rises over it (his pick in the design rounds, hm_4 / hm_2b; asked again Dec 27). motion.js sets --hy and --hd */
+html body.homeph #main>.hero:first-child::before{content:"";position:absolute;inset:0;background:url(design/home.jpg) 50% 0/cover no-repeat;transform:translate3d(0,var(--hy,0px),0);will-change:transform;pointer-events:none}
+html body.homeph #main>.hero:first-child>.hsh{position:absolute;inset:0;z-index:0;background:#07090b;opacity:var(--hd,0);pointer-events:none}
 html body.homeph #main>.hero:first-child::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(7 9 11/.55),rgb(7 9 11/0) 22%,rgb(7 9 11/0) 38%,rgb(7 9 11/.72) 60%,rgb(7 9 11/.78) 72%,var(--bg) 100%);pointer-events:none}
 html body.homeph #main>.hero:first-child>*{position:relative;z-index:1}
 html body.homeph #main>.hero:first-child :is(h1,.sub){color:#fff;text-shadow:0 1px 14px rgb(0 0 0/.55)}
@@ -774,7 +777,7 @@ html body #login .lbrand .lmark:has(img){border:0;padding:0;min-width:0;height:a
 html body #login .lbrand .lmark img{height:34px}
 </style><!--/design-->
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}html body #login .box::before{content:"עותק ניסיון";display:inline-block;font:500 12px/1 var(--f);padding:4px 7px;border:1px solid var(--ink);margin-bottom:10px}</style>
-<script src="design/motion.js?v=8" defer></script>
+<script src="design/motion.js?v=9" defer></script>
 </head>
 <body>
 <header>
