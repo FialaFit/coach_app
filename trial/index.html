@@ -1471,6 +1471,15 @@ function closeWheel(){$('#rw').hidden=true;const b=document.getElementById('rest
 $('#rwok').onclick=()=>{let t=wheelVal($('#wm'))*60+wheelVal($('#ws'));if(t<5)t=5;store.set('restLen',t);
   const b=document.querySelector('#restset .num');if(b){b.textContent=mmss(t);b.parentNode.setAttribute('aria-label','זמן מנוחה '+mmss(t)+', לשינוי')}closeWheel();toast('מנוחה בין סטים: '+mmss(t))};
 $('#rwno').onclick=closeWheel;
+// a sheet or question that closes under the finger: the rest of a double or triple tap must not reach the page behind it (found Dec 27:
+// two taps on אישור in a wheel, the second landed on the tab bar). For 350 ms after any dialog closes (longer than the gap inside a double or triple tap), a tap outside an open dialog does nothing.
+let tapShield=0;
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='attributes'){const t=m.target;if(t.hidden&&t.matches&&t.matches('[role=dialog],#sheet'))tapShield=Date.now()+350}
+  else m.removedNodes.forEach(n=>{if(n.nodeType===1&&n.matches&&(n.matches('[role=dialog]')||n.querySelector('[role=dialog]')))tapShield=Date.now()+350})}})
+  .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+const tapBlock=ev=>{if(Date.now()>=tapShield)return;const t=ev.target;if(t&&t.closest&&t.closest('[role=dialog]:not([hidden]),#sheet:not([hidden])'))return;
+  if(ev.cancelable)ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation()};
+['click','mousedown','touchend','dblclick'].forEach(k=>addEventListener(k,tapBlock,{capture:true,passive:false}));
 // the reminder hour wheel: whole hours 0-23 (the server keeps whole hours and sends once an hour). It opens on the hour tapped, or for a new
 // hour on the first free hour after the last one chosen; an hour already chosen is not added twice
 let hwK=null,hwOld=null;
