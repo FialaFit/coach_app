@@ -596,6 +596,7 @@ html .cbx{border-radius:50%;border-width:1.5px;border-color:#85878c}
 /* every corner straight, also where the screens set corners inline; only dots, ticks and the play button stay round */
 html body *{border-radius:0!important}
 html body :is(.dot,.ck,.adot,.vplay,.wleg .p,.fill7 .o,.cbx,.tmdot,#missnav #mnext svg){border-radius:50%!important}
+html body :is(.nsw,.nsw i){border-radius:999px!important} /* the on/off switches are round, like the iPhone's (his ask Dec 27) */
 
 /* coach: the picker, the line under it and the four tabs sit in the petrol bar */
 html .chead{background:var(--bg);color:var(--ink);border-bottom:0}
@@ -751,13 +752,15 @@ html .nscr .nhead h1{font:400 32px var(--f);letter-spacing:-.01em}
 html .nscr .nback{color:var(--ink);text-decoration:none;font-size:16px}
 html .nlist{border-radius:0;padding:2px 18px}
 html .nfrow .nl{font:400 17px var(--f);color:var(--ink)}
-html .nsw{border-radius:0;width:54px;height:30px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
-html .nsw i{border-radius:0;width:22px;height:22px;top:4px;inset-inline-start:4px;background:var(--mut);box-shadow:none}
-html .nsw[aria-checked=true]{background:var(--acc);box-shadow:none}html .nsw[aria-checked=true] i{background:#fff;transform:translateX(-24px)}
+/* on/off switches, iPhone-like (his ask Dec 27): round track and knob; the knob slides with a soft settle while the colour fills, and stretches a little while pressed */
+html .nsw{border-radius:999px;width:51px;height:31px;background:#d5dbde;box-shadow:inset 0 0 0 1px rgb(0 0 0/.05);transition:background-color .3s ease}
+html .nsw i{border-radius:999px;width:27px;height:27px;top:2px;inset-inline-start:2px;background:#fff;box-shadow:0 2px 5px rgb(0 0 0/.2),0 0 1px rgb(0 0 0/.25);transform-origin:100% 50%;transition:transform .38s cubic-bezier(.3,1.45,.55,1)}
+html .nsw[aria-checked=true]{background:var(--acc);box-shadow:none}html .nsw[aria-checked=true] i{background:#fff;transform:translateX(-20px);transform-origin:0 50%}
+html .nsw:not(:disabled):active i{transform:scaleX(1.2);transition-duration:.18s}html .nsw[aria-checked=true]:not(:disabled):active i{transform:translateX(-20px) scaleX(1.2)}
 html .nlist .remhrs .chip{border-radius:0}
 html .tdebtns .btn{border-radius:0}
 html .tderow input,html .tdnewrow input{background:var(--field);border:0;border-bottom:1px solid #85878c;border-radius:0}
-html[data-mode=dark] .nsw i{background:#7d8a90}html[data-mode=dark] .nsw[aria-checked=true]{background:#1c6f7d}html[data-mode=dark] .nsw[aria-checked=true] i{background:#fff}
+html[data-mode=dark] .nsw{background:#3b4549}html[data-mode=dark] .nsw[aria-checked=true]{background:#1c6f7d}html[data-mode=dark] .nsw i{background:#fff}
 @media (prefers-reduced-motion:reduce){html .nsw,html .nsw i{transition:none}}
 
 /* round 6: his back photo on the home screen (the one he marked liked on Dec 27), light and dark: whole shoulders in view at the top,
@@ -775,13 +778,27 @@ html header .logo img{display:block;height:30px;width:auto}
 html header .logo:has(img){border:2px solid #000;padding:2px;line-height:0}
 html body #login .lbrand .lmark:has(img){border:0;padding:0;min-width:0;height:auto}
 html body #login .lbrand .lmark img{height:34px}
+
+/* the set's done mark (his ask Dec 27): an empty circle in the style of the home list's ticks; a tap fills it with petrol and the V is drawn after the fill.
+   The button keeps its tap area (the 52 px column, 46 px high), its label and aria-pressed; the row is changed in place, so the change animates.
+   Reusable: any button with class rtick and the same svg gets the same look (.rtick.on = done) */
+html .set .ok,html .rtick{position:relative;display:grid;place-items:center;min-height:46px;min-width:44px;padding:0;background:transparent!important;border:0!important;box-shadow:none;font-size:0;color:#fff}
+html .set .ok::before,html .rtick::before{content:"";position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%!important;border:1.5px solid #85878c;background:var(--card);
+  transition:background-color .2s ease,border-color .2s ease,transform .32s cubic-bezier(.3,1.45,.55,1)}
+html .set.done .ok::before,html .rtick.on::before{background:var(--acc);border-color:var(--acc)}
+html .set .ok:active::before,html .rtick:active::before{transform:scale(.88);transition-duration:.12s}
+html .set .ok svg,html .rtick svg{position:relative;width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .1s ease}
+html .set.done .ok svg,html .rtick.on svg{stroke-dashoffset:0;transition:stroke-dashoffset .26s cubic-bezier(.4,0,.2,1) .1s}
+html[data-mode=dark] .set .ok::before,html[data-mode=dark] .rtick::before{border-color:#7d8a90;background:transparent}
+html[data-mode=dark] .set.done .ok::before,html[data-mode=dark] .rtick.on::before{background:#1c6f7d;border-color:#1c6f7d}
+@media (prefers-reduced-motion:reduce){html .set .ok::before,html .set .ok svg,html .rtick::before,html .rtick svg{transition:none!important}}
 </style><!--/design-->
-<style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}html body #login .box::before{content:"עותק ניסיון";display:inline-block;font:500 12px/1 var(--f);padding:4px 7px;border:1px solid var(--ink);margin-bottom:10px}</style>
+<style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
 <script src="design/motion.js?v=9" defer></script>
 </head>
 <body>
 <header>
-  <div class="who"><div class="logo" aria-hidden="true"><img src="design/logo.svg" alt=""></div><span class="trialmark">ניסיון</span>
+  <div class="who"><div class="logo" aria-hidden="true"><img src="design/logo.svg" alt=""></div>
     <label class="muted small" for="cl" style="position:absolute;width:1px;height:1px;overflow:hidden">מתאמן</label>
     <select id="cl" aria-label="מתאמן"><option>טוען…</option></select><span id="clname" hidden></span>
   </div>
@@ -880,7 +897,8 @@ const arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object');
 const okS=a=>a.map(s=>({...s,date:isYmd(s.date)?s.date:String(s.id||'').slice(0,10),ex:arr(s.ex).map(e=>({...e,sets:arr(e.sets)}))})).filter(s=>isYmd(s.date));
 const okDay=o=>Object.fromEntries(Object.entries(o).filter(([k])=>isYmd(k)).map(([k,d])=>[k,isYmd(d.date)?d:{...d,date:k}]));
 const okCi=o=>Object.fromEntries(Object.entries(o).map(([k,x])=>{const y={...x,media:arr(x.media)};CIQ.forEach(([q])=>{if(y[q]!=null)y[q]=String(y[q])});return[k,y]}));
-const okCl=o=>Object.fromEntries(Object.entries(o).map(([k,c])=>[k,{...c,name:c.name||'ללא שם',days:arr(c.days).map(d=>({...d,ex:arr(d.ex)})),ciDay:c.ciDay!=null&&c.ciDay!==''&&DAYS[+c.ciDay]?c.ciDay:null}]));
+const TRIAL_NAME='דניאל כהן'; // trial copy only: the sample client is shown under a real-looking name; on screen only, never written (his ask Dec 27)
+const okCl=o=>Object.fromEntries(Object.entries(o).map(([k,c])=>[k,{...c,_nm:c.name||'',name:window.APP_TRIAL&&c.demo?TRIAL_NAME:(c.name||'ללא שם'),days:arr(c.days).map(d=>({...d,ex:arr(d.ex)})),ciDay:c.ciDay!=null&&c.ciDay!==''&&DAYS[+c.ciDay]?c.ciDay:null}]));
 
 // ---------- toast / sync ----------
 let tT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -1076,7 +1094,7 @@ function renderWorkout(){
   const doneSets=cur.ex.reduce((n,e)=>n+e.sets.filter(s=>s.done).length,0),allSets=cur.ex.reduce((n,e)=>n+e.sets.length,0);
   const len=restLen();
   let h='';
-  if(c.demo)h+='<div class="banner"><b>נתוני דוגמה.</b> המתאמן הזה נועד לבדיקה, עם היסטוריה מומצאת כדי לראות איך נראים ״פעם קודמת״ והצבעים.</div>';
+  if(c.demo&&!window.APP_TRIAL)h+='<div class="banner"><b>נתוני דוגמה.</b> המתאמן הזה נועד לבדיקה, עם היסטוריה מומצאת כדי לראות איך נראים ״פעם קודמת״ והצבעים.</div>';
   h+='<div class="hero"><div><div class="sub">'+esc(heDay(cur.date))+' · '+esc(heDate(cur.date))+(cur.finishedAt?' · הושלם ✓':'')+'</div><h1>'+esc(d.name||cur.dayName)+'</h1>'+'<div class="sub"'+(d.sub?'>'+esc(d.sub):' aria-hidden="true">&nbsp;')+'</div>'+'</div>'+
      '<div class="muted small" style="text-align:end"><span class="num">'+doneSets+'/'+allSets+'</span><br>סטים</div></div>';
   h+='<div class="chips" role="group" aria-label="בחירת אימון">'+days.map(x=>'<button class="chip" data-day="'+esc(x.key)+'" aria-pressed="'+(x.key===cur.day)+'">'+esc(x.name)+dayMark(x.key)+'</button>').join('')+'</div>';
@@ -1107,7 +1125,7 @@ function setRow(e,s,j,prev,pr){
    '<input inputmode="decimal" enterkeyhint="next" aria-label="ק״ג, סט '+(j+1)+'" data-f="kg" value="'+esc(s.kg)+'" placeholder="'+esc(ps?fmtKg(num(ps.kg)):'ק״ג')+'">'+
    '<span class="x">×</span>'+
    '<input inputmode="numeric" enterkeyhint="done" aria-label="חזרות, סט '+(j+1)+'" data-f="reps" value="'+esc(s.reps)+'" placeholder="'+esc(ps?fmt(num(ps.reps)):'חזרות')+'">'+
-   '<button class="ok" aria-label="סיימתי סט '+(j+1)+'" aria-pressed="'+!!s.done+'">✓</button>'+
+   '<button class="ok" aria-label="סיימתי סט '+(j+1)+'" aria-pressed="'+!!s.done+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg></button>'+
    '<div class="prev">'+pv+(st?'<span class="tag">'+TAG[st]+'</span>':'')+(pr===j?PRB:'')+'</div></div>';
 }
 function refreshSet(i,j){
@@ -1188,11 +1206,11 @@ function sampleOcc(e){ // preview only, never saved: ~a year of weekly workouts,
 let shI=0,shSample=false,shAll=false,shY=0;
 const RANGES=()=>'<div class="chips rng">'+[['3m','3 חודשים'],['6m','חצי שנה'],['all','הכול']].map(([k,l])=>'<button class="chip" data-range="'+k+'" aria-pressed="'+(shRange===k)+'">'+l+'</button>').join('')+'</div>';
 function showHist(i,sample){
-  if(sample==null)sample=occFor(S.cur.ex[i].n,S.cur.day).length<2; // no real history yet: show the sample preview
+  if(window.APP_TRIAL)sample=false;else if(sample==null)sample=occFor(S.cur.ex[i].n,S.cur.day).length<2; // no real history yet: show the sample preview
   shI=i;shSample=!!sample;shMode='ex';
   const e=S.cur.ex[i],d=plan().find(x=>x.key===S.cur.day)||{},occ=sample?sampleOcc(e):occFor(e.n,S.cur.day);
   $('#shT').textContent=e.n+', אימון '+(d.name||S.cur.dayName||S.cur.day);$('#shS').textContent=d.sub||'';
-  let h='<div class="chips" style="padding-bottom:6px"><button class="chip" data-sample="0" aria-pressed="'+!sample+'">הנתונים האמיתיים</button><button class="chip" data-sample="1" aria-pressed="'+!!sample+'">נתוני דוגמה</button></div>';
+  let h=window.APP_TRIAL?'':'<div class="chips" style="padding-bottom:6px"><button class="chip" data-sample="0" aria-pressed="'+!sample+'">הנתונים האמיתיים</button><button class="chip" data-sample="1" aria-pressed="'+!!sample+'">נתוני דוגמה</button></div>';
   if(sample)h+='<div class="banner"><b>נתוני דוגמה.</b> רק כדי לראות איך המסך נראה מלא. שום דבר כאן לא נשמר.</div>';
   if(!occ.length)h+='<div class="card"><div class="small muted" style="margin-bottom:4px">התקדמות: אחד-חזרה משוער של הסט הכי טוב בכל אימון</div><div class="chart"></div></div><div class="card muted">עוד אין אימונים עם התרגיל הזה באימון הזה. אחרי האימון הראשון הם יופיעו כאן, כל סט עם משקל, חזרות וצבע.</div>';
   else{
@@ -1824,7 +1842,7 @@ function renderHome(){
   if(S.homeView==='notif'){m.innerHTML=notifScreen();return}
   if(!readyFor('home')){m.innerHTML='<div class="empty">טוען…</div>';return}
   const t=today(),days=plan(),key=suggestDay(),d=days.find(x=>x.key===key);
-  let h='<div class="hero"><div><div class="sub">'+esc(heDay(t))+' · '+esc(heDate(t))+'</div><h1>שלום '+esc(c.demo?c.name:(c.name||'').split(' ')[0])+'</h1><div class="sub" aria-hidden="true">&nbsp;</div></div></div>';
+  let h='<div class="hero"><div><div class="sub">'+esc(heDay(t))+' · '+esc(heDate(t))+'</div><h1>שלום '+esc(c.demo&&!window.APP_TRIAL?c.name:(c.name||'').split(' ')[0])+'</h1><div class="sub" aria-hidden="true">&nbsp;</div></div></div>';
   h+=upCard();
   if(!d)h+='<div class="card muted">עוד אין תוכנית אימונים.</div>';
   h+=macroCard(c); // weight and steps live in the daily log only
@@ -1871,7 +1889,8 @@ const appName=()=>document.querySelector('meta[name=app-brand]')?.content||docum
 const BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
 const NROWS=[['water','שתיית מים'],['daily','מילוי היומן'],['rest','סוף מנוחה באימון']];
 function nState(){const P=PUSH();if(!P)return window.APP_TRIAL?'trial':'none';return P.state()}
-function nOn(k){if(nState()!=='on')return false;return k==='rest'?restOn():!!(remData&&(remData[k]||[]).length)}
+let nTrRest=false; // trial copy only: the switches move so he can feel them; kept in this page's memory, never saved or sent
+function nOn(k){const st=nState();if(st==='trial')return k==='rest'?nTrRest:!!(remData&&(remData[k]||[]).length);if(st!=='on')return false;return k==='rest'?restOn():!!(remData&&(remData[k]||[]).length)}
 function notifEntry(){const st=nState();if(st==='none'||st==='unsupported')return'';if(st==='on')remLoad();
   const n=st==='on'&&remData?NROWS.filter(([k])=>nOn(k)).length:0,sum=st==='on'&&!remData?'':n?'פועלות: '+n:'כבויות';
   return'<button class="card navrow" data-notif="1"><span class="nvic">'+BELL+'</span><span class="t">התראות</span><span class="small muted nsum">'+(sum?'<span class="num">'+esc(sum)+'</span>':'')+'</span><span class="chev" aria-hidden="true">‹</span></button>'}
@@ -1879,13 +1898,21 @@ function nBlocked(){const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent),home
   return ios?'ההתראות חסומות. אפשר להדליק: הגדרות, התראות, '+appName()+'.':home?'ההתראות חסומות. אפשר להדליק: הגדרות הטלפון, אפליקציות, '+appName()+', התראות.':'ההתראות חסומות. בכרום: הסמל ליד הכתובת, הרשאות, התראות.'}
 function notifScreen(){const st=nState(),live=st==='on';if(live)remLoad();
   const msg=st==='trial'?'בעותק הניסיון ההתראות כבויות.':st==='home'?'באייפון ההתראות עובדות רק מהאייקון במסך הבית: שיתוף, ואז ״הוספה למסך הבית״.':st==='denied'?nBlocked():st==='busy'?'רגע…':live&&!remData?(remFail?'לא נטען כרגע. ננסה שוב עוד רגע.':'טוען…'):'';
-  const dis=['trial','home','denied','busy'].includes(st)||(live&&!remData);
+  const dis=['home','denied','busy'].includes(st)||(live&&!remData);
   let h='<div class="nscr"><div class="nhead"><button class="lnk nback" data-notifx="1" aria-label="חזרה לבית">› חזרה</button><h1>התראות</h1></div><div class="card nlist">';
   NROWS.forEach(([k,l])=>{const on=nOn(k);h+='<div class="nfrow"><span class="nl" id="nl_'+k+'">'+l+'</span><button type="button" class="nsw" role="switch" aria-checked="'+on+'" aria-labelledby="nl_'+k+'" data-nsw="'+k+'"'+(dis?' disabled':'')+'><i></i></button></div>';
     if(on&&k!=='rest'){const hrs=remData[k]||[];h+='<div class="remhrs" role="group" aria-label="שעות: '+l+'">'+[...Array(17)].map((_,i)=>i+6).map(x=>'<button class="chip" data-remh="'+k+'|'+x+'" aria-pressed="'+hrs.includes(x)+'"><span class="num">'+x+':00</span></button>').join('')+'</div>'}});
   h+='</div>';if(msg)h+='<p class="small muted nmsg" role="status">'+esc(msg)+'</p>';return h+'</div>'}
 let nBusy=false,tdJust={},tdClosed=0;
-async function nToggle(b){const k=b.dataset.nsw,P=PUSH();if(!P||b.disabled||nBusy)return;const want=b.getAttribute('aria-checked')!=='true';nBusy=true;
+// the switch slides on the same element: it changes first, and the screen is drawn again only after the slide (a new element would appear already moved)
+const nStill=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function nSlide(b,k,want){if(!want){const r=b.closest('.nfrow')?.nextElementSibling;if(r&&r.classList.contains('remhrs')&&!nStill()&&r.animate)r.animate([{height:r.offsetHeight+'px',opacity:1},{height:'0px',opacity:0,paddingBottom:'0px',marginTop:'0px'}],{duration:280,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})}
+  return new Promise(r=>setTimeout(r,nStill()?0:300))}
+function nGrow(k){if(nStill())return;const sw=document.querySelector('[data-nsw="'+k+'"]'),r=sw&&sw.closest('.nfrow')?.nextElementSibling;
+  if(r&&r.classList.contains('remhrs')&&r.animate){r.style.overflow='hidden';const a=r.animate([{height:'0px',opacity:0},{height:r.offsetHeight+'px',opacity:1}],{duration:320,easing:'cubic-bezier(.2,0,0,1)'});a.onfinish=a.oncancel=()=>{r.style.overflow=''}}}
+async function nToggle(b){const k=b.dataset.nsw,P=PUSH(),tr=nState()==='trial';if((!P&&!tr)||b.disabled||nBusy)return;const want=b.getAttribute('aria-checked')!=='true';nBusy=true;
+  b.setAttribute('aria-checked',String(want));
+  if(tr){try{if(k==='rest')nTrRest=want;else{remData=remData||{};remData[k]=want?((REM.find(x=>x[0]===k)||[])[2]||[]).slice():[]}await nSlide(b,k,want);keepScroll(render);if(want)nGrow(k)}finally{nBusy=false}return} // trial: nothing is saved, asked or sent
   try{let st=P.state();
     if(want&&st!=='on'){const pr=P.enable(); // straight from the tap: the phone asks for permission only now, on the first switch turned on
       b.setAttribute('aria-checked','true');st=await pr;
@@ -1894,7 +1921,7 @@ async function nToggle(b){const k=b.dataset.nsw,P=PUSH();if(!P||b.disabled||nBus
     if(k==='rest'){store.set('restPush',want);if(!want&&R&&R.sched){Promise.resolve(P.cancel()).catch(()=>{});R.sched=false;store.set('rest',R)}else if(want)restPush();toast(want?'ההתראה בסוף מנוחה פועלת':'ההתראה בסוף מנוחה כבויה')}
     else{if(!remData){try{remData=await P.reminders.get()}catch(e){toast('לא הצלחתי לשמור. אפשר לנסות שוב');keepScroll(render);return}}
       remData[k]=want?((REM.find(x=>x[0]===k)||[])[2]||[]).slice():[];remSave(k)}
-    keepScroll(render)}finally{nBusy=false}}
+    await nSlide(b,k,want);keepScroll(render);if(want)nGrow(k)}finally{nBusy=false}}
 const remT={}; // one wait per kind: turning on water and then the log right after must save both
 function remSave(k){clearTimeout(remT[k]);remT[k]=setTimeout(()=>{const P=PUSH();if(!P)return;P.reminders.set(k,remData[k]||[]).then(ok=>toast(ok?'התזכורות נשמרו ✓':'השמירה לא הצליחה, אפשר לנסות שוב')).catch(()=>toast('השמירה לא הצליחה, אפשר לנסות שוב'))},600)}
 async function homeClick(b){
@@ -1903,7 +1930,7 @@ async function homeClick(b){
   if(b.id==='pushon'){const P=PUSH();if(!P)return;const pr=P.enable(); // straight from the tap: iPhone asks for permission only then
     keepScroll(render);pr.then(st=>{toast(st==='on'?'מעולה, ההתראות פועלות':st==='denied'?'ההתראות לא אושרו. אפשר לשנות בהגדרות הטלפון':'לא הצלחתי להפעיל התראות. אפשר לנסות שוב');if(S.tab==='home')keepScroll(render)});return}
   if(b.dataset.remh){const [k,x]=b.dataset.remh.split('|'),hv=+x;let a=(remData[k]||[]).slice();a=a.includes(hv)?a.filter(y=>y!==hv):[...a,hv].sort((p,q)=>p-q);
-    if(!a.length){toast('צריך לפחות שעה אחת. כדי לכבות, אפשר להוריד את הסימון');return}remData[k]=a;b.setAttribute('aria-pressed',a.includes(hv));remSave(k);return}
+    if(!a.length){toast('צריך לפחות שעה אחת. כדי לכבות, אפשר להוריד את הסימון');return}remData[k]=a;b.setAttribute('aria-pressed',a.includes(hv));if(nState()!=='trial')remSave(k);return}
   if(b.dataset.notif){S.homeView='notif';render();scrollTo(0,0);return}
   if(b.dataset.notifx){S.homeView=null;render();scrollTo(0,0);return}
   if(b.dataset.nsw){nToggle(b);return}
@@ -2329,7 +2356,7 @@ function coachSwitch(ids){ // one short button for the client, a searchable list
   let h='<div class="cbar"><button class="cpick" data-cpick="1" aria-expanded="'+pickOpen+'"><span class="small muted">מתאמן</span><span class="cpn">'+esc(archOpen?'ארכיון':teamOpen?'בחירת מתאמן':newCl?'מתאמן חדש':cur?.name||'בחירת מתאמן')+'</span>'+(anyWait&&!archOpen&&!teamOpen?'<span class="dot" aria-label="משהו מחכה לך אצל מתאמן אחר"></span>':'')+'<span aria-hidden="true" class="cv">▾</span></button>'+
    (S.lead?'<span class="cbsep" aria-hidden="true"></span><button class="chip" data-team="1" aria-pressed="'+teamOpen+'">צוות</button><button class="chip" data-ncl="1" aria-pressed="'+!!newCl+'" aria-label="מתאמן חדש">+ חדש</button>':'')+'</div>';
   if(pickOpen)h+='<div class="card cplist"><input id="csearch" placeholder="חיפוש לפי שם" aria-label="חיפוש מתאמן לפי שם" autocomplete="off"><div class="cprows">'+
-    ids.map(id=>{const c=S.clients[id],on=!newCl&&!teamOpen&&id===S.coachCid;return'<button class="cprow" data-cc="'+esc(id)+'" data-cname="'+esc((c.name||'').toLowerCase())+'"'+(on?' aria-current="true"':'')+'><span>'+esc(c.name)+(c.demo?' <span class="pill">דוגמה</span>':'')+'</span>'+(waits(id)?'<span class="dot" aria-label="משהו מחכה לך"></span>':'')+'</button>'}).join('')+
+    ids.map(id=>{const c=S.clients[id],on=!newCl&&!teamOpen&&id===S.coachCid;return'<button class="cprow" data-cc="'+esc(id)+'" data-cname="'+esc((c.name||'').toLowerCase())+'"'+(on?' aria-current="true"':'')+'><span>'+esc(c.name)+(c.demo&&!window.APP_TRIAL?' <span class="pill">דוגמה</span>':'')+'</span>'+(waits(id)?'<span class="dot" aria-label="משהו מחכה לך"></span>':'')+'</button>'}).join('')+
     '<div class="small muted cpnone" hidden>אין מתאמן בשם הזה.</div></div>'+(S.lead?'<button class="cprow cparch" data-arch="1"><span>ארכיון'+(archIds().length?' ('+archIds().length+')':'')+'</span><span aria-hidden="true">‹</span></button>':'')+'</div>';
   return h}
 function newClientForm(ids){return'<div class="card"><div style="font-weight:600;margin-bottom:6px">מתאמן חדש</div><label class="pl">שם<input data-nc="name" value="'+esc(newCl.name||'')+'" placeholder="למשל: דניאל"></label>'+
@@ -2384,7 +2411,7 @@ function tmRow(id,m,daily,t){const w=tmWeek(m,daily,t),tgt=m.tgt?m.tgt(id,t):nul
   return'<div class="tmr"><span class="tml">'+esc(m.l)+(m.u?' <span class="muted small">('+m.u+')</span>':'')+(tgt!=null?' <span class="muted small">יעד '+esc(tmFmt(m,tgt))+'</span>':'')+'</span><span class="tmv"><b class="num">'+esc(tmFmt(m,w.a))+'</b>'+(m.sc&&w.a!=null?'<span class="muted small">/5</span>':'')+'</span><span class="tmch" dir="ltr">'+esc(ch)+'</span></div>'}
 function coachHead(id,s){ // client line under the picker: name, phase, check-in day, demo tag
   const c=s.c,bits=[s.ph?esc(s.ph.name)+', שבוע '+s.phw:'לא נקבע שלב',s.cdy!=null?"צ'ק-אין ביום "+DAYS[s.cdy]:"יום צ'ק-אין לא נקבע"];
-  return'<div class="cline small muted">'+(c.demo?'<span class="pill">דוגמה</span> ':'')+bits.join(' · ')+'</div>'} // the name is already on the picker button
+  return'<div class="cline small muted">'+(c.demo&&!window.APP_TRIAL?'<span class="pill">דוגמה</span> ':'')+bits.join(' · ')+'</div>'} // the name is already on the picker button
 function coachTabs(id,s){const sub=csub();
   return'<div class="ctabs" role="tablist" aria-label="חלקי העמוד">'+CSUB.map(([k,l])=>'<button class="ctab" role="tab" data-csub="'+k+'" aria-selected="'+(k===sub)+'">'+l+(k==='ci'&&s.waitFb.length?'<span class="dot" aria-label="מחכה לטיפול"></span>':'')+(k==='train'&&pdDirty()&&S.planDraft.cid===id?'<span class="dot" aria-label="שינויים שלא נשמרו"></span>':'')+'</button>').join('')+'</div>'}
 function coachBody(id,s){const sub=csub();return'<div class="cbody">'+({log:cLog,train:cTrainAll,ci:cCi,settings:cSettings}[sub]||cSettings)(id,s)+'</div>';
@@ -2645,7 +2672,7 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
     const id='c'+Date.now().toString(36),src=newCl.from&&S.clients[newCl.from];
     const days=src?JSON.parse(JSON.stringify(src.days||[])):[{key:'d1',name:'אימון A',ex:[{n:'תרגיל ראשון',s:3,r:'8-10',note:''}]}];
     const order=Math.max(0,...Object.values(S.clients).map(c=>+c.order||0))+1;
-    b.disabled=true;try{await S.db.doc('clients/'+id).set({name,days,order,key:newKey(),source:src?'תוכנית שהועתקה מ'+src.name:'נוצר במסך המאמן',createdAt:Date.now()});
+    b.disabled=true;try{await S.db.doc('clients/'+id).set({name,days,order,key:newKey(),source:src?'תוכנית שהועתקה מ'+(src._nm||src.name):'נוצר במסך המאמן',createdAt:Date.now()});
       newCl=null;S.coachCid=id;store.set('coachCid',id);S.coachSub='plan';S.planDraft=null;toast(name+' נוסף');if(window.APP_DRIVE)APP_DRIVE.folders(id).catch(()=>{});setTimeout(()=>{coachLoad();renderCoach();scrollTo(0,0)},300)}
     catch(e){toast('היצירה נכשלה, אפשר לנסות שוב');b.disabled=false}return true}
   // plan editor
@@ -2671,7 +2698,7 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
   return false;
 }
 function bugItem(x){const dt=new Date(x.at||0),hm=String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
-  return'<div class="bugitem'+(x.handled?' done':'')+'"><div class="small muted">'+esc(S.clients[x.cid]?.name||'')+' · '+esc(heDate(ymd(dt)))+' <span class="num">'+hm+'</span> · מסך: '+esc(SCR[x.screen]||x.screen||'')+(x.demoExample?' · <span class="pill">דוגמה</span>':'')+'</div><div style="white-space:pre-wrap;margin:2px 0 6px">'+esc(x.text||'')+'</div>'+
+  return'<div class="bugitem'+(x.handled?' done':'')+'"><div class="small muted">'+esc(S.clients[x.cid]?.name||'')+' · '+esc(heDate(ymd(dt)))+' <span class="num">'+hm+'</span> · מסך: '+esc(SCR[x.screen]||x.screen||'')+(x.demoExample&&!window.APP_TRIAL?' · <span class="pill">דוגמה</span>':'')+'</div><div style="white-space:pre-wrap;margin:2px 0 6px">'+esc(x.text||'')+'</div>'+
     (x.handled?'<div class="small" style="color:var(--up)">טופל ✓</div>':'<button class="btn" data-bugdone="'+esc(x.cid+'|'+x.id)+'">סימון כטופל</button>')+'</div>'}
 async function coachClick(b){
   if(await coachClick2(b))return;

@@ -44,7 +44,7 @@
     const far=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))*1.27;
     busy=true;swb.setAttribute('aria-busy','true');
     let t;try{t=document.startViewTransition(()=>apply(to))}catch(e){end();apply(to);return}
-    vt=t;guard=setTimeout(()=>{if(shown()!==to)apply(to);end(t)},INK+2500);
+    vt=t;guard=setTimeout(()=>{if(shown()!==to)apply(to);try{t.skipTransition()}catch(e){}end(t)},INK+2500); // a change the phone left hanging blocks every tap: end it too (Dec 27)
     const fix=()=>{if(shown()!==to)apply(to)};   // the browser refused or dropped it: the new look still comes, plainly
     t.updateCallbackDone.catch(fix);
     t.finished.then(()=>{fix();end(t)},()=>{fix();end(t)});
