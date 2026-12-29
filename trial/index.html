@@ -627,7 +627,6 @@ html .chead{margin:-12px -12px 10px;padding:10px 12px 0}
 html #rest:not(.end) .lb,html #rest .lb{color:#fff;opacity:.9}
 /* while the rest bar shows, the missing-answers arrow sits above it, so both stay visible and tappable.
    Style only: the arrow's free-spot check does not know about the bar, so in that state it may sit over an answer button */
-html body:has(#rest.on) #missnav{transform:translateY(-84px)}
 /* history legend: each chip looks like the sets it describes in the list below */
 html #sheet .legend .pill.up{background:var(--acc2)!important;color:var(--acc)!important}
 html #sheet .legend .pill.mid{background:var(--field)!important;color:var(--mut)!important}
@@ -805,6 +804,20 @@ html #hw .in{background:var(--card);width:100%;max-width:520px;padding:16px 16px
 html #hw h3{margin:0 0 10px;font-size:19px;text-align:center}
 html #hw .wheel{width:150px}
 html #hw .row{display:flex;gap:8px;margin-top:12px}html #hw .row .btn{flex:1;min-height:50px;font-size:17px}
+
+/* daily log save bar (Dec 29): fixed above the tabs while scrolling, thin, the count of answered required questions beside the one save button.
+   While typing it goes back to its place at the end (the keyboard takes the room); above the rest bar while that shows */
+html #main .savebar.dbar{position:sticky;bottom:calc(var(--navh,64px));z-index:6;display:flex;align-items:center;gap:12px;margin:16px -12px 0;padding:6px 12px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 16px rgb(0 0 0/.06)}
+html #main .dbar .dcnt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+html #main .dbar #dcount{font:500 15px var(--f);color:var(--ink)}html #main .dbar #dcount .num{font-weight:700}
+html #main .dbar #ddirty{color:var(--mid);font-weight:600;font-size:13px}
+html #main .dbar #dsave{min-height:44px;padding:0 26px;font-size:16px;width:auto;flex:none}
+html body:has(#rest.on) #main .savebar.dbar{bottom:calc(var(--navh,64px) + 84px)}
+html body.ktyping #main .savebar.dbar{position:static;box-shadow:none}
+html body:has(#main .savebar.dbar) .uppill{bottom:calc(var(--navh,64px) + 66px + env(safe-area-inset-bottom))}
+html[data-mode=dark] #main .savebar.dbar{box-shadow:0 -6px 16px rgb(0 0 0/.35)}
+/* the error line under a set spans the whole row */
+html .set .sbad{grid-column:1/-1;margin:2px 0 0}
 </style><!--/design-->
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
 <script src="design/motion.js?v=9" defer></script>
@@ -1140,8 +1153,11 @@ function setRow(e,s,j,prev,pr){
    '<span class="x">×</span>'+
    '<input inputmode="numeric" enterkeyhint="done" aria-label="חזרות, סט '+(j+1)+'" data-f="reps" value="'+esc(s.reps)+'" placeholder="'+esc(ps?fmt(num(ps.reps)):'חזרות')+'">'+
    '<button class="ok" aria-label="סיימתי סט '+(j+1)+'" aria-pressed="'+!!s.done+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg></button>'+
-   '<div class="prev">'+pv+(st?'<span class="tag">'+TAG[st]+'</span>':'')+(pr===j?PRB:'')+'</div></div>';
+   '<div class="prev">'+pv+(st?'<span class="tag">'+TAG[st]+'</span>':'')+(pr===j?PRB:'')+'</div>'+sbadLine(s)+'</div>';
 }
+// a set value that can't be read gets a line under the set with an example; it stays until the value is fixed (Dec 29, was a 2-second toast)
+const SB_EX={kg:'62.5',reps:'8'};
+const sbadLine=s=>{const f=setBad(s);return f?'<div class="nbad small sbad" role="alert">צריך מספר ב'+(f==='kg'?'ק״ג':'חזרות')+', למשל '+SB_EX[f]+'</div>':''};
 function refreshSet(i,j){
   const e=S.cur.ex[i],prev=prevFor(e.n,S.cur.day,S.cur.id);
   const row=$('section[data-e="'+i+'"] .set[data-s="'+j+'"]');if(!row)return;
@@ -1151,6 +1167,7 @@ function refreshSet(i,j){
   const pr=row.querySelector('.prev');const old=pr.querySelector('.tag');old&&old.remove();
   pr.querySelector('.pr')?.remove();
   if(st){const t=document.createElement('span');t.className='tag';t.textContent=TAG[st];pr.appendChild(t)}
+  row.querySelector('.sbad')?.remove();{const l=sbadLine(s);if(l)row.insertAdjacentHTML('beforeend',l)}
   updPR(i);
   const doneSets=S.cur.ex.reduce((n,e)=>n+e.sets.filter(s=>s.done).length,0),all=S.cur.ex.reduce((n,e)=>n+e.sets.length,0);
   const c=$('.hero .num');if(c)c.textContent=doneSets+'/'+all;
@@ -1361,7 +1378,7 @@ $('#main').addEventListener('input',ev=>{
   if(t.dataset.note!=null){S.cur.ex[+t.dataset.note].note=t.value;dirty();return}
   const f=t.dataset.f;if(!f)return;const i=+t.closest('[data-e]').dataset.e,j=+t.closest('[data-s]').dataset.s;
   const s=S.cur.ex[i].sets[j];s[f]=t.value.trim();
-  if(s.done&&setBad(s)){s.done=false;toast('זה לא נראה כמו מספר. אפשר לתקן ולסמן שוב')} // a set already marked done never keeps (or saves) a value no history could read
+  if(s.done&&setBad(s)){s.done=false} // a set already marked done never keeps (or saves) a value no history could read
   dirty();refreshSet(i,j);
 });
 $('#main').addEventListener('click',ev=>{
@@ -1395,6 +1412,7 @@ function missMark(){const st=missNow();let n=0;
       const i=L.findIndex(e=>e.dataset.q===missAt),end=scrollY+innerHeight>=document.documentElement.scrollHeight-2;
       const nx=(end&&i>=0&&L[i].getBoundingClientRect().top>top-24?L[i+1]:L.find(e=>e.getBoundingClientRect().top>top+24))||L[0];missAt=nx.dataset.q;scrollTo({top:Math.max(0,scrollY+nx.getBoundingClientRect().top-top),behavior:'smooth'});
       const t=nx.querySelector('label,.ql');if(t){t.tabIndex=-1;t.focus({preventScroll:true})}}; // the title takes focus: no keyboard pops up and the page doesn't jump
+    new MutationObserver(missPlace).observe($('#rest'),{attributes:true,attributeFilter:['class']});
     addEventListener('scroll',missPlace,{passive:true});addEventListener('resize',missPlace);
     document.addEventListener('focusin',missPlace);document.addEventListener('focusout',()=>setTimeout(missPlace,50))}
   missBox.dataset.n=n;missBox.querySelector('.mcnt').textContent=n;missBox.querySelector('#mnext').setAttribute('aria-label','לשאלה הבאה שחסרה. חסרות '+n);missPlace()}
@@ -1404,7 +1422,7 @@ function missPlace(){if(!missBox)return;cancelAnimationFrame(missRaf);missRaf=re
   missBox.hidden=!n||!!typing||!['daily','checkin'].includes(S.tab)||!!document.querySelector('#sheet:not([hidden])');if(missBox.hidden)return;
   const nb=document.querySelector('nav');
   // find a free spot: from just above the tab bar upwards, the first place with no answer button or field under the arrow; if none, it fades and lets taps through
-  const nh=nb&&nb.getClientRects().length?nb.getBoundingClientRect().height:0,b=missBox.querySelector('#mnext').getBoundingClientRect(),H=innerHeight,base=nh+10;
+  const nh=nb&&nb.getClientRects().length?nb.getBoundingClientRect().height:0,b=missBox.querySelector('#mnext').getBoundingClientRect(),H=innerHeight,base=nh+10+(document.querySelector('#rest.on')?84:0); // above the rest bar while it shows; counted here and not by a CSS shift, so the free spot is checked where the arrow really is (Dec 29: it covered the save button)
   const hit=y0=>[[b.left+b.width/2,y0+b.height/2],[b.left+3,y0+3],[b.right-3,y0+3],[b.left+3,y0+b.height-3],[b.right-3,y0+b.height-3]].some(([x,y])=>document.elementsFromPoint(x,y).some(e=>!missBox.contains(e)&&e.closest('#main')&&e.closest('button,input,textarea,select,a,.seg')));
   let off=-1;for(let o=0;o<=Math.min(240,H*0.35);o+=6){if(!hit(H-base-o-b.height)){off=o;break}}
   missBox.style.bottom=(base+Math.max(0,off))+'px';missBox.classList.toggle('under',off<0)})}
@@ -1416,8 +1434,9 @@ function pushRow(){const P=PUSH();if(!P)return'';const st=P.state();if(st==='on'
     (st!=='busy'?'<button class="lnk small" data-pushhide="'+st+'">'+(st==='off'?'לא עכשיו':'הבנתי')+'</button>':'')+'</div></div>'}
 // a set field that no history, record or graph could read ("80..5", "8-10"); minus is allowed only in the weight (an assisted machine)
 const setBad=s=>['kg','reps'].find(f=>String(s[f]??'').replace(NUMWS,'')!==''&&(num(s[f])==null||f==='reps'&&num(s[f])<0));
+$('#main').addEventListener('change',ev=>{const t=ev.target;if(S.tab==='daily'&&t.dataset&&t.dataset.k)dBadAt(t)});
 $('#main').addEventListener('change',ev=>{const t=ev.target;if(S.tab!=='workout'||!S.cur||!t.dataset.f)return;const i=+t.closest('[data-e]').dataset.e,j=+t.closest('[data-s]').dataset.s,s=S.cur.ex[i].sets[j];
-  if(s.done&&setBad(s)){s.done=false;dirty();refreshSet(i,j);toast('זה לא נראה כמו מספר. אפשר לתקן ולסמן שוב')}}); // a done set changed into something unreadable
+  if(s.done&&setBad(s)){s.done=false;dirty();refreshSet(i,j)}}); // a done set changed into something unreadable
 function workoutClick(b){
   if(b.id==='pushon'){const P=PUSH();if(!P)return;const pr=P.enable(); // straight from the tap: iPhone asks for permission only then
     keepScroll(renderWorkout);pr.then(st=>{toast(st==='on'?'מעולה, הטלפון יתריע כשהמנוחה נגמרת':st==='denied'?'ההתראות לא אושרו. אפשר לשנות בהגדרות הטלפון':'לא הצלחתי להפעיל התראות. אפשר לנסות שוב');if(S.tab==='workout')keepScroll(renderWorkout)});return}
@@ -1434,7 +1453,7 @@ function workoutClick(b){
       const row=b.closest('.set'),ins=row.querySelectorAll('input');
       ins.forEach(inp=>{if(!inp.value&&inp.placeholder&&!isNaN(Number(inp.placeholder))){inp.value=inp.placeholder;s[inp.dataset.f]=inp.placeholder}});
       if(num(s.kg)==null&&num(s.reps)==null&&!setBad(s)){toast('צריך לרשום ק״ג או חזרות');ins[0].focus();return}
-      const bf=setBad(s);if(bf){toast('זה לא נראה כמו מספר. אפשר לתקן ולסמן שוב');row.querySelector('[data-f='+bf+']').focus();return}
+      const bf=setBad(s);if(bf){refreshSet(i,j);row.querySelector('[data-f='+bf+']').focus();return}
       s.done=true;if(!S.cur.startedAt){S.cur.startedAt=Date.now();refreshWtime()}dirty();refreshSet(i,j);
       const last=i===S.cur.ex.length-1&&j===e.sets.length-1;
       const all=S.cur.ex.every(x=>x.sets.every(y=>y.done));
@@ -1473,6 +1492,12 @@ $('#rwok').onclick=()=>{let t=wheelVal($('#wm'))*60+wheelVal($('#ws'));if(t<5)t=
 $('#rwno').onclick=closeWheel;
 // a sheet or question that closes under the finger: the rest of a double or triple tap must not reach the page behind it (found Dec 27:
 // two taps on אישור in a wheel, the second landed on the tab bar). For 350 ms after any dialog closes (longer than the gap inside a double or triple tap), a tap outside an open dialog does nothing.
+// the keyboard is open when the visible height shrinks with a field focused (iPhone: the visual viewport; Android: the page itself); then the
+// daily log's save bar goes back to its place at the end, so it doesn't take room above the keyboard
+let kbMaxH=innerHeight;function kbCheck(){kbMaxH=Math.max(kbMaxH,innerHeight);const vv=window.visualViewport,f=document.activeElement,typing=!!(f&&f.matches&&f.matches('#main input,#main textarea'));
+  const small=(vv?vv.height:innerHeight)<Math.min(innerHeight,kbMaxH)*0.78||innerHeight<kbMaxH*0.78;document.body.classList.toggle('ktyping',typing&&small)}
+addEventListener('focusin',()=>setTimeout(kbCheck,350));addEventListener('focusout',()=>setTimeout(kbCheck,50));addEventListener('resize',kbCheck);window.visualViewport&&visualViewport.addEventListener('resize',kbCheck);
+addEventListener('orientationchange',()=>{kbMaxH=0;setTimeout(kbCheck,400)});
 let tapShield=0;
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='attributes'){const t=m.target;if(t.hidden&&t.matches&&t.matches('[role=dialog],#sheet'))tapShield=Date.now()+350}
   else m.removedNodes.forEach(n=>{if(n.nodeType===1&&n.matches&&(n.matches('[role=dialog]')||n.querySelector('[role=dialog]')))tapShield=Date.now()+350})}})
@@ -1819,7 +1844,8 @@ function dDirty(){const v=S.dailyDraft;if(!v||v._cid!==S.cid||!S.loaded.daily||!
 function ldSave(){const v=S.dailyDraft;if(v&&dDirty()){const {_date,_cid,_edited,_base,...draft}=v;store.set('dd',{cid:_cid,date:_date,draft,base:_base})}else{const ld=store.get('dd',null);if(ld&&(!v||(ld.cid===v._cid&&ld.date===v._date)))store.set('dd',null)}}
 // the same day saved meanwhile from another phone or by the coach: a field this draft didn't touch takes what is saved now, instead of being wiped by the older copy
 function dRebase(v,sv){const b=v._base||{};for(const q of QS){const k=q[1];if(q[0]!=='sec'&&dNorm(v[k])===dNorm(b[k])){if(sv[k]==null)delete v[k];else v[k]=sv[k]}}v._base={...sv}}
-function dMark(){const e=$('#ddirty');if(e)e.hidden=!dDirty();ldSave();missMark()}
+function dCountTxt(v){const req=QS.filter(q=>q[0]!=='sec'&&dReq(q[1],v)).map(q=>q[1]),miss=dMissing(v);return'<span class="num">'+(req.length-miss.length)+'</span> מתוך <span class="num">'+req.length+'</span> נענו'}
+function dMark(){const e=$('#ddirty');if(e)e.hidden=!dDirty();const c=$('#dcount');if(c&&S.dailyDraft)c.innerHTML=dCountTxt(S.dailyDraft);ldSave();missMark()}
 function askLeave(next){
   $('#leave')?.remove();const v=S.dailyDraft,ov=document.createElement('div');ov.id='leave';
   ov.innerHTML='<div class="lvb" role="dialog" aria-modal="true" aria-labelledby="lvt"><p id="lvt">יש שינויים שלא נשמרו ביומן של '+esc(heDay(v._date))+' '+esc(heDate(v._date))+'</p><div class="col"><button class="btn pri" data-lv="save">לשמור ולהמשיך</button><button class="btn" data-lv="drop">להמשיך בלי לשמור</button><button class="btn ghost" data-lv="stay">להישאר ביומן</button></div></div>';
@@ -2060,7 +2086,8 @@ function renderDaily(){
     h+=qField(q,v[q[1]]).replace('<div class="q">','<div class="q'+(dReq(q[1],v)?' rq':'')+(saved&&dMissing(v).includes(q[1])?' miss':'')+'" data-q="'+q[1]+'">');
   }
   if(open)h+='</section>';
-  h+='<div class="savebar"><div id="ddirty" class="small" style="color:var(--mid);font-weight:600;margin-bottom:6px"'+(dDirty()?'':' hidden')+'>יש שינויים שלא נשמרו</div><button class="btn pri big" id="dsave">שמירה</button></div>';
+  // the save button stays above the tabs, with how many required questions of the day are answered (Dec 29)
+  h+='<div class="savebar dbar"><div class="dcnt"><span id="dcount">'+dCountTxt(v)+'</span><span id="ddirty" class="small"'+(dDirty()?'':' hidden')+'>יש שינויים שלא נשמרו</span></div><button class="btn pri" id="dsave">שמירה</button></div>';
   m.innerHTML=h;missMark();
 }
 const REQ='<span class="req" aria-hidden="true">*</span><span class="srx rqs">, חובה</span><span class="srx msr">, חסר</span>';
@@ -2131,7 +2158,7 @@ $('#main').addEventListener('change',ev=>{
 });
 $('#main').addEventListener('input',ev=>{
   const t=ev.target;
-  if(S.tab==='daily'&&t.dataset.k){if(t.getAttribute('aria-invalid')){t.removeAttribute('aria-invalid');t.parentElement.querySelector('.nbad')?.remove()}S.dailyDraft[t.dataset.k]=t.value;S.dailyDraft._edited=1;snap();dMark()}
+  if(S.tab==='daily'&&t.dataset.k){if(t.getAttribute('aria-invalid'))dBadAt(t);S.dailyDraft[t.dataset.k]=t.value;S.dailyDraft._edited=1;snap();dMark()}
   if(t.id==='bugtxt'){S.bugTxt=t.value;bugKeep()}
   if(S.tab==='coach'){const P=S.planDraft;
     if(P&&t.dataset.pd){const [i,k]=t.dataset.pd.split('|');if(P.days[+i]){P.days[+i][k]=t.value;pdMark()}}
@@ -2143,9 +2170,13 @@ $('#main').addEventListener('input',ev=>{
   if(S.tab==='checkin'&&t.dataset.ck){S.ciDraft[t.dataset.ck]=t.value;snap();ciKeep();missMark()}
 });
 // a number field that holds something else, or less than zero: said at the field, and nothing is saved. Every way to save goes through here
+const DB_EX={weight:'82.5',protein:'160',carbs:'250',fat:'70',steps:'9000',sleepH:'7.5'};
+const dBadLine=k=>'<div class="nbad small" role="alert" data-nb="'+k+'">צריך מספר, למשל '+(DB_EX[k]||'7')+'</div>';
+function dBadAt(t){const k=t.dataset.k,q=QS.find(x=>x[1]===k);if(!q||q[0]!=='num')return;const v=String(t.value||''),bad=v.replace(NUMWS,'')!==''&&noNum(v);const l=t.parentElement.querySelector('.nbad[data-nb="'+k+'"],.nbad');
+  if(bad&&!l){t.insertAdjacentHTML('afterend',dBadLine(k));t.setAttribute('aria-invalid','true')}else if(!bad&&l){l.remove();t.removeAttribute('aria-invalid')}}
 function dBad(){const v=S.dailyDraft,bad=QS.find(q=>q[0]==='num'&&applies(q[1],v)&&v[q[1]]!=null&&String(v[q[1]]).replace(NUMWS,'')!==''&&noNum(v[q[1]]));if(!bad)return false;
   const f=document.querySelector('[data-k="'+bad[1]+'"]');document.querySelectorAll('.nbad').forEach(x=>x.remove());
-  if(f){f.insertAdjacentHTML('afterend','<div class="nbad small" role="alert">זה לא נראה כמו מספר. אפשר לתקן ולשמור שוב.</div>');f.setAttribute('aria-invalid','true');f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return true}
+  if(f){f.insertAdjacentHTML('afterend',dBadLine(bad[1]));f.setAttribute('aria-invalid','true');f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return true}
 function dailyClick(b){
   if(b.dataset.k&&b.dataset.v!=null){const k=b.dataset.k,cur=S.dailyDraft[k];S.dailyDraft[k]=cur===b.dataset.v?'':b.dataset.v;S.dailyDraft._edited=1;
     b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.dailyDraft[k]===x.dataset.v));snap();dMark();
@@ -2157,7 +2188,7 @@ function dailyClick(b){
   if((b.id==='dsave'||b.id==='dsave2')&&dBad())return;
   if(b.id==='dsave2'){saveDaily(document.getElementById('dsave'));return}
   if(b.id==='dsave'){const v=S.dailyDraft,miss=[['weight','משקל'],['steps','צעדים']].filter(([k])=>v[k]==null||String(v[k]).trim()==='');
-    if(miss.length&&!document.querySelector('.dwarn')){b.parentElement.insertAdjacentHTML('beforebegin','<div class="dwarn" role="alert"><p>לא מילאת '+miss.map(x=>x[1]).join(' ו')+'. לשמור בכל זאת?</p><div class="row"><button class="btn pri" id="dsave2">שמירה בכל זאת</button><button class="btn" id="dback" data-k="'+miss[0][0]+'">חזרה למילוי</button></div></div>');return}}
+    if(miss.length&&!document.querySelector('.dwarn')){b.parentElement.insertAdjacentHTML('beforebegin','<div class="dwarn" role="alert"><p>לא מילאת '+miss.map(x=>x[1]).join(' ו')+'. לשמור בכל זאת?</p><div class="row"><button class="btn pri" id="dsave2">שמירה בכל זאת</button><button class="btn" id="dback" data-k="'+miss[0][0]+'">חזרה למילוי</button></div></div>');document.querySelector('.dwarn[role=alert]')?.scrollIntoView({block:'center'});return}}
   if(b.id==='dsave')saveDaily(b);
 }
 async function saveDaily(b){
