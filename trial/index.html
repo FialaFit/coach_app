@@ -824,6 +824,44 @@ html #main .dbar #dsave.saved{min-width:100px;padding:0;display:inline-flex;alig
 html #main .dbar #dsave.saved svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:dchk .32s cubic-bezier(.4,0,.2,1) .05s forwards}
 @keyframes dchk{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){html #main .dbar #dsave.saved svg{animation:none;stroke-dashoffset:0}}
+
+/* ===================== Dec 30: the look (design direction, trial; not his pick yet) =====================
+   One tonal colour family from the brand colour, the same soft shapes everywhere, the photo fading into the colour, big light numbers.
+   html[data-look] is set by index.html: petrol everywhere; the trial copy also offers copper and midnight. To undo: delete this block. */
+html:root[data-look=petrol]{--bg:#e6eef0;--bg2:#f3f7f8;--card:#ffffff;--line:#d6e2e5;--acc:#0b5563;--onacc:#fff;--bar:#042a31;--g1:#042a31;--g2:#0d6573;--btn2:#0d6573;--field:#eef4f5;--hi:#a85b2a;--up:#0b5563;--chl:#0b5563;--tint:4 42 49;--sh:.28;--sh1:.05;--onhi:#fff}
+html:root[data-look=petrol][data-mode=dark]{--bg:#061316;--bg2:#0a1c20;--card:#0f2429;--line:#1d3a41;--acc:#5fb6c4;--onacc:#03171b;--bar:#031a1f;--g1:#031a1f;--g2:#0b4d58;--btn2:#5fb6c4;--field:#14303a;--hi:#e39d6b;--up:#5fb6c4;--chl:#5fb6c4;--tint:0 0 0;--sh:.8;--sh1:.4;--onhi:#140c06}
+html:root[data-look=copper]{--bg:#ece7e1;--bg2:#f6f2ed;--card:#fffdfa;--line:#e2d9cf;--acc:#9a5226;--onacc:#fff;--bar:#141312;--g1:#141312;--g2:#3b302a;--btn2:#6b3517;--field:#f3eee8;--hi:#9a5226;--up:#9a5226;--chl:#9a5226;--tint:40 28 20;--sh:.28;--sh1:.05;--onhi:#fff}
+html:root[data-look=copper][data-mode=dark]{--bg:#100f0e;--bg2:#171513;--card:#1e1b19;--line:#332d28;--acc:#d9915e;--onacc:#1a0f08;--bar:#0a0908;--g1:#0a0908;--g2:#2e241d;--btn2:#d9915e;--field:#26221f;--hi:#d9915e;--up:#d9915e;--chl:#d9915e;--tint:0 0 0;--sh:.8;--sh1:.4;--onhi:#140c06}
+html:root[data-look=midnight]{--bg:#e7eaf2;--bg2:#f3f5f9;--card:#ffffff;--line:#d8dde9;--acc:#1f2f63;--onacc:#fff;--bar:#070d24;--g1:#070d24;--g2:#1f2f63;--btn2:#0b1430;--field:#eef1f7;--hi:#8a6d22;--up:#1f2f63;--chl:#1f2f63;--tint:10 18 48;--sh:.28;--sh1:.05;--onhi:#fff}
+html:root[data-look=midnight][data-mode=dark]{--bg:#060914;--bg2:#0a0f20;--card:#10172c;--line:#1f2945;--acc:#cdb06a;--onacc:#141005;--bar:#04060f;--g1:#04060f;--g2:#1a2754;--btn2:#cdb06a;--field:#161f38;--hi:#cdb06a;--up:#cdb06a;--chl:#cdb06a;--tint:0 0 0;--sh:.8;--sh1:.4;--onhi:#140c06}
+html[data-look] body{background:linear-gradient(180deg,var(--bg) 0,var(--bg2) 60%) fixed!important}
+html[data-look] header{background:linear-gradient(120deg,var(--g1),var(--g2))!important}
+html[data-look] #main>.hero:first-child{background:linear-gradient(120deg,var(--g1),var(--g2))!important;box-shadow:none!important;border-radius:0 0 28px 28px!important;margin-bottom:14px}
+html[data-look] body.homeph #main>.hero:first-child{background:#07090b!important;border-radius:0!important;margin-bottom:-96px}
+html[data-look] body.homeph #main>.hero:first-child::after{background:linear-gradient(rgb(7 9 11/.5),rgb(7 9 11/0) 22%,rgb(7 9 11/0) 40%,color-mix(in srgb,var(--g2) 67%,transparent) 68%,var(--bg) 100%)!important}
+html[data-look] :is(.card,.stat,.mini,.homego,.banner,.wclock,.note,.sc,.ccard,.client,.dwarn,.fill7 button,.fill7>*){border-radius:20px!important}
+html[data-look] .card{border-top:0!important;box-shadow:0 1px 1px rgb(var(--tint)/var(--sh1)),0 10px 30px -14px rgb(var(--tint)/var(--sh))!important;margin-bottom:12px!important}
+html[data-look] :is(.btn,.chip,.seg button,.seg,.seg3,.seg3 button,.cpick,.pill,.tpill,#login .pri){border-radius:999px!important}
+html[data-look] :is(.btn.pri,#login .pri){background:linear-gradient(120deg,var(--acc),var(--btn2))!important;color:var(--onacc)!important;border:0!important}
+html[data-look] .set{border-radius:16px!important}
+html[data-look] :is(.q input,.q textarea,.q select,.macin input,.set input,#login input){border-radius:12px!important;background:var(--field)!important;border:1px solid transparent!important;padding-inline:12px!important}
+html[data-look] :is(.q input,.set input)[aria-invalid=true]{border-color:var(--miss)!important}
+html[data-look] #login input{min-height:50px}
+html[data-look] :is(.q input,.q textarea,.set input,#login input):focus{border-color:var(--acc)!important}
+html[data-look] nav{border-radius:24px 24px 0 0!important;border-top:0!important;box-shadow:0 -8px 30px -12px rgb(var(--tint)/var(--sh))!important;background:var(--card)!important}
+html[data-look] nav [aria-current=page]{color:var(--acc)!important}
+html[data-look] nav .tmark{background:var(--acc)!important;border-radius:0 0 4px 4px}
+html[data-look] #main .savebar.dbar{border-radius:20px 20px 0 0!important;border-top:0!important}
+html[data-look] .cbx.on:not(.part),html[data-look] .fill7 .on:not(.part) .o{background:var(--hi)!important;border-color:var(--hi)!important;color:var(--onhi)!important}
+html[data-look] .set.done .ok::before{background:var(--acc)!important;border-color:var(--acc)!important}
+html[data-look] .set.done .ok svg{stroke:var(--onacc)!important}
+html[data-look] .set .prev .pr{color:var(--hi)!important}
+html[data-look] .set.done:has(.prev .pr) .ok::before{background:var(--hi)!important;border-color:var(--hi)!important}
+html[data-look] .set.done:has(.prev .pr) .ok svg{stroke:var(--onhi)!important}
+html[data-look] #login{background:var(--bg)!important}
+html[data-look] :is(.stat .v,.mini .v){font-weight:300}
+html .looksw .t{font-weight:700;margin-bottom:8px}html .looksw .row{display:flex;flex-wrap:wrap;gap:8px}
+html .looksw .chip[aria-pressed=true]{background:var(--acc)!important;color:var(--onacc)!important;border-color:var(--acc)!important}
 </style><!--/design-->
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
 <script src="design/motion.js?v=9" defer></script>
@@ -1865,7 +1903,7 @@ function askLeave(next){
   ov.onclick=async e=>{const b=e.target.closest('[data-lv]');if(!b){if(e.target===ov)ov.remove();return}const k=b.dataset.lv;
     if(k==='stay'){ov.remove();return}
     if(k==='save'&&dBad()){ov.remove();return}
-    if(k==='save'){b.disabled=true;b.textContent='שומר…';const ok=await saveDaily($('#dsave'));ov.remove();if(ok)next();return}
+    if(k==='save'){b.disabled=true;b.textContent='שומר…';const ok=await saveDaily($('#dsave'),true);ov.remove();if(ok)next();return}
     S.dailyDraft=null;store.set('dd',null);ov.remove();next()};
   ov.querySelector('[data-lv=save]').focus()}
 addEventListener('beforeunload',e=>{if(S.tab==='daily'&&dDirty()){e.preventDefault();e.returnValue=''}});
@@ -1939,8 +1977,16 @@ function renderHome(){
       '<div class="small muted">באיזה מסך?</div><div class="chips" role="group" aria-label="באיזה מסך" style="margin:4px 0 8px">'+Object.entries(SCR).map(([k,l])=>'<button class="chip" data-bscr="'+k+'" aria-pressed="'+(k===sc)+'">'+esc(l)+'</button>').join('')+'</div>'+
       '<textarea id="bugtxt" rows="4" style="width:100%;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:8px 10px" placeholder="למשל: לחצתי על שמירה ביומן והמשקל לא נשמר">'+esc(S.bugTxt)+'</textarea>'+
       '<div class="hrow" style="margin-top:8px;justify-content:flex-start"><button class="btn pri" data-bugsend="1">שליחה</button><button class="btn ghost" data-bugx="1">ביטול</button></div></div>'}
+  if(window.APP_TRIAL)h+=lookCard();
   m.innerHTML=h;
 }
+// the look (Dec 30 design direction, not his pick yet): one tonal colour family, soft shapes, photo into colour, big numbers.
+// Deep petrol is the start; the trial copy shows a small switch to try graphite-copper and midnight blue on the phone.
+const LOOKS={petrol:'פטרול עמוק',copper:'גרפיט ונחושת',midnight:'כחול לילה'};
+const lookNow=()=>{const v=store.get('look','petrol');return LOOKS[v]?v:'petrol'};
+document.documentElement.dataset.look=window.APP_TRIAL?lookNow():'petrol';
+function lookCard(){const k=lookNow();return'<div class="card looksw"><div class="t">מראה (רק בגרסת הניסיון)</div><div class="row" role="group" aria-label="מראה">'+Object.entries(LOOKS).map(([v,l])=>'<button class="chip" data-lookset="'+v+'" aria-pressed="'+(v===k)+'">'+l+'</button>').join('')+'</div></div>'}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lookset]');if(!b||!window.APP_TRIAL)return;const v=b.dataset.lookset;if(!LOOKS[v])return;store.set('look',v);document.documentElement.dataset.look=v;document.querySelectorAll('[data-lookset]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lookset===v)))});
 function todoCard(t){if(S.tdEdit&&S.tdDraft)return todoEdit();const td=todoDay(S.cid,t,S.todo,S.prefs);
   return'<section class="card todo" aria-label="משימות להיום"><div class="hrow"><span class="t" style="font-weight:600">משימות להיום</span><span class="tdhd">'+(td.all.length?'<span class="small muted"><span class="num">'+td.n+'</span> מתוך <span class="num">'+td.all.length+'</span></span>':'')+'<button class="lnk small tdedb" data-tdedit="1">עריכה</button></span></div>'+
    (td.all.length?td.all.map(x=>{const on=!!td.done[x.id];return'<div class="tdrow"><button class="tdck'+(on?' on':'')+'" data-tdk="'+esc(x.id)+'" role="checkbox" aria-checked="'+on+'"><span class="cbx'+(on?' on':'')+'" aria-hidden="true">'+(on?CHK:'')+'</span><span class="tdt">'+esc(x.own?x.t:todoText(S.cid,x))+'</span></button>'+
@@ -2203,14 +2249,14 @@ function dailyClick(b){
     if(miss.length&&!document.querySelector('.dwarn')){b.parentElement.insertAdjacentHTML('beforebegin','<div class="dwarn" role="alert"><p>לא מילאת '+miss.map(x=>x[1]).join(' ו')+'. לשמור בכל זאת?</p><div class="row"><button class="btn pri" id="dsave2">שמירה בכל זאת</button><button class="btn" id="dback" data-k="'+miss[0][0]+'">חזרה למילוי</button></div></div>');document.querySelector('.dwarn[role=alert]')?.scrollIntoView({block:'center'});return}}
   if(b.id==='dsave')saveDaily(b);
 }
-async function saveDaily(b){
+async function saveDaily(b,away){ // away: the page is about to leave the daily log, so the check won't be seen and the toast says it
   if(!S.db){toast('אין חיבור לשמירה');return false}
   const v0=S.dailyDraft,{_date,_cid}=v0,out={date:_date,savedAt:Date.now()};b.disabled=true;b.textContent='שומר…';
   try{const g=await S.db.doc('clients/'+_cid+'/daily/'+_date).get();dRebase(v0,g.exists?g.data():{});const data={...v0},was=JSON.stringify(v0);
   for(const q of QS){if(q[0]==='sec')continue;if(!applies(q[1],data))continue; // answers left from before switching the workout answer are not kept
     const v=data[q[1]];if(v!==''&&v!=null)out[q[1]]=q[0]==='num'?((q[1]==='steps'?stepsN(v):num(v))??String(v)):String(v)}
-  await S.db.doc('clients/'+_cid+'/daily/'+_date).set(out);S.daily[_date]=out;toast('היומן נשמר ✓');
-    if(S.dailyDraft&&S.dailyDraft._cid===_cid&&S.dailyDraft._date===_date&&JSON.stringify(S.dailyDraft)!==was){b.disabled=false;b.textContent='שמירה';dMark();return true} // typed something more while it was saving: keep it, still marked as unsaved
+  await S.db.doc('clients/'+_cid+'/daily/'+_date).set(out);S.daily[_date]=out;if(away)toast('היומן נשמר ✓');
+    if(S.dailyDraft&&S.dailyDraft._cid===_cid&&S.dailyDraft._date===_date&&JSON.stringify(S.dailyDraft)!==was){b.disabled=false;b.textContent='שמירה';dMark();if(!away)toast('היומן נשמר ✓');return true} // typed something more while it was saving: keep it, still marked as unsaved
     S.dSavedAt=Date.now();S.dailyDraft=null;{const ld=store.get('dd',null);if(ld&&ld.cid===_cid&&ld.date===_date)store.set('dd',null)}snap();if(S.tab==='daily')keepScroll(renderDaily);return true}
   catch(e){toast('השמירה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שמירה';return false}
 }
