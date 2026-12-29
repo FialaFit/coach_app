@@ -818,6 +818,12 @@ html body:has(#main .savebar.dbar) .uppill{bottom:calc(var(--navh,64px) + 66px +
 html[data-mode=dark] #main .savebar.dbar{box-shadow:0 -6px 16px rgb(0 0 0/.35)}
 /* the error line under a set spans the whole row */
 html .set .sbad{grid-column:1/-1;margin:2px 0 0}
+
+/* ===== Dec 30: the daily log's save button turns into a check after a real save ===== */
+html #main .dbar #dsave.saved{min-width:100px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:default}
+html #main .dbar #dsave.saved svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:dchk .32s cubic-bezier(.4,0,.2,1) .05s forwards}
+@keyframes dchk{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){html #main .dbar #dsave.saved svg{animation:none;stroke-dashoffset:0}}
 </style><!--/design-->
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
 <script src="design/motion.js?v=9" defer></script>
@@ -1844,8 +1850,14 @@ function dDirty(){const v=S.dailyDraft;if(!v||v._cid!==S.cid||!S.loaded.daily||!
 function ldSave(){const v=S.dailyDraft;if(v&&dDirty()){const {_date,_cid,_edited,_base,...draft}=v;store.set('dd',{cid:_cid,date:_date,draft,base:_base})}else{const ld=store.get('dd',null);if(ld&&(!v||(ld.cid===v._cid&&ld.date===v._date)))store.set('dd',null)}}
 // the same day saved meanwhile from another phone or by the coach: a field this draft didn't touch takes what is saved now, instead of being wiped by the older copy
 function dRebase(v,sv){const b=v._base||{};for(const q of QS){const k=q[1];if(q[0]!=='sec'&&dNorm(v[k])===dNorm(b[k])){if(sv[k]==null)delete v[k];else v[k]=sv[k]}}v._base={...sv}}
+// the save button turns into a check for a moment, only after the save really went through (his ask Dec 29, from a reel); typing again brings the word back
+const DSAVED_MS=1800,DCHK='<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>';
+function dSaveBtn(){const on=S.dSavedAt&&Date.now()-S.dSavedAt<DSAVED_MS&&!dDirty();
+  if(on){clearTimeout(S.dSavedT);S.dSavedT=setTimeout(dUnsave,DSAVED_MS-(Date.now()-S.dSavedAt))}
+  return on?'<button class="btn pri saved" id="dsave" aria-disabled="true" aria-label="היומן נשמר">'+DCHK+'</button>':'<button class="btn pri" id="dsave">שמירה</button>'}
+function dUnsave(){S.dSavedAt=0;clearTimeout(S.dSavedT);const b=$('#dsave');if(b&&b.classList.contains('saved')){b.classList.remove('saved');b.removeAttribute('aria-disabled');b.removeAttribute('aria-label');b.textContent='שמירה'}}
 function dCountTxt(v){const req=QS.filter(q=>q[0]!=='sec'&&dReq(q[1],v)).map(q=>q[1]),miss=dMissing(v);return'<span class="num">'+(req.length-miss.length)+'</span> מתוך <span class="num">'+req.length+'</span> נענו'}
-function dMark(){const e=$('#ddirty');if(e)e.hidden=!dDirty();const c=$('#dcount');if(c&&S.dailyDraft)c.innerHTML=dCountTxt(S.dailyDraft);ldSave();missMark()}
+function dMark(){const e=$('#ddirty');if(e)e.hidden=!dDirty();if(dDirty()&&S.dSavedAt)dUnsave();const c=$('#dcount');if(c&&S.dailyDraft)c.innerHTML=dCountTxt(S.dailyDraft);ldSave();missMark()}
 function askLeave(next){
   $('#leave')?.remove();const v=S.dailyDraft,ov=document.createElement('div');ov.id='leave';
   ov.innerHTML='<div class="lvb" role="dialog" aria-modal="true" aria-labelledby="lvt"><p id="lvt">יש שינויים שלא נשמרו ביומן של '+esc(heDay(v._date))+' '+esc(heDate(v._date))+'</p><div class="col"><button class="btn pri" data-lv="save">לשמור ולהמשיך</button><button class="btn" data-lv="drop">להמשיך בלי לשמור</button><button class="btn ghost" data-lv="stay">להישאר ביומן</button></div></div>';
@@ -2087,7 +2099,7 @@ function renderDaily(){
   }
   if(open)h+='</section>';
   // the save button stays above the tabs, with how many required questions of the day are answered (Dec 29)
-  h+='<div class="savebar dbar"><div class="dcnt"><span id="dcount">'+dCountTxt(v)+'</span><span id="ddirty" class="small"'+(dDirty()?'':' hidden')+'>יש שינויים שלא נשמרו</span></div><button class="btn pri" id="dsave">שמירה</button></div>';
+  h+='<div class="savebar dbar"><div class="dcnt"><span id="dcount">'+dCountTxt(v)+'</span><span id="ddirty" class="small"'+(dDirty()?'':' hidden')+'>יש שינויים שלא נשמרו</span></div>'+dSaveBtn()+'</div>';
   m.innerHTML=h;missMark();
 }
 const REQ='<span class="req" aria-hidden="true">*</span><span class="srx rqs">, חובה</span><span class="srx msr">, חסר</span>';
@@ -2185,7 +2197,7 @@ function dailyClick(b){
   if(b.id==='wthist'){shAll=false;wRange=phaseOn(S.cid,today())?'ph':'3m';showWeight();return}
   if(b.dataset.fday){const nd=b.dataset.fday,goDay=()=>{S.dailyDate=nd;S.dailyPicked=nd!==today();S.dailyDraft=null;renderDaily();savePos()};if(nd!==S.dailyDate&&dDirty()){askLeave(goDay);return}goDay();return}
   if(b.id==='dback'){const k=b.dataset.k;$('.dwarn')?.remove();const f=document.querySelector('[data-k="'+k+'"]');if(f){f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return}
-  if((b.id==='dsave'||b.id==='dsave2')&&dBad())return;
+  if(b.id==='dsave'&&b.classList.contains('saved'))return;if((b.id==='dsave'||b.id==='dsave2')&&dBad())return;
   if(b.id==='dsave2'){saveDaily(document.getElementById('dsave'));return}
   if(b.id==='dsave'){const v=S.dailyDraft,miss=[['weight','משקל'],['steps','צעדים']].filter(([k])=>v[k]==null||String(v[k]).trim()==='');
     if(miss.length&&!document.querySelector('.dwarn')){b.parentElement.insertAdjacentHTML('beforebegin','<div class="dwarn" role="alert"><p>לא מילאת '+miss.map(x=>x[1]).join(' ו')+'. לשמור בכל זאת?</p><div class="row"><button class="btn pri" id="dsave2">שמירה בכל זאת</button><button class="btn" id="dback" data-k="'+miss[0][0]+'">חזרה למילוי</button></div></div>');document.querySelector('.dwarn[role=alert]')?.scrollIntoView({block:'center'});return}}
@@ -2199,7 +2211,7 @@ async function saveDaily(b){
     const v=data[q[1]];if(v!==''&&v!=null)out[q[1]]=q[0]==='num'?((q[1]==='steps'?stepsN(v):num(v))??String(v)):String(v)}
   await S.db.doc('clients/'+_cid+'/daily/'+_date).set(out);S.daily[_date]=out;toast('היומן נשמר ✓');
     if(S.dailyDraft&&S.dailyDraft._cid===_cid&&S.dailyDraft._date===_date&&JSON.stringify(S.dailyDraft)!==was){b.disabled=false;b.textContent='שמירה';dMark();return true} // typed something more while it was saving: keep it, still marked as unsaved
-    S.dailyDraft=null;{const ld=store.get('dd',null);if(ld&&ld.cid===_cid&&ld.date===_date)store.set('dd',null)}snap();if(S.tab==='daily')keepScroll(renderDaily);return true}
+    S.dSavedAt=Date.now();S.dailyDraft=null;{const ld=store.get('dd',null);if(ld&&ld.cid===_cid&&ld.date===_date)store.set('dd',null)}snap();if(S.tab==='daily')keepScroll(renderDaily);return true}
   catch(e){toast('השמירה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שמירה';return false}
 }
 
