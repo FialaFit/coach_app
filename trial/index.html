@@ -840,6 +840,12 @@ html .set .ok{position:relative}
 @keyframes prring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.6);opacity:0}}
 html .set.nextup [data-f=kg]{box-shadow:0 0 0 2px var(--acc)!important}
 @media (prefers-reduced-motion:reduce){html .set.prmo{animation:none}html .set.prmo .ok::after{display:none}}
+
+/* Dec 30: the sleep and nutrition lists, one row a day (ח׳ = protein, פ׳ = carbs, ש׳ = fat) */
+html .fdrow{align-items:center}
+html .fdrow .fdv{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:end}
+html .fdrow .fdm{color:var(--mut);white-space:nowrap}
+html .fdrow .fdm b{color:var(--ink);font-weight:600}
 </style><!--/design-->
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
 <script src="design/motion.js?v=9" defer></script>
@@ -1388,7 +1394,22 @@ function showWeight(){
   const svg=sh.querySelector('.chart svg');if(svg)bindScrub(svg);
   $('#shBack').focus();
 }
-function reShow(){if(shMode==='wt')showWeight();else if(shMode==='csess'&&csArgs)showCoachSess(...csArgs);else if(shMode==='cex'&&cexArgs)showCoachEx(...cexArgs);else showHist(shI,shSample)}
+// Dec 30 (his ask): every day's sleep hours, and every day's calories and protein / carbs / fat, one row a day like the weigh-ins. No graph.
+// A day shows when it has at least one readable value; a value that isn't a number (old text, a stray letter) shows as –, never as a wrong number.
+function showDays(kind){shMode=kind;const c=client(),N=7,sl=kind==='sl';
+  const rows=Object.values(S.daily).filter(d=>d&&d.date).map(d=>sl?{d:d.date,h:num(d.sleepH)}:{d:d.date,k:dayKcal(d),p:num(d.protein),c:num(d.carbs),f:num(d.fat)})
+    .filter(r=>sl?r.h!=null:(r.p!=null||r.c!=null||r.f!=null)).sort((a,b)=>b.d.localeCompare(a.d));
+  $('#shT').textContent=sl?'שעות שינה':'תזונה';$('#shS').textContent=c?.name||'';
+  const g=v=>v==null?'<span class="muted">–</span>':'<b class="num">'+esc(fmt(v))+'</b>';
+  let h='';
+  if(!rows.length)h='<div class="card muted">'+(sl?'עוד אין ימים עם שעות שינה ביומן.':'עוד אין ימים עם חלבון, פחמימות או שומן ביומן.')+' אחרי שימלאו ביומן היומי הם יופיעו כאן.</div>';
+  else{const show=rows.slice(0,shAll?rows.length:N);
+    h='<div class="card">'+(sl?'':'<div class="small muted" style="margin-bottom:4px">קלוריות לפי חלבון × 4, פחמימות × 4 ושומן × 9. ביום שחסר בו אחד מהשלושה, הקלוריות לא מחושבות.</div>')+show.map(r=>
+      '<div class="wrow'+(sl?'':' fdrow')+'"><span>'+esc(heDay(r.d))+' '+esc(heDate(r.d))+'</span>'+(sl?'<span>'+g(r.h)+' שעות</span>':
+       '<span class="fdv"><span>'+(r.k!=null?'<b class="num">'+esc(fmtN(r.k))+'</b> קל׳':'<span class="muted">– קל׳</span>')+'</span><span class="small fdm">ח׳ '+g(r.p)+' · פ׳ '+g(r.c)+' · ש׳ '+g(r.f)+'</span></span>')+'</div>').join('')+
+      (rows.length>N?'<button class="btn ghost" data-more="1" style="width:100%;margin-top:6px">'+(shAll?'הצג פחות':'הצג הכול ('+rows.length+')')+'</button>':'')+'</div>'}
+  const fresh=$('#sheet').hidden;$('#shC').innerHTML=h;if(fresh)shY=scrollY;const sh=$('#sheet');sh.hidden=false;if(fresh)sh.scrollTop=0;document.body.style.overflow='hidden';$('#shBack').focus()}
+function reShow(){if(shMode==='sl'||shMode==='fd')return showDays(shMode);if(shMode==='wt')showWeight();else if(shMode==='csess'&&csArgs)showCoachSess(...csArgs);else if(shMode==='cex'&&cexArgs)showCoachEx(...cexArgs);else showHist(shI,shSample)}
 function bindScrub(svg){ // slide sideways: the box follows the nearest workout; slide up/down: the page scrolls
   let down=false,last=-1;
   const at=x=>{const r=svg.getBoundingClientRect(),W=+svg.getAttribute('width');if(!r.width)return;const sx=(x-r.left)*W/r.width;
@@ -1949,8 +1970,8 @@ function calInfo(c,daily,date){ // average since the current targets were set, u
   const tgt=td==null?null:td===7?tr:td===0?rs:tr!=null&&rs!=null?(td*tr+(7-td)*rs)/7:null;
   return{e,from:e.from,n:ds.length,tgt,kcal:av(dayKcal),p:av(x=>num(x.protein)),c:av(x=>num(x.carbs)),f:av(x=>num(x.fat))}}
 function calStat(date){const c=client(),ci=calInfo(c,S.daily,date);if(!ci)return'';
-  return'<div class="stat calstat"><div><div class="k">קלוריות בממוצע</div><div class="k2">מאז קביעת היעד ב-'+esc(heDate(ci.from))+'</div></div>'+
-    '<div class="cv"><div class="v num">'+(ci.kcal!=null?fmtN(ci.kcal):'–')+'</div>'+(ci.n?'':'<div class="k2">עוד אין ימים עם חלבון, פחמימות ושומן</div>')+(ci.tgt!=null?'<div class="tg">יעד ממוצע: <span class="num">'+fmtN(ci.tgt)+'</span></div>':'')+'</div></div>'}
+  return'<button class="stat statbtn calstat" id="fdhist" aria-label="קלוריות בממוצע '+(ci.kcal!=null?fmtN(ci.kcal):'אין')+'. פתיחת ערכי התזונה לפי יום"><div><div class="k">קלוריות בממוצע</div><div class="k2">מאז קביעת היעד ב-'+esc(heDate(ci.from))+'</div></div>'+
+    '<div class="cv"><div class="v num">'+(ci.kcal!=null?fmtN(ci.kcal):'–')+'</div>'+(ci.n?'':'<div class="k2">עוד אין ימים עם חלבון, פחמימות ושומן</div>')+(ci.tgt!=null?'<div class="tg">יעד ממוצע: <span class="num">'+fmtN(ci.tgt)+'</span></div>':'')+'</div><span class="go">כל התזונה ‹</span></button>'}
 function renderHome(){
   const m=$('#main'),c=client();
   if(!c){m.innerHTML='<div class="empty">'+(S.loaded.clients?'עדיין אין מתאמנים במערכת.':'טוען…')+'</div>';return}
@@ -2188,8 +2209,8 @@ function fillRow(sel){const t=today();let h='<div class="fill7cap">7 הימים 
 // average sleep hours over the same rolling 7 days as the weight, vs the 7 days before; days without sleep hours don't count
 function sleepStat(cw,pw){const av=a=>{const v=a.map(d=>num(d.sleepH)).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
   const a=av(cw),b=av(pw),ch=a!=null&&b!=null?a-b:null,f=x=>(Math.round(x*10)/10).toFixed(1);
-  return'<div class="stat"><div class="k">שינה ממוצעת</div><div class="k2">בשבוע האחרון</div><div class="v num">'+(a!=null?f(a)+'<span style="font-size:15px;font-weight:600"> שעות</span>':'–')+'</div>'+
-   '<div class="d neu">'+(ch!=null?'<span class="num" dir="ltr">'+(ch>0?'+':ch<0?'−':'')+f(Math.abs(ch))+'</span> מהשבוע שלפני':'')+'</div></div>'}
+  return'<button class="stat statbtn" id="slhist" aria-label="שינה ממוצעת בשבוע האחרון '+(a!=null?f(a)+' שעות':'אין')+'. פתיחת כל ימי השינה"><div class="k">שינה ממוצעת</div><div class="k2">בשבוע האחרון</div><div class="v num">'+(a!=null?f(a)+'<span style="font-size:15px;font-weight:600"> שעות</span>':'–')+'</div>'+
+   '<div class="d neu">'+(ch!=null?'<span class="num" dir="ltr">'+(ch>0?'+':ch<0?'−':'')+f(Math.abs(ch))+'</span> מהשבוע שלפני':'')+'</div><span class="go">כל השינה ‹</span></button>'}
 function weekStats(date){
   const ws=addDays(date,-6),pws=addDays(ws,-7); // rolling: the 7 days ending on the chosen date, vs the 7 days before
   const days=n=>[...Array(7)].map((_,i)=>S.daily[addDays(n,i)]).filter(Boolean);
@@ -2198,7 +2219,7 @@ function weekStats(date){
   const ch=w!=null&&pwv!=null?w-pwv:null;
   return '<div class="stats" style="margin-bottom:12px">'+
    '<button class="stat statbtn" id="wthist" aria-label="משקל ממוצע בשבוע האחרון '+(w!=null?fmt(w):'אין')+'. פתיחת גרף המשקל"><div class="k">משקל ממוצע</div><div class="k2">בשבוע האחרון</div><div class="v num">'+(w!=null?fmt(w):'–')+'</div><div class="d neu">'+(ch!=null?'<span class="num" dir="ltr">'+(ch>0?'+':ch<0?'−':'')+fmt(Math.abs(ch))+'</span> מהשבוע שלפני':'<span class="muted">'+(n=>n===1?'יום אחד':n+' ימים')(cw.filter(d=>num(d.weight)!=null).length)+' עם משקל</span>')+'</div><span class="go">גרף משקל ‹</span></button>'+
-   stepStat(date,st)+calStat(date)+sleepStat(cw,pw)+'</div>';
+   stepStat(date,st)+calStat(date)+sleepStat(cw,pw)+'</div>'+(calInfo(client(),S.daily,date)?'':'<button class="lnk small" id="fdhist" style="display:block;margin:-4px 2px 12px">ערכי תזונה לפי יום ‹</button>');
 }
 // a photo or video is being chosen: the screen can redraw behind the phone's picker (an earlier photo finished uploading, a live update).
 // The field that opened the picker goes back into the new screen, otherwise the chosen file would land nowhere, without a word
@@ -2239,6 +2260,8 @@ function dailyClick(b){
     b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.dailyDraft[k]===x.dataset.v));snap();dMark();
     if(k==='trained')keepScroll(renderDaily); // show or hide the training-only questions
     return}
+  if(b.id==='slhist'){shAll=false;showDays('sl');return}
+  if(b.id==='fdhist'){shAll=false;showDays('fd');return}
   if(b.id==='wthist'){shAll=false;wRange=phaseOn(S.cid,today())?'ph':'3m';showWeight();return}
   if(b.dataset.fday){const nd=b.dataset.fday,goDay=()=>{S.dailyDate=nd;S.dailyPicked=nd!==today();S.dailyDraft=null;renderDaily();savePos()};if(nd!==S.dailyDate&&dDirty()){askLeave(goDay);return}goDay();return}
   if(b.id==='dback'){const k=b.dataset.k;$('.dwarn')?.remove();const f=document.querySelector('[data-k="'+k+'"]');if(f){f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return}
