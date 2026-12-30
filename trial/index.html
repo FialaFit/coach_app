@@ -878,14 +878,30 @@ html[data-look][data-mode=dark] .chead .cbar .chip[aria-pressed=true]{background
   <div class="shb"><h2 id="shT"></h2><div class="sub" id="shS"></div><div id="shC"></div></div>
 </div>
 
+<div id="fs" role="dialog" aria-modal="true" aria-labelledby="fsT" hidden></div>
 <nav aria-label="ניווט">
   <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5"/></svg>בית</button>
   <button data-tab="workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>אימון</button>
+  <button data-tab="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.500 3v18M17 21v-7h-2.500V8c0-3 1.200-5 2.500-5z"/></svg>תזונה</button>
   <button data-tab="daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M8 11h8M8 15h5"/></svg>יומן יומי</button>
   <button data-tab="checkin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>צ'ק אין</button>
+  <button data-tab="mine" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg>שלי</button>
   <button data-tab="coach" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></svg>מאמן</button>
 </nav>
 
+<script>window.FOOD_V="?v=cf82278f";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
+<script>/* The food diary is fetched only for the client who has it. Until then this small stand-in answers for it, so everyone else opens the app exactly as before. */
+(function(){var app,sid=null,st=0,T;
+var want=function(c){return!!c&&!!app&&app.S.clients[window.FOOD_ONLY]===c},pull=function(){if(st===1||st===2)return;st=1;F.D.ld.days=undefined;var s=document.createElement('script');s.src='food-all.js'+(window.FOOD_V||'');s.onload=function(){st=window.FOOD===F?3:2;if(st===3)fail()};s.onerror=function(){s.remove();fail()};document.head.appendChild(s)},
+fail=function(){st=3;F.D.ld.days={};clearTimeout(T);T=setTimeout(function(){if(st===3&&navigator.onLine!==false)pull()},15000);if(app)app.softRender()},
+need=function(c){if(!want(c))return false;pull();return true},none=function(){return''};
+var F=window.FOOD={stub:1,D:{ld:{}},on:function(){return true},has:need,goalOn:function(){return null},home:none,prefill:none,eqDaily:function(){return false},forDaily:function(){return null},queue:function(){return 0},applyQ:none,base:none,coachWho:none,
+coachLog:function(id){need(app&&app.S.clients[id]);return''},coachPick:function(id){need(app&&app.S.clients[id]);return''},
+sub:function(id){sid=id},init:function(a){app=a},
+render:function(){var m=app.$('#main');if(st===3){m.innerHTML='<div class="empty">יומן האוכל לא נטען. צריך חיבור לאינטרנט.<br><button class="btn" id="foodagain" style="margin-top:12px">לנסות שוב</button></div>';document.getElementById('foodagain').onclick=function(){pull();app.render()}}else m.innerHTML='<div class="empty">טוען את יומן האוכל…</div>'}};
+window.FOOD_READY=function(){var R=window.FOOD;clearTimeout(T);R.init(app);R.base();if(sid)R.sub(sid);app.navFood();app.softRender()};
+})();
+</script>
 <script>document.write('<script src="config.js'+FILE_T+'"><\/script>')</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script>document.write('<script src="backend.js'+FILE_T+'"><\/script>')</script>
@@ -1170,14 +1186,14 @@ function renderWorkout(){
   h+='<div class="hero"><div><div class="sub">'+esc(heDay(cur.date))+' · '+esc(heDate(cur.date))+(cur.finishedAt?' · הושלם ✓':'')+'</div><h1>'+esc(d.name||cur.dayName)+'</h1>'+'<div class="sub"'+(d.sub?'>'+esc(d.sub):' aria-hidden="true">&nbsp;')+'</div>'+'</div>'+
      '<div class="muted small" style="text-align:end"><span class="num">'+doneSets+'/'+allSets+'</span><br>סטים</div></div>';
   h+='<div class="chips" role="group" aria-label="בחירת אימון">'+days.map(x=>'<button class="chip" data-day="'+esc(x.key)+'" aria-pressed="'+(x.key===cur.day)+'">'+esc(x.name)+dayMark(x.key)+'</button>').join('')+'</div>';
-  if(d.note)h+='<details class="cue daycue"><summary>דגשים לאימון מהמאמן</summary><p>'+esc(d.note)+'</p></details>';
+  if(d.note)h+='<details class="cue daycue"><summary>דגשים לאימון'+(client()?.solo?'':' מהמאמן')+'</summary><p>'+esc(d.note)+'</p></details>';
   h+='<div class="wtime" id="wtime">'+wtimeHtml(cur)+'</div>';
   h+='<div class="restpick">מנוחה בין סטים: <button class="chip restbtn" id="restset" aria-haspopup="dialog" aria-label="זמן מנוחה '+mmss(len)+', לשינוי"><span class="num" dir="ltr">'+mmss(len)+'</span></button></div>'+pushRow();
   cur.ex.forEach((e,i)=>{
     const pe=d.ex?.find(x=>x.n===e.n)||{};
     const prev=prevFor(e.n,cur.day,cur.id),pr=prSet(e,cur.day,cur.id);
     h+='<section class="card ex" data-e="'+i+'"><div class="row1"><div><h3>'+esc(e.n)+'</h3><div class="meta">'+esc(e.sets.length)+' סטים · <span class="num">'+esc(e.r||pe.r||'')+'</span> חזרות'+(prev?' · פעם קודמת '+esc(heDate(prev.s.date)):'')+(stuckCount(occFor(e.n,cur.day))>=3?'<div class="stuck small">3 אימונים ברצף בלי התקדמות</div>':'')+'</div></div><div class="idx">'+(i+1)+'</div></div>';
-    if(pe.note)h+='<details class="cue"><summary>דגשים מהמאמן</summary><p>'+esc(pe.note)+'</p></details>';
+    if(pe.note)h+='<details class="cue"><summary>דגשים'+(client()?.solo?'':' מהמאמן')+'</summary><p>'+esc(pe.note)+'</p></details>';
     h+='<div class="sets">'+e.sets.map((s,j)=>setRow(e,s,j,prev,pr)).join('')+'</div>';
     h+='<textarea class="note" data-note="'+i+'" placeholder="הערה לתרגיל (לא חובה)" rows="1">'+esc(e.note||'')+'</textarea>';
     h+=vidHtml(e,i)+'<div class="exfoot"><button class="btn" data-hist="'+i+'">היסטוריה וגרף התקדמות ‹</button>'+vidBtn(e,i)+'</div><div class="small muted" data-vst="'+i+'" aria-live="polite">'+esc(UPS[cur.id+'|'+i]||'')+'</div></section>';
@@ -1449,13 +1465,13 @@ $('#main').addEventListener('input',ev=>{
   dirty();refreshSet(i,j);
 });
 $('#main').addEventListener('click',ev=>{
-  const b=ev.target.closest('button');if(!b)return;
+  const b=ev.target.closest('button');if(!b||b.dataset.f)return; // the food diary answers its own buttons
   if(b.id==='jgo'){joinCoach($('#jcode')?.value);return}
   if(S.tab==='home')return homeClick(b);
   if(S.tab==='workout')return workoutClick(b);
   if(S.tab==='daily')return dailyClick(b);
   if(S.tab==='checkin')return ciClick(b);
-  if(S.tab==='coach')return coachClick(b);
+  if(S.tab==='coach'||S.tab==='mine')return coachClick(b);
 });
 // where notifications that were turned down can be turned back on: on Android they belong to Chrome's settings for the site, on iPhone to the phone's settings
 const PUSH_OFF=()=>/Android/i.test(navigator.userAgent)&&!matchMedia('(display-mode: standalone)').matches?'ההתראות כבויות לאתר הזה. אפשר להדליק אותן בכרום: נגיעה בסמל שליד הכתובת, ואז ״הרשאות״ ו״התראות״.':'ההתראות כבויות לאפליקציה הזאת. אפשר להדליק אותן בהגדרות הטלפון, תחת ״התראות״.';
@@ -1892,7 +1908,7 @@ function keepScroll(fn){const y=scrollY,had=restoreY!=null;fn();if(!(had&&restor
 // keep the reading position when the page reloads by itself (a new version, or iPhone reloading an idle page)
 let restoreY=null,pendingDay=null,pendingCid=null;
 const COACH_COLS=['sessions','daily','checkins','bugs','todo','prefs']; // a client's lists the coach reads; the screen waits for all of them
-const readyFor=t=>t==='coach'?S.loaded.clients&&(!S.coachCid||(coachData[S.coachCid]?._n||0)>=COACH_COLS.length):t==='home'?S.loaded.sessions&&S.loaded.daily&&S.loaded.checkins&&S.loaded.todo&&S.loaded.prefs!==false:t==='workout'?S.loaded.sessions:t==='daily'?S.loaded.daily:t==='checkin'?S.loaded.checkins:S.loaded.clients;
+const readyFor=t=>t==='coach'?S.loaded.clients&&(!S.coachCid||(coachData[S.coachCid]?._n||0)>=COACH_COLS.length):t==='home'?S.loaded.sessions&&S.loaded.daily&&S.loaded.checkins&&S.loaded.todo&&S.loaded.prefs!==false:t==='workout'?S.loaded.sessions:t==='daily'?S.loaded.daily:t==='checkin'?S.loaded.checkins:t==='food'?!!FOOD.D.ld.days:S.loaded.clients;
 // where the person was: tab, workout day and scroll point per tab, for today only
 function getPos(){const p=store.get('pos',null);return p&&p.ys&&p.date===today()&&p.cid===S.cid?p:null}
 function savePos(){if(restoreY!=null||!S.cid||S.locked||S.tab==='coach'||!$('#sheet').hidden||!readyFor(S.tab))return;
@@ -1931,7 +1947,7 @@ function askLeave(next){
   ov.querySelector('[data-lv=save]').focus()}
 addEventListener('beforeunload',e=>{if(S.tab==='daily'&&dDirty()){e.preventDefault();e.returnValue=''}});
 // ---------- home: a short summary, with the way to today's workout first ----------
-const SCR={home:'בית',workout:'אימון',daily:'יומן יומי',checkin:"צ'ק אין",other:'אחר'};
+const SCR={home:'בית',workout:'אימון',food:'תזונה',daily:'יומן יומי',checkin:"צ'ק אין",other:'אחר'};
 function nextCheckin(c,from){const cd=c&&c.ciDay;if(cd==null||cd==='')return null;let d=from;for(let i=0;i<7;i++){if(parseYmd(d).getDay()===+cd)return d;d=addDays(d,1)}return null}
 // nutrition targets set by the coach: clients/{id}.macros {train:{p,c,f,kcal},rest:{...}} in grams / kcal
 // ---------- daily to-do list: the client's own list (clients/{id}/prefs/todo {items:[{id,t}]}), ticks saved per date ----------
@@ -1948,11 +1964,13 @@ const MACK=[['p','חלבון','ג׳'],['c','פחמימות','ג׳'],['f','שומ
 // calories in the nutrition targets: always computed from protein, carbs and fat (4/4/9), once all three are filled
 const macKcal=m=>{const p=num(m?.p),c=num(m?.c),f=num(m?.f);return p!=null&&c!=null&&f!=null?Math.round(p*4+c*4+f*9):null};
 const macSet=m=>!!m&&MACK.some(([k])=>num(m[k])!=null);
-function macroCard(c){const M=c.macros||{},any=macSet(M.train)||macSet(M.rest);
+const foodPrefs=c=>{const id=Object.keys(S.clients).find(k=>S.clients[k]===c);return(own()?coachData[id]?.prefs?.food:id===S.cid?S.prefs?.food:coachData[id]?.prefs?.food)||{}};
+const macEff=(c,date)=>FOOD.goalOn(date,c,foodPrefs(c))||macOn(c,date); // the latest change, by the coach or by the client himself
+function macroCard(c){const e=FOOD.has(c)?macEff(c,today()):null,M=e?{train:e.train,rest:e.rest}:c.macros||{},any=macSet(M.train)||macSet(M.rest);
   let h='<div class="card"><div class="drow" style="margin-bottom:6px"><span class="t">תזונה</span></div>';
-  if(!any)return h+'<div class="small muted" style="text-align:center">'+(own()?'ערכי התזונה עוד לא נקבעו. אפשר לקבוע אותם במסך המאמן, בלשונית הגדרות.':'ערכי התזונה עוד לא נקבעו.')+'</div></div>';
+  if(!any)return h+'<div class="small muted" style="text-align:center">'+(own()?'ערכי התזונה עוד לא נקבעו. אפשר לקבוע אותם במסך המאמן, בלשונית הגדרות.':'ערכי התזונה עוד לא נקבעו.')+'</div>'+(own()?'':FOOD.home())+'</div>';
   const cell=(m,k)=>{let v=num(m?.[k]);let calc=false;if(k==='kcal'&&v==null){v=macKcal(m);calc=v!=null}return v==null?'<span class="muted">–</span>':'<b class="num">'+fmtN(v)+'</b>'+(calc?'<span class="small muted"> (לפי המאקרו)</span>':'')};
-  h+='<table class="mac"><thead><tr><th></th><th>יום אימון</th><th>יום מנוחה</th></tr></thead><tbody>'+MACK.map(([k,l,u])=>'<tr><td>'+l+(u?' <span class="small muted">('+u+')</span>':'')+'</td><td>'+cell(M.train,k)+'</td><td>'+cell(M.rest,k)+'</td></tr>').join('')+'</tbody></table></div>';
+  h+='<table class="mac"><thead><tr><th></th><th>יום אימון</th><th>יום מנוחה</th></tr></thead><tbody>'+MACK.map(([k,l,u])=>'<tr><td>'+l+(u?' <span class="small muted">('+u+')</span>':'')+'</td><td>'+cell(M.train,k)+'</td><td>'+cell(M.rest,k)+'</td></tr>').join('')+'</tbody></table>'+(own()?'':FOOD.home())+'</div>';
   return h}
 // ---------- calorie average: each day's calories from the protein / carbs / fat the client logs (P*4 + C*4 + F*9) ----------
 // plain averages of what the client logged since the coach last set the nutrition targets (history in clients/{id}.macroHist [{from,train,rest}]);
@@ -1965,7 +1983,7 @@ function macHist(c){
   return h}
 function macOn(c,date){let v=null;for(const x of macHist(c)){if(x.from<=date)v=x;else break}return v}
 function calInfo(c,daily,date){ // average since the current targets were set, up to the chosen date
-  const e=macOn(c,date);if(!e)return null;const ds=[];for(let d=e.from;d<=date;d=addDays(d,1)){const x=daily[d];if(dayKcal(x)!=null)ds.push(x)}
+  const e=macEff(c,date);if(!e)return null;const ds=[];for(let d=e.from;d<=date;d=addDays(d,1)){const x=daily[d];if(dayKcal(x)!=null)ds.push(x)}
   const av=f=>ds.length?ds.reduce((a,x)=>a+f(x),0)/ds.length:null;
   const tr=tKcal(e.train),rs=tKcal(e.rest),td=c.trainDays==null||c.trainDays===''?null:+c.trainDays; // desired average: a weekly average, (training days x training-day kcal + rest days x rest-day kcal) / 7
   const tgt=td==null?null:td===7?tr:td===0?rs:tr!=null&&rs!=null?(td*tr+(7-td)*rs)/7:null;
@@ -2148,7 +2166,7 @@ function renderDaily(){
   else if(!S.dailyDraft._edited)S.dailyDraft={...(saved||{}),_date:date,_cid:S.cid,_base:{...(saved||{})}}; // not touched yet: always show the saved day as it is now
   if(S.dailyDraft._edited)dRebase(S.dailyDraft,saved||{});
   if(S.dailyDraft._edited&&!dDirty()){const ld=store.get('dd',null);if(ld&&ld.cid===S.cid&&ld.date===date)store.set('dd',null)}
-  const v=S.dailyDraft;
+  const v=S.dailyDraft,foodLine=FOOD.prefill(v,date); // protein, carbs and fat come from the food diary
   let h='<div class="hero"><div><div class="sub">'+(date===today()?'היום, ':'')+esc(heDay(date))+' '+esc(heDate(date))+'</div><h1>יומן יומי'+(()=>{const ph=phaseOn(S.cid,date);if(!ph)return'';const wk=Math.floor((dnum(date)-dnum(ph.from))/7)+1;return'<span class="pill phtag">'+esc(ph.name)+', שבוע <span class="num">'+wk+'</span></span>'})()+'</h1></div></div>';
   h+=weekStats(date)+fillRow(date);
   {const ld=store.get('dd',null);if(ld&&ld.cid===S.cid&&ld.date!==date){if(ld.date<addDays(today(),-6))store.set('dd',null);else h+='<div class="dwarn" style="margin:0 0 12px"><p>יש שינויים שלא נשמרו ביומן של '+esc(heDay(ld.date))+' '+esc(heDate(ld.date))+'.</p><div class="row"><button class="btn" data-fday="'+esc(ld.date)+'">לפתוח את היום הזה</button></div></div>'}}
@@ -2157,7 +2175,7 @@ function renderDaily(){
   for(const q of QS){
     if(q[0]==='sec'){if(open)h+='</section>';h+='<section class="card dgroup" aria-label="'+esc(q[1])+'"><h2 class="dgh">'+esc(q[1])+'</h2>';open=true;continue}
     if(!applies(q[1],v))continue;
-    h+=qField(q,v[q[1]]).replace('<div class="q">','<div class="q'+(dReq(q[1],v)?' rq':'')+(saved&&dMissing(v).includes(q[1])?' miss':'')+'" data-q="'+q[1]+'">');
+    h+=qField(q,v[q[1]]).replace('<div class="q">','<div class="q'+(dReq(q[1],v)?' rq':'')+(saved&&dMissing(v).includes(q[1])?' miss':'')+'" data-q="'+q[1]+'">')+(q[1]==='fat'?foodLine:'');
   }
   if(open)h+='</section>';
   // the save button stays above the tabs, with how many required questions of the day are answered (Dec 29)
@@ -2274,6 +2292,7 @@ async function saveDaily(b,away){ // away: the page is about to leave the daily 
   try{const g=await S.db.doc('clients/'+_cid+'/daily/'+_date).get();dRebase(v0,g.exists?g.data():{});const data={...v0},was=JSON.stringify(v0);
   for(const q of QS){if(q[0]==='sec')continue;if(!applies(q[1],data))continue; // answers left from before switching the workout answer are not kept
     const v=data[q[1]];if(v!==''&&v!=null)out[q[1]]=q[0]==='num'?((q[1]==='steps'?stepsN(v):num(v))??String(v)):String(v)}
+  if(FOOD.eqDaily(out,_date))out.foodAuto=1;
   await S.db.doc('clients/'+_cid+'/daily/'+_date).set(out);S.daily[_date]=out;if(away)toast('היומן נשמר ✓');
     if(S.dailyDraft&&S.dailyDraft._cid===_cid&&S.dailyDraft._date===_date&&JSON.stringify(S.dailyDraft)!==was){b.disabled=false;b.textContent='שמירה';dMark();if(!away)toast('היומן נשמר ✓');return true} // typed something more while it was saving: keep it, still marked as unsaved
     S.dSavedAt=Date.now();S.dSavedFor=_cid+'|'+_date;S.dailyDraft=null;{const ld=store.get('dd',null);if(ld&&ld.cid===_cid&&ld.date===_date)store.set('dd',null)}snap();if(S.tab==='daily')keepScroll(renderDaily);return true}
@@ -2481,8 +2500,11 @@ function putFields(g){let n=0;if(!g||g.cid!==S.coachCid||g.sub!==S.coachSub||g.t
   $$('#main input,#main textarea,#main select').forEach(x=>{const k=fSig(x);if(k&&k in g.f){n++;if(x.value!==g.f[k]){x.value=g.f[k];x.dispatchEvent(new Event('input',{bubbles:true}))}}});return n}
 function renderCoach(){const kept=S.keepFields,g=S.tab==='coach'?grabFields()||kept:null;renderCoach0();drawn={cid:S.coachCid,sub:S.coachSub,team:teamOpen};const n=putFields(g);
   if(kept&&(n||readyFor('coach')&&S.lead!=null))S.keepFields=null} // after a reload, keep the typed values until their fields are on the screen
+const soloMe=()=>S.tab==='mine'&&!!client()?.solo&&!own();
 function renderCoach0(){
   const m=$('#main');
+  if(soloMe()){const id=S.cid;S.coachCid=id;const cd=coachData[id]=coachData[id]||{sessions:[],daily:{},checkins:{},bugs:{},todo:{},prefs:{}};Object.assign(cd,{sessions:S.sessions,daily:S.daily,checkins:S.checkins,todo:S.todo,prefs:S.prefs});const s=cSum(id),pl=S.mineSub!=='set';
+    m.innerHTML='<div class="hero"><div><div class="sub">כאן קובעים הכול לבד</div><h1>שלי</h1></div></div><div class="seg3" role="group" aria-label="מה לערוך" style="margin-bottom:12px"><button data-mine="plan" aria-pressed="'+pl+'">תוכנית אימונים</button><button data-mine="set" aria-pressed="'+!pl+'">יעדים והגדרות</button></div><div class="cbody">'+(pl?cPlan(id,s):'<button class="card navrow" data-f="goals"><span class="t">יעדי תזונה</span><span class="chev" aria-hidden="true">‹</span></button>'+cSettings(id,s)).replaceAll(' (המתאמן רואה)','').replace('השינויים מגיעים למתאמן רק אחרי','השינויים נכנסים לאימון רק אחרי').replace('שהוא פותח','שפותחים').replace('גרף המשקל של המתאמן נפתח','גרף המשקל נפתח')+'</div>';return}
   if(!S.loaded.clients){m.innerHTML='<div class="empty">טוען…</div>';return}
   // one client at a time: the last chosen client, else the first one
   const ids=coachIds();if(!S.coachCid||!S.clients[S.coachCid]){const last=store.get('coachCid',null);S.coachCid=last&&S.clients[last]?last:ids[0]||null}
@@ -2503,14 +2525,14 @@ function archView(){const ids=archIds();let h='<div class="card small muted">מ�
     return x+'</div>'}).join('')}
 async function wipeClient(id){ // removes every document of one client, then the client itself
   if(S.db.rpc){if(S.db.removeFiles)await S.db.removeFiles(id);if(await S.db.rpc('delete_client',{c:id})!==true)throw 0;return} // on the site the database removes everything in one step
-  for(const k of['sessions','daily','checkins','bugs','todo','prefs']){const q=await S.db.collection('clients/'+id+'/'+k).get();for(const d of q.docs)await S.db.doc('clients/'+id+'/'+k+'/'+d.id).delete()}
+  for(const k of['sessions','daily','checkins','bugs','todo','prefs','food','foods','meals','menu','body','foodnotes']){const q=await S.db.collection('clients/'+id+'/'+k).get();for(const d of q.docs)await S.db.doc('clients/'+id+'/'+k+'/'+d.id).delete()}
   if(S.db.removeFiles)await S.db.removeFiles(id);
   for(const [tid,t] of Object.entries(S.teamAll||{}))if((t.clients||[]).includes(id))await S.db.doc('team/'+tid).update({clients:t.clients.filter(x=>x!==id)});
   await S.db.doc('clients/'+id).delete()}
 function coachSwitch(ids){ // one short button for the client, a searchable list under it; team and new client stand apart
   const cur=S.clients[S.coachCid],waits=id=>{const cd=cdOf(id);return!!(cBugs(cd)||cWaitFb(cd).length)},anyWait=ids.some(id=>id!==S.coachCid&&waits(id));
   let h='<div class="cbar"><button class="cpick" data-cpick="1" aria-expanded="'+pickOpen+'"><span class="small muted">מתאמן</span><span class="cpn">'+esc(archOpen?'ארכיון':teamOpen?'בחירת מתאמן':newCl?'מתאמן חדש':cur?.name||'בחירת מתאמן')+'</span>'+(anyWait&&!archOpen&&!teamOpen?'<span class="dot" aria-label="משהו מחכה לך אצל מתאמן אחר"></span>':'')+'<span aria-hidden="true" class="cv">▾</span></button>'+
-   (S.lead?'<span class="cbsep" aria-hidden="true"></span><button class="chip" data-team="1" aria-pressed="'+teamOpen+'">צוות</button><button class="chip" data-ncl="1" aria-pressed="'+!!newCl+'" aria-label="מתאמן חדש">+ חדש</button>':'')+'</div>';
+   (S.lead?'<span class="cbsep" aria-hidden="true"></span><button class="chip" data-team="1" aria-pressed="'+teamOpen+'">צוות</button><button class="chip" data-ncl="1" aria-pressed="'+!!newCl+'" aria-label="מתאמן חדש">+ חדש</button>'+(window.FOOD_ONLY?'':'<button class="chip fico" data-f="co" aria-label="תזונה: מוצרים ופיצ׳רים"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17 21v-7h-2.5V8c0-3 1.200-5 2.500-5z"/></svg>'+(FOOD.queue()?'<span class="num">'+FOOD.queue()+'</span>':'')+'</button>'):'')+'</div>';
   if(pickOpen)h+='<div class="card cplist"><input id="csearch" placeholder="חיפוש לפי שם" aria-label="חיפוש מתאמן לפי שם" autocomplete="off"><div class="cprows">'+
     ids.map(id=>{const c=S.clients[id],on=!newCl&&!teamOpen&&id===S.coachCid;return'<button class="cprow" data-cc="'+esc(id)+'" data-cname="'+esc((c.name||'').toLowerCase())+'"'+(on?' aria-current="true"':'')+'><span>'+esc(c.name)+(c.demo&&!window.APP_TRIAL?' <span class="pill">דוגמה</span>':'')+'</span>'+(waits(id)?'<span class="dot" aria-label="משהו מחכה לך"></span>':'')+'</button>'}).join('')+
     '<div class="small muted cpnone" hidden>אין מתאמן בשם הזה.</div></div>'+(S.lead?'<button class="cprow cparch" data-arch="1"><span>ארכיון'+(archIds().length?' ('+archIds().length+')':'')+'</span><span aria-hidden="true">‹</span></button>':'')+'</div>';
@@ -2602,6 +2624,7 @@ function cLog(id,s){
   h+='<section class="cs"><h2>קווי מגמה</h2><div class="small muted" style="margin:-4px 0 8px">המספר הגדול: ממוצע 7 הימים האחרונים, ולידו השינוי מהשבוע שלפני. במשקל, הקו הוא ממוצע נע של 7 ימים והנקודות הן השקילות.</div>'+
     '<div class="tmgrid">'+TM.filter(m=>m.gr).map(m=>tmCard(id,m,daily,t,n,true)).join('')+'</div></section>';
   h+='<section class="cs"><h2>ממוצעים</h2><div class="small muted" style="margin:-4px 0 6px">ממוצע 7 הימים האחרונים, ולידו השינוי מהשבוע שלפני.</div><div class="tmlist">'+TM.filter(m=>!m.gr).map(m=>tmRow(id,m,daily,t)).join('')+'</div></section>';
+  h+=FOOD.coachLog(id);
   // the days themselves
   if(coachDay&&(daily[coachDay]||s.cd.todo?.[coachDay]))h+=dayDetail(daily[coachDay]||{date:coachDay},id);
   const filled=dd.filter(d=>daily[d]).length;
@@ -2703,7 +2726,7 @@ function cPlan(id,s){
   return h;
 }
 function cSettings(id,s){
-  const c=s.c;let h=cWait(id,s);
+  const c=s.c;let h=own()?cWait(id,s):'';
   {const ph=phases(id),cp=phaseOn(id,today());
    h+='<div class="card"><div style="font-weight:600">שלב</div><div class="small muted" style="margin-top:2px">'+(cp?'עכשיו: <b style="color:var(--ink)">'+esc(cp.name)+'</b>, מ-'+esc(heDate(cp.from)):'עוד לא נקבע שלב')+'</div>'+
      '<div class="chips" style="margin-top:8px" role="group" aria-label="סוג השלב">'+PHASES.map(n=>'<button class="chip" data-phn="'+esc(n)+'" aria-pressed="'+(phPick===n)+'">'+esc(n)+'</button>').join('')+'</div>'+
@@ -2714,14 +2737,16 @@ function cSettings(id,s){
    h+='<div class="card"><label for="stgt" style="font-weight:600">יעד צעדים יומי</label><div class="tgt"><input id="stgt" inputmode="numeric" dir="ltr" value="'+(cur?esc(cur.v):'')+'" placeholder="10000"><button class="btn pri" data-stgt="'+esc(id)+'">שמירת יעד</button></div>'+
      '<div class="small muted" style="margin-top:6px">היעד החדש חל מהיום. ימים קודמים נבדקים לפי היעד שהיה אז.</div>'+
      (tg.length?'<div class="small" style="margin-top:6px">'+tg.slice().reverse().slice(0,4).map(t=>'מ-'+esc(heDate(t.from))+': <span class="num">'+fmtN(t.v)+'</span>').join(' · ')+'</div>':'')+'</div>'}
-  {const M=c.macros||{};
-   h+='<div class="card"><div style="font-weight:600">ערכי תזונה</div><div class="small muted" style="margin:2px 0 6px">המתאמן רואה אותם בעמוד הבית. הקלוריות מחושבות לבד: חלבון ופחמימות כפול 4, שומן כפול 9.</div>'+
+  if(own())h+=FOOD.coachPick(id);
+  if(!c.solo||own()){const M=c.macros||{};
+   h+='<div class="card"><div style="font-weight:600">ערכי תזונה</div><div class="small muted" style="margin:2px 0 6px">המתאמן רואה אותם בעמוד הבית. הקלוריות מחושבות לבד: חלבון ופחמימות כפול 4, שומן כפול 9.</div>'+FOOD.coachWho(id)+
      '<table class="mac macin"><thead><tr><th></th><th>יום אימון</th><th>יום מנוחה</th></tr></thead><tbody>'+MACK.map(([k,l])=>'<tr><td>'+l+'</td>'+['train','rest'].map(t=>k==='kcal'?'<td><output class="num" data-mack="'+t+'" aria-label="קלוריות '+(t==='train'?'ביום אימון':'ביום מנוחה')+', מחושב לבד">'+esc(macKcal(M[t])??'–')+'</output></td>':'<td><input data-mac="'+t+'|'+k+'" inputmode="numeric" dir="ltr" value="'+esc(M[t]?.[k]??'')+'" aria-label="'+l+' '+(t==='train'?'ביום אימון':'ביום מנוחה')+'"></td>').join('')+'</tr>').join('')+'</tbody></table>'+
      '<div class="tgt"><label for="macdays" class="small" style="color:var(--ink)">ימי אימון בשבוע</label><input id="macdays" inputmode="numeric" dir="ltr" value="'+esc(c.trainDays??'')+'" placeholder="0-7" style="width:5em"></div>'+
      '<div class="small muted" style="margin-top:4px">היעד הממוצע שהמתאמן רואה ביומן: (ימי אימון × קלוריות ביום אימון + ימי מנוחה × קלוריות ביום מנוחה) ÷ 7. בלי מספר ימי אימון, השורה לא מופיעה.</div>'+
      '<button class="btn pri" data-macsave="'+esc(id)+'" style="margin-top:8px">שמירת ערכי תזונה</button></div>'}
-  {const cdy=s.cdy;
+  if(!c.solo){const cdy=s.cdy;
    h+='<div class="card"><div style="font-weight:600">יום הצ\'ק-אין</div><div class="chips" style="margin-top:8px" role="group" aria-label="יום הצ\'ק-אין">'+[0,1,2,3,4,5,6].map(i=>'<button class="chip" data-ciday="'+i+'" aria-pressed="'+(cdy===i)+'">'+'אבגדהוש'[i]+'׳</button>').join('')+'</div><div class="small muted" style="margin-top:6px">'+(cdy==null?'עוד לא נקבע. ':'כל שבוע ביום '+DAYS[cdy]+'. ')+'המתאמן רואה בעמוד הבית מתי הצ\'ק-אין הבא.</div></div>'}
+  if(!own())return h;
   h+='<div class="card"><div style="font-weight:600">הקישור האישי</div><div class="small muted" style="margin:2px 0 8px">המתאמן נכנס לאפליקציה רק דרך הקישור הזה.</div><div class="clink"><button class="btn" data-link="'+esc(id)+'">העתקת הקישור האישי של '+esc(c.name)+'</button><span class="url" data-url="'+esc(id)+'" hidden></span></div></div>';
   h+='<button class="btn" data-fill="'+esc(id)+'" style="width:100%;margin:8px 0 20px">תצוגת מתאמן</button>';
   if(S.lead){if(endAsk===id)h+='<div class="card dz"><b>לסיים את הליווי של '+esc(S.clients[id].name)+'?</b><div class="small" style="margin:4px 0 10px">הוא יאבד גישה לאפליקציה ויוסר מרשימת המתאמנים. כל הנתונים נשמרים בארכיון, ואפשר להחזיר אותו בכל רגע.</div><div class="hrow" style="justify-content:flex-start;gap:8px"><button class="btn sm danger" data-endgo="'+esc(id)+'">להעביר לארכיון</button><button class="btn sm" data-endno="1">ביטול</button></div></div>';
@@ -2778,6 +2803,7 @@ function showCoachEx(id,dayKey,name){
   const svg=sh.querySelector('.chart svg');if(svg)bindScrub(svg);$('#shBack').focus();
 }
 async function coachClick2(b){ // the new coach controls; returns true when it handled the press
+  if(b.dataset.mine){S.mineSub=b.dataset.mine;renderCoach();scrollTo(0,0);return true}
   const P=S.planDraft;
   if(b.dataset.cc||b.dataset.team||b.dataset.ncl){archOpen=false;delAsk=null}
   if(b.dataset.arch){pickOpen=false;teamOpen=false;newCl=null;archOpen=true;delAsk=null;renderCoach();scrollTo(0,0);return true}
@@ -2892,7 +2918,7 @@ function render(){
     (S.owner?'':'<div class="card" style="margin-top:12px"><label for="jcode" style="font-weight:600">כניסת מאמן</label><div class="small muted" style="margin:2px 0 6px">קיבלת קוד כניסה מהמאמן הראשי? אפשר להקליד אותו כאן.</div><div class="tdadd"><input id="jcode" dir="ltr" autocapitalize="characters" maxlength="12"><button class="btn pri sm" id="jgo">כניסה</button></div></div>')+'</div>';return}
   $$('nav button').forEach(b=>b.dataset.tab===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   document.body.classList.toggle('coachw',S.tab==='coach');{const cl=$('#cl'),cn=$('#clname');if(S.tab==='coach'){cl.hidden=true;cn.hidden=false;cn.textContent='מסך המאמן'}else fillPicker()}
-  ({home:renderHome,workout:renderWorkout,daily:renderDaily,checkin:renderCheckin,coach:renderCoach})[S.tab]();
+  ({home:renderHome,workout:renderWorkout,food:FOOD.render,daily:renderDaily,checkin:renderCheckin,coach:renderCoach,mine:renderCoach})[S.tab]();
   }finally{if(restoreY!=null&&!S.locked&&readyFor(S.tab)){const y=restoreY;restoreY=null;requestAnimationFrame(()=>scrollTo(0,y))}}
 }
 function go(tab){if(tab==='coach'&&S.asClient)return;S.homeView=null;if(own()&&tab!=='coach')tab='coach'; // a coach sees only the coach screen; client tabs open through תצוגת מתאמן
@@ -2947,7 +2973,8 @@ function teamView(){const ids=Object.keys(S.clients).sort((a,b)=>(S.clients[a].o
     '<div class="small muted" style="margin:6px 0 8px">אחרי השמירה יופיע קוד כניסה. הפרטים רק בשבילך, הכניסה עצמה היא עם הקוד.</div><div class="hrow" style="justify-content:flex-start"><button class="btn pri" data-tsave="1">הוספה</button><button class="btn ghost" data-tx="1">ביטול</button></div></div>';
   return h}
 function newKey(){const a=new Uint8Array(9);crypto.getRandomValues(a);return'k'+[...a].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('')}
-function viewMode(){const nv=$('nav');nv.hidden=own();nv.dispatchEvent(new Event('navshow'));$('nav [data-tab=coach]').hidden=!own();$('nav').style.gridTemplateColumns='repeat('+(own()?5:4)+',1fr)';$('#asc').hidden=!S.asClient;document.body.classList.toggle('asclient',S.asClient);fillPicker()}
+function navFood(){const fd=own()?FOOD.on('diary'):FOOD.has(client()),solo=!!client()?.solo&&!own();$('nav [data-tab=food]').hidden=!fd;$('nav [data-tab=checkin]').hidden=solo;$('nav [data-tab=mine]').hidden=!solo;$('nav').style.gridTemplateColumns='repeat('+[...document.querySelectorAll('nav button')].filter(b=>!b.hidden).length+',1fr)';if(!own()&&S.loaded.clients&&(S.tab==='food'&&!fd||S.tab==='checkin'&&solo||S.tab==='mine'&&!solo&&S.loaded.clients))S.tab='home'}
+function viewMode(){const nv=$('nav');nv.hidden=own();nv.dispatchEvent(new Event('navshow'));$('nav [data-tab=coach]').hidden=!own();navFood();$('#asc').hidden=!S.asClient;document.body.classList.toggle('asclient',S.asClient);fillPicker()}
 function fillPicker(){
   $('#cl').hidden=!own();$('#clname').hidden=own();
   if(!own()){$('#clname').textContent=S.clients[S.cid]?.name||'';return}
@@ -2963,7 +2990,7 @@ function selectClient(id){
   S.loaded.sessions=S.loaded.daily=S.loaded.checkins=S.loaded.todo=S.loaded.prefs=false; // home waits for the to-do ticks too: a tick before they arrive would replace the day's list
   const hv=S.owner?id:(S.clients[id].key||id);if(location.hash.slice(1)!==hv)history.replaceState(null,'','#'+hv);
   if(S.owner)store.set('cid',id);else store.set('ckey',S.clients[id].key);fillPicker();snap();
-  S.subs.forEach(u=>u());S.subs=[];
+  S.subs.forEach(u=>u());S.subs=[];FOOD.sub(id);navFood();
   const base='clients/'+id+'/';
   const lt=setTimeout(()=>{if(!S.loaded.sessions)sync('לא מצליח להתחבר כרגע')},10000);
   S.subs.push(S.db.collection(base+'sessions').onSnapshot(q=>{clearTimeout(lt);
@@ -2976,7 +3003,7 @@ function selectClient(id){
       if(fresh){const c=JSON.parse(JSON.stringify(fresh));c._cid=S.cid;S.cur=c}}
     softRender()},e=>{clearTimeout(lt);sync('לא מצליח להתחבר')}));
   S.subs.push(S.db.collection(base+'todo').onSnapshot(q=>{S.todo=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));S.loaded.todo=true;if(S.tab==='home')softRender()},()=>{}));
-  S.subs.push(S.db.collection(base+'prefs').onSnapshot(q=>{S.prefs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));S.loaded.prefs=true;if(S.tab==='home')softRender()},()=>{S.loaded.prefs=true;if(S.tab==='home')softRender()}));
+  S.subs.push(S.db.collection(base+'prefs').onSnapshot(q=>{S.prefs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));FOOD.applyQ();S.loaded.prefs=true;if(S.tab==='home'||S.tab==='food'||S.tab==='daily')softRender()},()=>{S.loaded.prefs=true;if(S.tab==='home')softRender()}));
   S.subs.push(S.db.collection(base+'daily').onSnapshot(q=>{S.daily=okDay(Object.fromEntries(q.docs.map(d=>[d.id,d.data()])));S.loaded.daily=true;if(S.tab!=='workout')softRender()},()=>{}));
   S.subs.push(S.db.collection(base+'checkins').onSnapshot(q=>{S.checkins=okCi(Object.fromEntries(q.docs.map(d=>[d.id,d.data()])));S.loaded.checkins=true;if(S.tab==='checkin'||S.tab==='coach'||S.tab==='home')softRender()},()=>{}));
 }
@@ -3006,11 +3033,11 @@ async function start(prev){
   clearTimeout(bootT);
   if(!db){$('#main').innerHTML='<div class="empty"><b>אין חיבור כרגע.</b><br>האפליקציה תמשיך לבד כשהחיבור יחזור.<br><button class="btn pri" id="bootre" style="margin-top:14px">לנסות שוב</button></div>';
     $('#bootre').onclick=()=>location.reload();addEventListener('online',()=>location.reload(),{once:true});return}
-  S.db=db;S.assets=assets;S.user=user;
+  S.db=db;S.assets=assets;S.user=user;FOOD.base();
   pdBack();S.lead=!!(user&&await net(()=>user.isOwner()).catch(()=>false));S.owner=S.lead;
   if(!S.lead&&user)await findCoach(); // an assistant coach that Omri added in the team area
   $('nav [data-tab=coach]').hidden=!S.owner;if(S.tab==='coach'&&!S.owner){S.tab='workout';render()}
-  $('nav').style.gridTemplateColumns='repeat('+(S.owner?5:4)+',1fr)';$('nav').hidden=S.owner;$('nav').dispatchEvent(new Event('navshow'));if(S.owner&&S.tab!=='coach')go('coach');
+  navFood();$('nav').hidden=S.owner;$('nav').dispatchEvent(new Event('navshow'));if(S.owner&&window.APP_DEMO&&!prev.tab){S.asClient=true;viewMode();S.tab=S.tab==='coach'?'food':S.tab;if(!store.get('pos',null))S.tab='food'}else if(S.owner&&S.tab!=='coach')go('coach');
   const ct=setTimeout(()=>{if(!S.loaded.clients)$('#main').innerHTML='<div class="empty">הנתונים לא נטענים כרגע. אפשר לנסות שוב עוד רגע.</div>'},10000);
   db.doc('config/app').onSnapshot(x=>{S.cfg=x.exists?x.data():{};softRender()},()=>{});
   db.collection('clients').onSnapshot(q=>{
@@ -3026,11 +3053,15 @@ async function start(prev){
     fillPicker();
     if(id&&id!==S.cid)selectClient(id);
     if(S.tab==='coach')coachLoad();
-    softRender();
+    navFood();softRender();
   },e=>{clearTimeout(ct);$('#main').innerHTML='<div class="empty">הנתונים לא נטענים כרגע.</div>'});
 }
 // keep floating buttons right above the bottom bar, whatever its real height on the phone
 {const nv=document.querySelector('nav'),setH=()=>document.documentElement.style.setProperty('--navh',(nv.hidden?0:nv.offsetHeight||64)+'px');setH();nv.addEventListener('navshow',()=>setTimeout(setH,0));try{new ResizeObserver(setH).observe(nv)}catch{}addEventListener('resize',setH)}
+// what the food diary may use from here
+function tickTodo(name){const t=today(),it=todoList(S.cid,S.prefs).find(x=>String(x.t).trim()===name);if(!it)return false;const cur=S.todo[t]||{};if(cur.done?.[it.id])return false;const doc={...cur,date:t,done:{...(cur.done||{}),[it.id]:true},own:[...(cur.own||[])]};if(!S.loaded.todo||!S.db)return false;S.todo[t]=doc;S.db.doc('clients/'+S.cid+'/todo/'+t).set(doc).catch(()=>{});return true}
+function useDiary(date){const v=S.dailyDraft,f=FOOD.forDaily(date);if(!v||!f||v._date!==date)return;['protein','carbs','fat'].forEach(k=>v[k]=f[k]);v._food={...f};v._edited=1;keepScroll(renderDaily);dMark()}
+FOOD.init({S,$,esc,num,fmtN,today,addDays,parseYmd,ymd,heDay,heDate,weekStart,DAYS,store,toast,render,softRender,keepScroll,own,client,macHist,tickTodo,useDiary,navFood,mediaUrl,coachData:()=>coachData});
 const H=window.claude?.hot;
 H?.ready?H.ready(d=>start(d)):start(H?.data??{});
 }
