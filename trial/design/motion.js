@@ -16,9 +16,11 @@
   function apply(m){
     want=m;
     if(m==='dark')R.dataset.mode='dark';else delete R.dataset.mode;
+    R.dataset.look=m==='dark'?'midnight':'petrol'; // Dec 30 night, his decision: light is petrol, dark is midnight blue
+    try{marks()}catch(e){} // the tab markers take the new colour at once (they kept the old one until the next tab change)
     try{localStorage.setItem(KEY,m)}catch(e){}
     const sw=document.getElementById('modesw');if(sw){sw.setAttribute('aria-checked',String(m==='dark'))}
-    const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=getComputedStyle(R).getPropertyValue('--g1').trim()||(m==='dark'?'#0e3d46':'#0b5563'); // the look's own top colour when there is one
+    const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=getComputedStyle(R).getPropertyValue('--g1').trim()||(m==='dark'?'#04060f':'#042a31'); // the look's own top colour when there is one
   }
   const shown=()=>R.dataset.mode==='dark'?'dark':'light';
   // a ring with a liquid edge: the same number of points in every frame, so the browser can move between them

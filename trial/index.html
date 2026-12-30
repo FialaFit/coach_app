@@ -376,9 +376,9 @@ body.coachw main{max-width:1120px}
 header .logo{width:auto;height:auto;background:none}
 .num,.sc,#hclock{font-variant-numeric:tabular-nums}
 </style>
-<script>/* the light or dark look chosen on this phone, set before the first paint so the screen never flashes the other one */try{if(localStorage.getItem("appMode")==="dark"){document.documentElement.dataset.mode="dark";var m=document.querySelector("meta[name=theme-color]");if(m)m.content="#0e3d46"}}catch(e){}
-/* Dec 30: in the trial the look is chosen before the first paint too, so it opens straight in midnight blue (his lean on Dec 30: "נראה לי" midnight), or in the look picked on this phone */
-try{if(window.APP_TRIAL){var lk="midnight";try{var sv=JSON.parse(localStorage.getItem("look"));if(sv==="petrol"||sv==="copper"||sv==="midnight")lk=sv}catch(e){}document.documentElement.dataset.look=lk}}catch(e){}</script>
+<script>/* the light or dark look chosen on this phone, set before the first paint so the screen never flashes the other one */try{if(localStorage.getItem("appMode")==="dark"){document.documentElement.dataset.mode="dark";var m=document.querySelector("meta[name=theme-color]");}}catch(e){}
+/* Dec 30 night (his decision): light is petrol, dark is midnight blue, set before the first paint with the mode so neither flashes the other */
+try{var dk=document.documentElement.dataset.mode==="dark";document.documentElement.dataset.look=dk?"midnight":"petrol";var m2=document.querySelector("meta[name=theme-color]");if(m2)m2.content=dk?"#04060f":"#042a31"}catch(e){}</script>
 <style id="design">/* from design/design.css by tools/inline_css.py: edit that file, then run the tool */
 /* Design layer, Dec 26 2026 (trial copy). Built from the look Omri picked screen by screen: the luxury-cars direction, the wide letter (Heebo),
    petrol in the moderate amount, sets in version ב (only the number changes, a petrol ✓), red only for what is missing or below target,
@@ -772,11 +772,9 @@ html #main .dbar #dsave.saved svg{width:24px;height:24px;fill:none;stroke:curren
 
 /* ===================== Dec 30: the look (design direction, trial; not his pick yet) =====================
    One tonal colour family from the brand colour, the same soft shapes everywhere, the photo fading into the colour, big light numbers.
-   html[data-look] is set by index.html: petrol everywhere; the trial copy also offers copper and midnight. To undo: delete this block. */
+   html[data-look] is set by index.html: petrol in light mode, midnight in dark mode (Dec 30 night, his decision; copper removed). To undo: delete this block. */
 html:root[data-look=petrol]{--bg:#e6eef0;--bg2:#f3f7f8;--card:#ffffff;--line:#d6e2e5;--acc:#0b5563;--onacc:#fff;--bar:#042a31;--g1:#042a31;--g2:#0d6573;--btn2:#0d6573;--field:#eef4f5;--hi:#a85b2a;--up:#0b5563;--chl:#0b5563;--tint:4 42 49;--sh:.28;--sh1:.05;--onhi:#fff}
 html:root[data-look=petrol][data-mode=dark]{--bg:#061316;--bg2:#0a1c20;--card:#0f2429;--line:#1d3a41;--acc:#5fb6c4;--onacc:#03171b;--bar:#031a1f;--g1:#031a1f;--g2:#0b4d58;--btn2:#5fb6c4;--field:#14303a;--hi:#e39d6b;--up:#5fb6c4;--chl:#5fb6c4;--tint:0 0 0;--sh:.8;--sh1:.4;--onhi:#140c06}
-html:root[data-look=copper]{--bg:#ece7e1;--bg2:#f6f2ed;--card:#fffdfa;--line:#e2d9cf;--acc:#9a5226;--onacc:#fff;--bar:#141312;--g1:#141312;--g2:#3b302a;--btn2:#6b3517;--field:#f3eee8;--hi:#9a5226;--up:#9a5226;--chl:#9a5226;--tint:40 28 20;--sh:.28;--sh1:.05;--onhi:#fff}
-html:root[data-look=copper][data-mode=dark]{--bg:#100f0e;--bg2:#171513;--card:#1e1b19;--line:#332d28;--acc:#d9915e;--onacc:#1a0f08;--bar:#0a0908;--g1:#0a0908;--g2:#2e241d;--btn2:#d9915e;--field:#26221f;--hi:#d9915e;--up:#d9915e;--chl:#d9915e;--tint:0 0 0;--sh:.8;--sh1:.4;--onhi:#140c06}
 html:root[data-look=midnight]{--bg:#e7eaf2;--bg2:#f3f5f9;--card:#ffffff;--line:#d8dde9;--acc:#1f2f63;--onacc:#fff;--bar:#070d24;--g1:#070d24;--g2:#1f2f63;--btn2:#0b1430;--field:#eef1f7;--hi:#8a6d22;--up:#1f2f63;--chl:#1f2f63;--tint:10 18 48;--sh:.28;--sh1:.05;--onhi:#fff}
 html:root[data-look=midnight][data-mode=dark]{--bg:#060914;--bg2:#0a0f20;--card:#10172c;--line:#1f2945;--acc:#cdb06a;--onacc:#141005;--bar:#04060f;--g1:#04060f;--g2:#1a2754;--btn2:#cdb06a;--field:#161f38;--hi:#cdb06a;--up:#cdb06a;--chl:#cdb06a;--tint:0 0 0;--sh:.8;--sh1:.4;--onhi:#140c06}
 html[data-look] body{background:linear-gradient(180deg,var(--bg) 0,var(--bg2) 60%) fixed!important}
@@ -816,8 +814,6 @@ html .set input,html[data-look] .set input{padding-inline:4px!important;font-siz
 /* Dec 30 night: the rest of the colour family per look (the petrol tints were left over in copper and midnight), and the coach bar like the top bar */
 html:root[data-look=petrol]{--acc2:#e9f1f3;--pet2:#cfe3e7;--pet3:#8fc0c9;--upbg:#e9f1f3}
 html:root[data-look=petrol][data-mode=dark]{--acc2:#11343b;--pet2:#1e4c55;--pet3:#3f8b98;--upbg:#11343b;--dk:#1c6f7d}
-html:root[data-look=copper]{--acc2:#f6ebe2;--pet2:#ecd3c0;--pet3:#c99470;--upbg:#f6ebe2}
-html:root[data-look=copper][data-mode=dark]{--acc2:#33231a;--pet2:#4a3123;--pet3:#8a5a3a;--upbg:#33231a;--dk:#9a5226}
 html:root[data-look=midnight]{--acc2:#e8ecf6;--pet2:#cdd5ea;--pet3:#8d9cc8;--upbg:#e8ecf6}
 html:root[data-look=midnight][data-mode=dark]{--acc2:#1a2240;--pet2:#263159;--pet3:#4d5d94;--upbg:#1a2240;--dk:#2b3f80}
 html[data-look][data-mode=dark] :is(.chip[aria-pressed=true],.seg button[aria-pressed=true],.seg3 button[aria-pressed=true]){background:var(--dk)!important;border-color:var(--dk)!important;color:#fff!important}
@@ -853,7 +849,7 @@ html .fdrow .fdm b{color:var(--ink);font-weight:600}
 html[data-look][data-mode=dark] .chead .cbar .chip[aria-pressed=true]{background:#fff!important;border-color:#fff!important;color:var(--g1)!important}
 </style><!--/design-->
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
-<script src="design/motion.js?v=9" defer></script>
+<script src="design/motion.js?v=10" defer></script>
 </head>
 <body>
 <header>
@@ -2003,19 +1999,14 @@ function renderHome(){
       '<div class="small muted">באיזה מסך?</div><div class="chips" role="group" aria-label="באיזה מסך" style="margin:4px 0 8px">'+Object.entries(SCR).map(([k,l])=>'<button class="chip" data-bscr="'+k+'" aria-pressed="'+(k===sc)+'">'+esc(l)+'</button>').join('')+'</div>'+
       '<textarea id="bugtxt" rows="4" style="width:100%;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:8px 10px" placeholder="למשל: לחצתי על שמירה ביומן והמשקל לא נשמר">'+esc(S.bugTxt)+'</textarea>'+
       '<div class="hrow" style="margin-top:8px;justify-content:flex-start"><button class="btn pri" data-bugsend="1">שליחה</button><button class="btn ghost" data-bugx="1">ביטול</button></div></div>'}
-  if(window.APP_TRIAL)h+=lookCard();
   m.innerHTML=h;
 }
-// the look (Dec 30 design direction, not his pick yet): one tonal colour family, soft shapes, photo into colour, big numbers.
-// Deep petrol is the start; the trial copy shows a small switch to try graphite-copper and midnight blue on the phone.
-const LOOKS={petrol:'פטרול עמוק',copper:'גרפיט ונחושת',midnight:'כחול לילה'};
-const LOOK0='midnight'; // the trial's opening look until someone picks another (Dec 30, his lean, not final); the live app stays petrol
-const lookNow=()=>{const v=store.get('look',LOOK0);return LOOKS[v]?v:LOOK0};
-document.documentElement.dataset.look=window.APP_TRIAL?lookNow():'petrol';
+// the look (his decision Dec 30 night): light mode is deep petrol, dark mode is midnight blue; the colour always follows the mode on screen.
+// The look switch is gone, and a look picked on a phone before no longer counts. design/motion.js keeps the two in step when the mode changes.
+const lookOf=()=>document.documentElement.dataset.mode==='dark'?'midnight':'petrol';
+document.documentElement.dataset.look=lookOf();
 function lookBar(){const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--g1').trim()||m.content}
 requestAnimationFrame(lookBar);
-function lookCard(){const k=lookNow();return'<div class="card looksw"><div class="t">מראה (רק בגרסת הניסיון)</div><div class="row" role="group" aria-label="מראה">'+Object.entries(LOOKS).map(([v,l])=>'<button class="chip" data-lookset="'+v+'" aria-pressed="'+(v===k)+'">'+l+'</button>').join('')+'</div></div>'}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lookset]');if(!b||!window.APP_TRIAL)return;const v=b.dataset.lookset;if(!LOOKS[v])return;store.set('look',v);document.documentElement.dataset.look=v;fitSets();lookBar();document.querySelectorAll('[data-lookset]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lookset===v)))});
 function todoCard(t){if(S.tdEdit&&S.tdDraft)return todoEdit();const td=todoDay(S.cid,t,S.todo,S.prefs);
   return'<section class="card todo" aria-label="משימות להיום"><div class="hrow"><span class="t" style="font-weight:600">משימות להיום</span><span class="tdhd">'+(td.all.length?'<span class="small muted"><span class="num">'+td.n+'</span> מתוך <span class="num">'+td.all.length+'</span></span>':'')+'<button class="lnk small tdedb" data-tdedit="1">עריכה</button></span></div>'+
    (td.all.length?td.all.map(x=>{const on=!!td.done[x.id];return'<div class="tdrow"><button class="tdck'+(on?' on':'')+'" data-tdk="'+esc(x.id)+'" role="checkbox" aria-checked="'+on+'"><span class="cbx'+(on?' on':'')+'" aria-hidden="true">'+(on?CHK:'')+'</span><span class="tdt">'+esc(x.own?x.t:todoText(S.cid,x))+'</span></button>'+
