@@ -6,8 +6,9 @@
   // read before the client below clears it: a password-reset link brings the person back with type=recovery, an old one with an error code
   const RESET=/(^|[#&?])type=recovery(&|$)/.test(location.hash),RESET_BAD=/error_code=otp_expired|error=access_denied/.test(location.hash);
   const sb=ready&&window.supabase?window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},
-    // a request that hangs on a weak connection gives up after 20 seconds, so it can be tried again
-    global:{fetch:(u,o={})=>{if(!/\/rest\/v1\//.test(String(u))||o.signal)return fetch(u,o);const a=new AbortController(),t=setTimeout(()=>a.abort(),20000);return fetch(u,{...o,signal:a.signal}).finally(()=>clearTimeout(t))}}}):null;
+    // a request that hangs on a weak connection gives up after 20 seconds, so it can be tried again. The sign-in's own requests too: every
+    // other request waits for a sign-in that is being renewed, so one that hangs held up the opening and every save
+    global:{fetch:(u,o={})=>{if(!/\/(rest|auth)\/v1\//.test(String(u))||o.signal)return fetch(u,o);const a=new AbortController(),t=setTimeout(()=>a.abort(),/\/auth\//.test(String(u))?45000:20000);return fetch(u,{...o,signal:a.signal}).finally(()=>clearTimeout(t))}}}):null;
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const parent=p=>p.replace(/\/[^/]+$/,''),idOf=p=>p.slice(p.lastIndexOf('/')+1);
 
@@ -149,7 +150,10 @@
   // one dropped piece doesn't lose the whole upload: each piece is tried up to 4 times
   const again=async f=>{for(let i=0;;i++){try{return await f()}catch(e){if(i>=3||e.fin)throw e;await new Promise(r=>setTimeout(r,[1000,3000,7000][i]))}}};
   let starts=Promise.resolve(); // folders are made one upload at a time: two photos sent together could make the same folder twice
-  const call=async q=>{let r,j;try{r=await fetch(DRIVE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q)});j=await r.json()}catch(e){throw new Error('החיבור נותק. אפשר לנסות שוב כשהקליטה טובה יותר')}
+  // only questions that change nothing in Drive get a time limit: showing a photo, a video's details, and where an upload stands. Whatever saves or deletes waits as long as it takes
+  const LIMIT={get:120000,vinfo:60000,status:60000};
+  const call=async q=>{let r,j;const a=LIMIT[q.a]?new AbortController():null,t=a&&setTimeout(()=>a.abort(),LIMIT[q.a]);
+    try{r=await fetch(DRIVE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q),signal:a?a.signal:undefined});j=await r.json()}catch(e){throw new Error('החיבור נותק. אפשר לנסות שוב כשהקליטה טובה יותר')}finally{clearTimeout(t)}
     if(j.error){const m={size:'הקובץ גדול מדי (עד 300MB)',denied:'אין הרשאה',login:'צריך להתחבר מחדש'}[j.error],e=new Error(m||'שמירה בדרייב נכשלה');e.fin=!!m;e.code=String(j.error);throw e}return j};
   const readBuf=bl=>bl.arrayBuffer?bl.arrayBuffer():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsArrayBuffer(bl)});
   const b64=buf=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
@@ -219,7 +223,6 @@
         :slow();
       return p.then(tell).then(ok=>{on=ok}).catch(()=>{on=false}).then(()=>{busy=false;fire();return state()});
     };
-    const disable=async()=>{try{const sub=reg&&await reg.pushManager.getSubscription();if(sub){await start();await sb.rpc('push_unsubscribe',{ep:sub.endpoint});await sub.unsubscribe()}}catch{}on=false;fire()};
     // the end-of-rest calls go out one after another, in the order they were made (a cancel can't overtake the schedule before it),
     // and with keepalive, so a call made just as the screen turns off still leaves the phone
     let pq=Promise.resolve();
@@ -233,7 +236,7 @@
     const reminders={get:async()=>{await start();const {data,error}=await sb.rpc('reminder_get');if(error)throw error;const o={};(data||[]).forEach(r=>o[r.kind]=r.hours||[]);return o},
       set:async(kind,hours)=>{await start();const {data,error}=await sb.rpc('reminder_set',{k:kind,hrs:hours,z:tz()});if(error)throw error;return!!data}};
     const forget=async()=>{if(!reg)return;const sub=await reg.pushManager.getSubscription();if(sub)await sb.rpc('push_unsubscribe',{ep:sub.endpoint})}; // signing out: the server forgets this phone; signing in again brings it back
-    window.APP_PUSH={state,enable,disable,schedule,cancel,reminders,forget};
+    window.APP_PUSH={state,enable,schedule,cancel,reminders,forget};
   })();
   // ---------- upload queue: a photo or video is kept on the phone and goes up by itself, piece by piece ----------
   // The workout doesn't wait: the app gets a "queue:<id>" placeholder at once, and the real Drive address when the upload ends.

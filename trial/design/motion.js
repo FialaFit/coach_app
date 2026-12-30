@@ -18,7 +18,7 @@
     if(m==='dark')R.dataset.mode='dark';else delete R.dataset.mode;
     try{localStorage.setItem(KEY,m)}catch(e){}
     const sw=document.getElementById('modesw');if(sw){sw.setAttribute('aria-checked',String(m==='dark'))}
-    const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=m==='dark'?'#0e3d46':'#0b5563';
+    const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=getComputedStyle(R).getPropertyValue('--g1').trim()||(m==='dark'?'#0e3d46':'#0b5563'); // the look's own top colour when there is one
   }
   const shown=()=>R.dataset.mode==='dark'?'dark':'light';
   // a ring with a liquid edge: the same number of points in every frame, so the browser can move between them
@@ -113,8 +113,9 @@
     const pred=Math.min(99,s.pct+Math.max(0,Math.min(s.rate*(now-s.t)/1000,s.rate*2.5,12))); // at most 2.5 s, and 12 points, ahead of the last real figure
     const tgt=Math.max(s.d,pred,s.pct);s.d+= (tgt-s.d)*Math.min(1,dt*5);return s.d}
   const pc=v=>Math.floor(v)+'%';
+  // busy: something still moves. A line that stands still (a slow or stuck piece) stops the frame-by-frame work; the queue's own signal, once a second and at every step, starts it again
   function paintUp(now,dt){const items=track(now);let busy=false;
-    for(const s of SM.values()){step(s,now,dt);if(s.state==='up'||s.state==='prep'||(s.gone&&s.d<100)||(!s.gone&&s.d>Math.min(99,s.pct+12)+.5))busy=true}
+    for(const s of SM.values()){const d0=s.d;step(s,now,dt);if((s.gone&&s.d<100)||(!s.gone&&s.d>Math.min(99,s.pct+12)+.5)||((s.state==='up'||s.state==='prep')&&(!dt||s.d-d0>.002||(s.rate>0&&now-s.t<2500))))busy=true}
     // the add button of each exercise
     for(const l of $$('label.vup').filter(l=>{const i=l.querySelector('input[data-vup]');return i&&!/\|/.test(i.dataset.vup)})){ /* the add button only, not each video's own replace button */
       const box=l.closest('section[data-e]')||l.closest('.ex')||l.parentNode;

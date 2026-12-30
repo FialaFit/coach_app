@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" data-look="petrol">
 <head>
 <meta charset="utf-8">
 <script>/* TRIAL COPY: everything this page keeps in the browser (sign-in, drafts, upload queue, choices) lives under its own names,
@@ -59,12 +59,7 @@ const FILE_T='?t='+Math.floor(Date.now()/6e4);['config.js','backend.js'].forEach
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#f4f3f1,#121212);--card:light-dark(#ffffff,#1d1d1f);--line:light-dark(#e2e0dc,#2c2c2f);
---ink:light-dark(#151515,#f2f2f2);--mut:light-dark(#6b6b6b,#9a9a9f);--acc:#ff5a1f;--acc2:light-dark(#fff0e9,#3a1e12);
---up:light-dark(#1f9d55,#3ddc84);--upbg:light-dark(#e5f6ec,#123222);--mid:light-dark(#8a6d00,#ffd84d);--midbg:light-dark(#fff4bf,#3a3310);
---chl:light-dark(#3d7fc4,#8cc4ff);--dn:light-dark(#d23b3b,#ff6b6b);--dnbg:light-dark(#fde8e8,#3a1616);--field:light-dark(#f4f3f1,#262628)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* colours, corners and fonts: the design layer further down (design/design.css) */
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:66px}
 body{margin:0;padding-top:58px;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Hebrew","Segoe UI",Arial,sans-serif;overflow-x:clip;padding-bottom:calc(var(--navh,64px) + 90px)}
@@ -119,7 +114,6 @@ details.cue p{margin:4px 0 0;color:var(--ink);opacity:.9}
 .set .prev .tag{margin-inline-start:auto;font-weight:700}
 .set .prev .pr{margin-inline-start:auto;font-weight:800;color:var(--acc);white-space:nowrap}
 .set .prev .tag+.pr{margin-inline-start:8px}
-.set .lbl{font-size:12px;color:var(--mut);text-align:center}
 .set.up{background:var(--upbg);border-color:color-mix(in srgb,var(--up) 55%,transparent)}.set.up .tag{color:var(--up)}
 .set.mid{background:var(--midbg);border-color:color-mix(in srgb,var(--mid) 55%,transparent)}.set.mid .tag{color:var(--mid)}
 .set.dn{background:var(--dnbg);border-color:color-mix(in srgb,var(--dn) 55%,transparent)}.set.dn .tag{color:var(--dn)}
@@ -128,11 +122,10 @@ details.cue p{margin:4px 0 0;color:var(--ink);opacity:.9}
 .vup{position:relative;display:inline-flex;align-items:center}
 .vup input{position:absolute;inset:0;opacity:0;width:100%}
 .exvid{margin-top:10px}
-.exvid video,.hvid,.cvid{width:100%;max-height:340px;border-radius:12px;background:#000;display:block}
+.exvid video,.hvid{width:100%;max-height:340px;border-radius:12px;background:#000;display:block}
 .exvid .vrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:14px}
 .exvid select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;padding:4px 8px;font-size:16px}
 .hvid{margin-top:6px;max-height:260px}
-.cvid{margin-top:6px;max-width:260px}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:500}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .btn.big{width:100%;font-size:18px;min-height:54px}
@@ -142,16 +135,14 @@ details.cue p{margin:4px 0 0;color:var(--ink);opacity:.9}
 .wclock{height:54px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:54px}
 .wclock .lbl{color:var(--mut);font-size:15px}
 .wclock .t{font:800 26px "IBM Plex Sans Hebrew";direction:ltr;font-variant-numeric:tabular-nums}
-.wclock.live .t{color:var(--acc)}
 .note{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:10px;margin-top:8px;resize:vertical}
-.hist{margin-top:8px;font-size:14px;border-top:1px dashed var(--line);padding-top:8px}
 .hrow{display:block;padding:8px 0;border-bottom:1px solid var(--line)}
 .hrow:last-child{border-bottom:0}.hd{display:block;font-size:13px;font-weight:500;color:var(--mut);margin-bottom:5px}
 .hs{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:5px}
 .sc{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;padding:4px 2px;background:var(--field);line-height:1.25;min-height:42px}
 .sc .sl{font-size:11px;color:var(--mut)}.sc .num{font-size:13px;font-weight:700;white-space:nowrap}
 .sc.up{background:var(--upbg);color:var(--up)}.sc.mid{background:var(--midbg);color:var(--mid)}.sc.dn{background:var(--dnbg);color:var(--dn)}
-.hs .pill{font-size:13px;padding:2px 8px}.chart{position:relative;direction:ltr}.chart,.chart svg{touch-action:pan-y}.chart svg{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.rng{padding-bottom:6px}.rng .chip{min-height:36px;padding:5px 12px;font-size:14px}.ax{font-size:12px;font-weight:500;color:var(--mut)}.ay{text-align:left;margin-bottom:2px}.ax-x{text-align:center;margin-top:-2px}.tip{direction:rtl}.chart svg{display:block}
+.chart{position:relative;direction:ltr}.chart,.chart svg{touch-action:pan-y}.chart svg{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.rng{padding-bottom:6px}.rng .chip{min-height:36px;padding:5px 12px;font-size:14px}.ax{font-size:12px;font-weight:500;color:var(--mut)}.ay{text-align:left;margin-bottom:2px}.ax-x{text-align:center;margin-top:-2px}.tip{direction:rtl}.chart svg{display:block}
 .tpill{display:inline-block;margin-top:4px;border-radius:999px;padding:1px 8px;font-weight:700;font-size:12px;background:var(--bg);color:var(--ink)}.tpill.up{color:var(--up)}.tpill.dn{color:var(--dn)}.tpill.mid{color:var(--mid)}
 .tip{position:absolute;width:150px;background:var(--ink);color:var(--bg);border-radius:10px;padding:7px 10px;font-size:13px;line-height:1.35;pointer-events:none;z-index:2}
 .why{font-size:13px;color:var(--mut);margin:0 0 10px}.why summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:6px;list-style:none}.why summary::-webkit-details-marker{display:none}
@@ -186,7 +177,7 @@ details.cue p{margin:4px 0 0;color:var(--ink);opacity:.9}
 .nsw[aria-checked=true]{background:var(--acc)}.nsw[aria-checked=true] i{transform:translateX(-22px)}[dir=ltr] .nsw[aria-checked=true] i{transform:translateX(22px)}.nsw:disabled{opacity:.45;cursor:default}
 .nlist .remhrs{padding:0 0 12px}.nmsg{margin:10px 4px}
 .tdhd{display:flex;align-items:center;gap:12px}.tdedb{padding:4px 0}.tdempty{padding:6px 0 2px}.tderow input,.tdnewrow input{flex:1;min-width:0}.tdebtns{display:flex;gap:8px;margin-top:12px}.tdebtns .btn{flex:1}.tded .tdx{width:40px;height:40px}
-.remcard .remrow{padding:8px 0;border-top:1px solid var(--line)}.remcard .remrow:first-of-type{border-top:0}.remsw{display:flex;gap:8px;align-items:center;font-weight:600;min-height:40px}.remsw input{width:22px;height:22px;accent-color:var(--acc)}.remhrs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.remhrs .chip{min-height:34px;padding:4px 10px;font-size:13px}
+.remhrs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .pushrow{display:flex;flex-direction:column;gap:8px;margin:-4px 0 12px;padding:10px 12px}.pushbtns{display:flex;gap:12px;align-items:center}.pushbtns .btn{min-height:40px}
 #rw{position:fixed;inset:0;z-index:40;background:#0008;display:flex;align-items:flex-end;justify-content:center}
 #rw[hidden]{display:none}
@@ -251,10 +242,8 @@ nav button[hidden]{display:none}
 .cbar .dot,.cplist .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mid)}.cplist{padding:8px}.cplist input{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:8px 10px;font:inherit;margin-bottom:6px}
 .cprows{max-height:50vh;overflow-y:auto}.cprow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;border:0;border-bottom:1px solid var(--line);background:none;padding:6px 4px;color:var(--ink);font:inherit;text-align:start}.cprow[aria-current]{font-weight:700;color:var(--acc)}.cprow[hidden]{display:none}
 .drow{position:relative;text-align:center;min-height:26px}.drow .t{font-weight:600;line-height:26px}.cbx{position:absolute;left:0;top:1px;width:24px;height:24px;border:2px solid var(--mut);border-radius:6px;display:flex;align-items:center;justify-content:center}.cbx.on{background:var(--up);border-color:var(--up);color:#fff}.cbx.part{background:light-dark(#e8730c,#ff9f43);border-color:light-dark(#e8730c,#ff9f43)}.cbx svg{width:16px;height:16px}
-.cchead{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:0;text-align:start;color:inherit;font:inherit;cursor:pointer}.cname{font:700 18px "IBM Plex Sans Hebrew"}
 .arow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;text-align:start;color:inherit;font:inherit;cursor:pointer}.arow:first-child{border-top:0;padding-top:0}.arow:last-child{padding-bottom:0}
 .arow .at{flex:1;min-width:0}.adot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--mut)}.adot.l2{background:var(--acc)}.adot.l1{background:var(--mid)}
-.csub{display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px;margin:0 0 4px;position:sticky;top:58px;z-index:3;background:var(--bg);scrollbar-width:none}.csub::-webkit-scrollbar{display:none}.csub .chip{flex:none}
 .btn.sm{min-height:34px;padding:4px 10px;font-size:13px}.btn.warn{color:var(--dn);border-color:var(--dn)}
 .nrow{padding:6px 0;border-top:1px solid var(--line)}.nrow:first-child{border-top:0;padding-top:0}
 .qa{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--line)}.qa span:last-child{text-align:end;font-weight:600}
@@ -302,9 +291,6 @@ table.wk tr.on td{background:var(--acc2)}table.wk tr.avg td{font-weight:700;bord
 .wleg .p.last{width:10px;height:10px;background:var(--acc);opacity:1}
 .wrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .wrow:last-child{border-bottom:0}
-.d.up{color:var(--up)}.d.dn{color:var(--dn)}
-.stat.ok{background:var(--upbg);border-color:color-mix(in srgb,var(--up) 55%,transparent)}.stat.ok .v{color:var(--up)}
-.stat.bad{background:var(--dnbg);border-color:color-mix(in srgb,var(--dn) 55%,transparent)}.stat.bad .v{color:var(--dn)}
 .stat .tg{font-size:13px;color:var(--mut);margin-top:6px}
 .stat .sl1{font-size:14px;margin-top:4px;line-height:1.35}.stat .sl1 b{font:800 17px "IBM Plex Sans Hebrew"}
 .fill7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 12px}
@@ -346,15 +332,11 @@ th{color:var(--mut);font-weight:500;font-size:13px}
 .ph input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .vids{display:grid;gap:8px;margin-top:8px}
 .vids video{width:100%;max-height:360px;border-radius:12px;background:#000}
-.client{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .clink{margin:-4px 0 14px}
 .clink .url{display:block;margin-top:6px;font-size:13px;direction:ltr;text-align:left;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;color:var(--mut)}
 #clname{font:700 18px "IBM Plex Sans Hebrew";overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #clname[hidden],#cl[hidden]{display:none}
-.client h3{font-size:20px}
-.flag{color:var(--dn);font-size:14px;font-weight:500}
 .empty{padding:28px 10px;text-align:center;color:var(--mut)}
-.sess summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;min-height:44px;align-items:center;font-weight:500}
 .wk td,.wk th{text-align:center}
 .wk td:first-child,.wk th:first-child{text-align:start}
 
@@ -384,30 +366,14 @@ body.coachw main{max-width:1120px}
 .sx{padding:8px 0;border-top:1px solid var(--line)}.sx:first-child{border-top:0;padding-top:0}.sxn{font-weight:600;margin-bottom:4px}.hvt{margin-top:6px}
 .excam{display:inline-flex;align-items:center;color:var(--mut);margin-inline-end:4px}.excam svg{width:20px;height:20px}.exrow .ev{display:inline-flex;align-items:center}
 .extr{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;flex:none;color:var(--mut)}.extr svg{width:20px;height:20px}.extr.up{color:var(--acc)}
-.tmg{margin-top:6px}.tmgh{margin:4px 0 6px}.tmgrid{display:grid;grid-template-columns:1fr;gap:8px}@media(min-width:620px){.tmgrid{grid-template-columns:1fr 1fr}}@media(min-width:1000px){.tmgrid{grid-template-columns:1fr 1fr 1fr}}
+.tmgrid{display:grid;grid-template-columns:1fr;gap:8px}@media(min-width:620px){.tmgrid{grid-template-columns:1fr 1fr}}@media(min-width:1000px){.tmgrid{grid-template-columns:1fr 1fr 1fr}}
 .seg3{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 10px}.seg3 button{border:0;background:var(--card);padding:8px 14px;min-height:40px;font:inherit;color:var(--mut)}.seg3 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .cid summary,.pday summary{cursor:pointer;min-height:40px;list-style:none}.cid summary::-webkit-details-marker,.pday summary::-webkit-details-marker{display:none}.cid summary::after,.pday summary::after{content:'▾';color:var(--mut);margin-inline-start:8px}.cid[open] summary::after,.pday[open] summary::after{content:'▴'}
 .exvid.vmulti{border-top:1px solid var(--line,#333);padding-top:10px;margin-top:10px}.vnum{font-size:14px;font-weight:600;margin-bottom:4px}
 </style>
 <style id="brand">
-/* Brand look (Dec 23, Omri on the call): black, crisp white, one strong accent. Change --acc to swap the accent. */
-:root,:root[data-theme]{color-scheme:dark;
---acc:#ff1f2d;--onacc:#fff;
---bg:#000;--card:#0e0e0e;--line:rgb(255 255 255/.2);--ink:#fff;--mut:rgb(255 255 255/.8);--field:#1a1a1a;
---acc2:color-mix(in srgb,var(--acc) 16%,#000);
---up:#2ee87a;--upbg:rgb(46 232 122/.16);--mid:#ffd21a;--midbg:rgb(255 210 26/.16);--chl:#3fa9ff;--dn:#ff8a1f;--dnbg:rgb(255 138 31/.16)}
-body{font-family:"IBM Plex Sans Hebrew",Arial,sans-serif}
-h1,h2,h3{font-family:"IBM Plex Sans Hebrew",Arial,sans-serif;font-weight:700;letter-spacing:-.01em}
-header{background:rgb(0 0 0/.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-header .logo{width:auto;height:auto;background:none;border-radius:0;color:var(--acc);font:700 26px "IBM Plex Sans Hebrew",Arial,sans-serif;padding:0 2px}
-#hclock,.set.done .ok,.btn.pri,.seg button[aria-pressed=true],#rest.end .lb,#rest.end .in{color:var(--onacc)}
-.card,.stat,.banner,.wclock{border-radius:6px}
-.btn,.set,.set input,.set .ok,.note,.sc,.seg button,.q input[type=number],.q input[type=text],.q input[type=date],.q textarea,.macin input,.tdadd input,.exvid select,.pl input,.pl textarea,.pl select,.chip,.cpick{border-radius:4px}
-.ex .idx{border-radius:4px;background:var(--acc);color:var(--onacc)}
-#rest .in,#askfin .in,#leave .lvb,.tip{border-radius:8px}
-#rw .in{border-radius:10px 10px 0 0}
-#rest .in{background:#fff;color:#000}#rest:not(.end) .lb{color:#444}#rest button{background:#000;color:#fff}
-nav{background:rgb(0 0 0/.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+/* what the design layer still takes from the Dec 23 brand look (its colours, corners and fonts were all replaced) */
+header .logo{width:auto;height:auto;background:none}
 .num,.sc,#hclock{font-variant-numeric:tabular-nums}
 </style>
 <script>/* the light or dark look chosen on this phone, set before the first paint so the screen never flashes the other one */try{if(localStorage.getItem("appMode")==="dark"){document.documentElement.dataset.mode="dark";var m=document.querySelector("meta[name=theme-color]");if(m)m.content="#0e3d46"}}catch(e){}</script>
@@ -435,10 +401,7 @@ html :is(h1,h2,h3){font-family:var(--f);letter-spacing:.005em}
 html :is(button,input,textarea,select){font-family:var(--f)}
 html :is(button,input,textarea,select):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
-/* straight edges and thin lines everywhere; round things stay round */
-html :is(.card,.stat,.mini,.homego,.banner,.wclock,.btn,.set,.set input,.set .ok,.note,.sc,.seg button,.seg,.seg3,.seg3 button,.chip,.cpick,
- .q input,.q textarea,.q select,.macin input,.tdadd input,.exvid select,.pl input,.pl textarea,.pl select,.tip,.pill,.tpill,.upbar,.uppill,.stuck,
- .exvid video,.hvid,.cvid,.ph,.photos .ph img,.wheels .band,#rest .in,#askfin .in,#leave .lvb,#rw .in,.toast,#asc,.vup,.ctab,.ccard,.bugitem,.client,.cplist,.cprows){border-radius:0}
+/* thin lines everywhere (corners: see "every corner straight" below) */
 html .card{border:0;border-top:1px solid var(--line);box-shadow:none;padding:16px 16px 18px;margin-bottom:10px}
 html main{padding:12px 12px 0}
 
@@ -454,7 +417,6 @@ html #hclock{background:#fff;color:var(--acc);border-radius:0;font:500 20px var(
 /* the screen title continues the petrol bar */
 html main>.hero:first-child{background:var(--acc);color:#fff;margin:-12px -12px 12px;padding:14px 18px 16px;box-shadow:0 0 0 100vmax var(--acc);clip-path:inset(0 -100vmax)}
 html .hero h1{font-weight:400;font-size:40px}
-html main>.hero:first-child h1{color:#fff}
 html main>.hero:first-child :is(.sub,.muted,.small,span){color:rgb(255 255 255/.86)}
 
 /* buttons: one filled petrol rectangle for the main act, thin outlines for the rest, plain links stay plain */
@@ -482,8 +444,6 @@ html .ex .idx{background:none;color:var(--mut);border-radius:0;font:400 21px var
 html details.cue summary{color:var(--acc)}
 html .set{background:var(--card);border:0;border-bottom:1px solid var(--line);padding:6px 0}
 html .set input{border:0;border-bottom:1px solid var(--ink);background:transparent;font-weight:500;font-size:22px}
-html .set .ok{background:var(--card);border:1.5px solid var(--acc);color:var(--acc)}
-html .set.done .ok{background:var(--acc);border-color:var(--acc);color:#fff}
 html .set.up,html .set.mid,html .set.dn{background:var(--card);border-color:var(--line)}
 html .set .tag,html .set.up .tag{color:var(--acc)}html .set.mid .tag{color:var(--mut);font-weight:400}html .set.dn .tag{color:var(--ink)}
 html .set .prev .pr{color:var(--acc)}
@@ -491,14 +451,12 @@ html .sc{background:var(--field)}html .sc.up{background:var(--acc2);color:var(--
 html .tpill.up{color:var(--acc)}html .tpill.mid{color:var(--mut)}html .tpill.dn{color:var(--ink)}
 html .wclock{border:0;border-top:1px solid var(--line);background:var(--card)}
 html .wclock .t{font:300 30px var(--f)}
-html .wclock.live .t{color:var(--acc)}
 html .note{background:var(--field);border:0;border-bottom:1px solid var(--line)}
 
 /* rest bar: petrol with a white line */
 html #rest .in{background:var(--acc);color:#fff;box-shadow:0 8px 24px rgb(0 0 0/.22)}
 html #rest .bar{background:#fff}
 html #rest .t{font:300 36px var(--f)}
-html #rest .lb{color:rgb(255 255 255/.86)}
 html #rest button{background:transparent;border:1px solid rgb(255 255 255/.7);color:#fff;border-radius:0}
 html #rest.end .in{background:var(--ink)}
 
@@ -516,19 +474,15 @@ html nav button[aria-current=page]{color:var(--acc);font-weight:600;box-shadow:i
 
 /* coach */
 html .ctabs{border-bottom:1px solid var(--line)}
-html .ctab{border-radius:0}
 html .ctab[aria-selected=true]{color:var(--acc);box-shadow:inset 0 -3px var(--acc)}
 html .cpick{border:1px solid var(--line);background:var(--card)}
 html .cbar .chip{min-height:44px}
-html .csub{background:var(--bg)}
 
 /* status pills and dots */
-html .pill{border-radius:0}
 html .dot{background:var(--pet3)}
 
 /* sheets and pop-ups */
 html #sheet{background:var(--bg)}
-html #rw .in,html #askfin .in,html #leave .lvb{border-radius:0}
 html .toast{background:var(--ink);color:#fff}
 html #asc{background:var(--acc);color:#fff;border-radius:0}
 html .upbar{background:var(--line)}html .upbar i{background:var(--acc)}
@@ -557,7 +511,7 @@ html body #login .lphoto{position:relative;display:flex;align-items:flex-end;fle
 html body #login .lphoto::after{content:"";position:absolute;left:0;right:0;bottom:0;height:84px;background:linear-gradient(transparent,rgb(3 4 6/.85));pointer-events:none}
 html body #login .lbrand{position:relative;z-index:1;display:flex;flex-direction:row-reverse;align-items:center;gap:10px;margin:0 22px 16px auto;padding:0;color:#fff;font:500 22px/1 var(--f);letter-spacing:.01em}
 html body #login .lbrand .lmark{display:grid;place-items:center;min-width:30px;height:30px;padding:0 4px;border:1.5px solid #fff;color:#fff;font:700 18px/1 var(--f)}
-html body #login .lbrand .lmark img{display:block;height:26px;width:auto}
+html body #login .lbrand .lmark img{display:block;height:34px;width:auto}
 html body #login .lbrand .lmark:empty{display:none}
 html body #login .box{flex:none;max-width:440px;width:100%;margin:0 auto;padding:18px 22px calc(30px + env(safe-area-inset-bottom))}
 html body #login h1{font:400 32px var(--f);margin:0 0 2px}
@@ -572,14 +526,9 @@ html body #login .err{color:var(--dn)}
 
 /* big numbers light and wide, like the mockups */
 html .stat .v{font:300 34px/1.1 var(--f);padding-bottom:4px;border-bottom:1px solid var(--ink);margin-bottom:6px}
-html .mini .v{font:400 21px/1.3 var(--f)}
-html .homego .l2{font:400 24px var(--f)}
 html :is(.mac td b,.stat .sl1 b){font:600 17px var(--f)}
 html .stat{border:0;border-top:1px solid var(--line);background:var(--card)}
-html .stat.ok{background:var(--card);border-color:var(--line)}html .stat.ok .v{color:var(--acc)}
-html .stat.bad{background:var(--card);border-color:var(--line)}html .stat.bad .v{color:var(--dn)}
 html .statbtn .go{color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--acc);text-decoration-thickness:1px}
-html .mini{border-radius:0;border:1px solid var(--line);background:var(--card)}
 
 /* form group titles inside the daily log: red, as he asked */
 html .dgroup .dgh{font:500 21px/1.2 var(--f);color:var(--miss)}
@@ -625,8 +574,6 @@ html .chead{margin:-12px -12px 10px;padding:10px 12px 0}
 
 /* rest bar: the exercise line is light on petrol too (the brand block made it dark grey) */
 html #rest:not(.end) .lb,html #rest .lb{color:#fff;opacity:.9}
-/* while the rest bar shows, the missing-answers arrow sits above it, so both stay visible and tappable.
-   Style only: the arrow's free-spot check does not know about the bar, so in that state it may sit over an answer button */
 /* history legend: each chip looks like the sets it describes in the list below */
 html #sheet .legend .pill.up{background:var(--acc2)!important;color:var(--acc)!important}
 html #sheet .legend .pill.mid{background:var(--field)!important;color:var(--mut)!important}
@@ -727,7 +674,7 @@ html[data-mode=dark] .chips .chip[aria-pressed=true]{background:none;border-colo
    row 2 = clock, saved mark and the two links. design/motion.js decides, and keeps the page below the bar via --hh */
 html body{padding-top:var(--hh,58px)}
 html{scroll-padding-top:calc(var(--hh,58px) + 8px)}
-html :is(.chead,.csub){top:var(--hh,58px)}
+html .chead{top:var(--hh,58px)}
 html header.two{height:auto;flex-wrap:wrap;row-gap:6px;padding-top:8px;padding-bottom:8px}
 html header.two::before{content:"";order:2;flex-basis:100%;height:0}
 html header.two .who{order:0;flex:1 1 0}
@@ -742,7 +689,6 @@ html header #clname{display:block;min-width:0}
 html .upbar i{transition:none}
 /* a long name in the two-row bar may take two lines rather than be cut */
 html header.two #clname{white-space:normal;overflow:visible;line-height:1.15;overflow-wrap:anywhere}
-html header .logo img{display:block;height:28px;width:auto}
 
 /* round 6: the notifications entry and screen, and the task editor, in the trial look: square, flat, the accent for what is on */
 html .navrow{border-radius:0;background:var(--card);border:0;padding:16px}
@@ -756,8 +702,6 @@ html .nsw{border-radius:999px;width:51px;height:31px;background:#d5dbde;box-shad
 html .nsw i{border-radius:999px;width:27px;height:27px;top:2px;inset-inline-start:2px;background:#fff;box-shadow:0 2px 5px rgb(0 0 0/.2),0 0 1px rgb(0 0 0/.25);transform-origin:100% 50%;transition:transform .38s cubic-bezier(.3,1.45,.55,1)}
 html .nsw[aria-checked=true]{background:var(--acc);box-shadow:none}html .nsw[aria-checked=true] i{background:#fff;transform:translateX(-20px);transform-origin:0 50%}
 html .nsw:not(:disabled):active i{transform:scaleX(1.2);transition-duration:.18s}html .nsw[aria-checked=true]:not(:disabled):active i{transform:translateX(-20px) scaleX(1.2)}
-html .nlist .remhrs .chip{border-radius:0}
-html .tdebtns .btn{border-radius:0}
 html .tderow input,html .tdnewrow input{background:var(--field);border:0;border-bottom:1px solid #85878c;border-radius:0}
 html[data-mode=dark] .nsw{background:#3b4549}html[data-mode=dark] .nsw[aria-checked=true]{background:#1c6f7d}html[data-mode=dark] .nsw i{background:#fff}
 @media (prefers-reduced-motion:reduce){html .nsw,html .nsw i{transition:none}}
@@ -776,7 +720,6 @@ html body.homeph #main>.hero:first-child~*{position:relative;z-index:1}
 html header .logo img{display:block;height:30px;width:auto}
 html header .logo:has(img){border:2px solid #000;padding:2px;line-height:0}
 html body #login .lbrand .lmark:has(img){border:0;padding:0;min-width:0;height:auto}
-html body #login .lbrand .lmark img{height:34px}
 
 /* the set's done mark (his ask Dec 27): an empty circle in the style of the home list's ticks; a tap fills it with petrol and the V is drawn after the fill.
    The button keeps its tap area (the 52 px column, 46 px high), its label and aria-pressed; the row is changed in place, so the change animates.
@@ -844,10 +787,10 @@ html[data-look] .card{border-top:0!important;box-shadow:0 1px 1px rgb(var(--tint
 html[data-look] :is(.btn,.chip,.seg button,.seg,.seg3,.seg3 button,.cpick,.pill,.tpill,#login .pri){border-radius:999px!important}
 html[data-look] :is(.btn.pri,#login .pri){background:linear-gradient(120deg,var(--acc),var(--btn2))!important;color:var(--onacc)!important;border:0!important}
 html[data-look] .set{border-radius:16px!important}
-html[data-look] :is(.q input,.q textarea,.q select,.macin input,.set input,#login input){border-radius:12px!important;background:var(--field)!important;border:1px solid transparent!important;padding-inline:12px!important}
+html[data-look] :is(.q input,.q textarea,.q select,.macin input,.set input),html[data-look] #login input{border-radius:12px!important;background:var(--field)!important;border:1px solid transparent!important;padding-inline:12px!important}
 html[data-look] :is(.q input,.set input)[aria-invalid=true]{border-color:var(--miss)!important}
 html[data-look] #login input{min-height:50px}
-html[data-look] :is(.q input,.q textarea,.set input,#login input):focus{border-color:var(--acc)!important}
+html[data-look] :is(.q input,.q textarea,.set input):focus,html[data-look] #login input:focus{border-color:var(--acc)!important}
 html[data-look] nav{border-radius:24px 24px 0 0!important;border-top:0!important;box-shadow:0 -8px 30px -12px rgb(var(--tint)/var(--sh))!important;background:var(--card)!important}
 html[data-look] nav [aria-current=page]{color:var(--acc)!important}
 html[data-look] nav .tmark{background:var(--acc)!important;border-radius:0 0 4px 4px}
@@ -862,6 +805,24 @@ html[data-look] #login{background:var(--bg)!important}
 html[data-look] :is(.stat .v,.mini .v){font-weight:300}
 html .looksw .t{font-weight:700;margin-bottom:8px}html .looksw .row{display:flex;flex-wrap:wrap;gap:8px}
 html .looksw .chip[aria-pressed=true]{background:var(--acc)!important;color:var(--onacc)!important;border-color:var(--acc)!important}
+
+/* Dec 30 night: set numbers fit on narrow phones (a weight must never read shorter than it is). Narrower label and mark columns, less padding,
+   a font that follows the screen width; index.html (fitNum) makes a long number smaller still. */
+html .set{grid-template-columns:40px minmax(0,1fr) 14px minmax(0,1fr) 46px;gap:4px}
+html .set input,html[data-look] .set input{padding-inline:4px!important;font-size:clamp(17px,5.4vw,22px)}
+
+/* Dec 30 night: the rest of the colour family per look (the petrol tints were left over in copper and midnight), and the coach bar like the top bar */
+html:root[data-look=petrol]{--acc2:#e9f1f3;--pet2:#cfe3e7;--pet3:#8fc0c9;--upbg:#e9f1f3}
+html:root[data-look=petrol][data-mode=dark]{--acc2:#11343b;--pet2:#1e4c55;--pet3:#3f8b98;--upbg:#11343b;--dk:#1c6f7d}
+html:root[data-look=copper]{--acc2:#f6ebe2;--pet2:#ecd3c0;--pet3:#c99470;--upbg:#f6ebe2}
+html:root[data-look=copper][data-mode=dark]{--acc2:#33231a;--pet2:#4a3123;--pet3:#8a5a3a;--upbg:#33231a;--dk:#9a5226}
+html:root[data-look=midnight]{--acc2:#e8ecf6;--pet2:#cdd5ea;--pet3:#8d9cc8;--upbg:#e8ecf6}
+html:root[data-look=midnight][data-mode=dark]{--acc2:#1a2240;--pet2:#263159;--pet3:#4d5d94;--upbg:#1a2240;--dk:#2b3f80}
+html[data-look][data-mode=dark] :is(.chip[aria-pressed=true],.seg button[aria-pressed=true],.seg3 button[aria-pressed=true]){background:var(--dk)!important;border-color:var(--dk)!important;color:#fff!important}
+html[data-look][data-mode=dark] .nsw[aria-checked=true]{background:var(--dk)!important}
+html[data-look][data-mode=dark] .rtick.on::before{background:var(--dk)!important;border-color:var(--dk)!important}
+html[data-look] .chead .cbar{background:linear-gradient(120deg,var(--g1),var(--g2))!important}
+html[data-look] .chead .cbar .chip[aria-pressed=true]{color:var(--g1)!important}
 </style><!--/design-->
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
 <script src="design/motion.js?v=9" defer></script>
@@ -1131,16 +1092,18 @@ function startRest(label){unlockAudio();const len=restLen();R={start:Date.now(),
   if(!rInt)rInt=setInterval(tick,250);try{navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{})}catch{}}
 function stopRest(){if(R&&!R.fired&&R.sched)try{PUSH()?.cancel()}catch{}R=null;store.set('rest',null);$('#rest').classList.remove('on','end');clearInterval(rInt);rInt=null;try{wake?.release()}catch{}wake=null}
 const putText=(q,t)=>{const e=$(q);if(e.textContent!==t)e.textContent=t}; // the timer runs 4 times a second, the text changes once
+const putCls=(e,c,on)=>{if(e.classList.contains(c)!==on)e.classList.toggle(c,on)}; // setting a class that is already there still counts as a change for whoever watches the bar
 function tick(){
   if(!R){$('#rest').classList.remove('on','end');return}
-  const left=Math.round((R.end-Date.now())/1000),el=$('#rest');el.classList.add('on');
+  const left=Math.round((R.end-Date.now())/1000),el=$('#rest');putCls(el,'on',true);
   const a=Math.abs(left),t=Math.floor(a/60)+':'+pad(a%60);
   putText('#rt',(left<0?'+':'')+t);
   $('#rbar').style.transform='scaleX('+Math.max(0,Math.min(1,1-left/R.len))+')'; // stretched, not resized: a width that changes makes the phone lay the page out again on every frame of the rest
-  if(left<=0){el.classList.add('end');putText('#rlb',left>-3?'המנוחה נגמרה. לסט הבא':'המנוחה נגמרה לפני '+t+'. לסט הבא');
+  putCls(el,'end',left<=0);
+  if(left<=0){putText('#rlb',left>-3?'המנוחה נגמרה. לסט הבא':'המנוחה נגמרה לפני '+t+'. לסט הבא');
     if(!R.fired){R.fired=true;store.set('rest',R);if(!document.hidden&&left>-5)beep()}
     if(left<-1800)stopRest();}
-  else{el.classList.remove('end');putText('#rlb','מנוחה'+(R.label?' · '+R.label:''))}
+  else putText('#rlb','מנוחה'+(R.label?' · '+R.label:''));
 }
 $('#rstop').onclick=stopRest;
 addEventListener('apppush',()=>{try{if(S.tab==='home'&&!document.activeElement?.matches('input,textarea'))keepScroll(render);if(S.tab==='workout'&&!document.activeElement?.matches('input,textarea'))keepScroll(renderWorkout)}catch{}});
@@ -1183,8 +1146,15 @@ function renderWorkout(){
   });
   if(!cur.ex.length)h+='<div class="empty">אין תרגילים באימון הזה.</div>';
   h+='<div style="margin:6px 0 20px">'+(cur.finishedAt?'<button class="btn big" id="reopen">פתיחה מחדש לעריכה</button>':'<button class="btn pri big" id="finish">סיום אימון</button>')+'</div>';
-  m.innerHTML=h;updClock();
+  m.innerHTML=h;updClock();fitSets($('#main'));
 }
+// a set's number always shows whole (Dec 30: 142.25 read 142.2 on a narrow phone): the font gets smaller until the number fits its field
+const fitCtx=document.createElement('canvas').getContext('2d');
+function fitNum(e){if(!e||!e.isConnected)return;e.style.fontSize='';const v=e.value||e.placeholder||'';if(!v)return;const cs=getComputedStyle(e),f=parseFloat(cs.fontSize),room=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2;if(room<=0)return;
+  fitCtx.font=cs.fontWeight+' '+f+'px '+cs.fontFamily;const w=fitCtx.measureText(v).width;if(w>room)e.style.fontSize=Math.max(11,Math.floor(f*room/w*10)/10)+'px'}
+function fitSets(r){(r||document).querySelectorAll('.set input').forEach(fitNum)}
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('.set input'))fitNum(e.target)});
+addEventListener('resize',()=>fitSets());document.fonts&&document.fonts.ready.then(()=>fitSets());
 function setRow(e,s,j,prev,pr){
   const ps=prev?.ex.sets[j];
   const st=s.done?cmp(s,ps):'';
@@ -1196,7 +1166,7 @@ function setRow(e,s,j,prev,pr){
    '<input inputmode="decimal" enterkeyhint="next" aria-label="ק״ג, סט '+(j+1)+'" data-f="kg" value="'+esc(s.kg)+'" placeholder="'+esc(ps?fmtKg(num(ps.kg)):'ק״ג')+'">'+
    '<span class="x">×</span>'+
    '<input inputmode="numeric" enterkeyhint="done" aria-label="חזרות, סט '+(j+1)+'" data-f="reps" value="'+esc(s.reps)+'" placeholder="'+esc(ps?fmt(num(ps.reps)):'חזרות')+'">'+
-   '<button class="ok" aria-label="סיימתי סט '+(j+1)+'" aria-pressed="'+!!s.done+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg></button>'+
+   '<button class="ok" aria-label="סיימתי סט '+(j+1)+'" aria-pressed="'+!!s.done+'">'+DCHK+'</button>'+
    '<div class="prev">'+pv+(st?'<span class="tag">'+TAG[st]+'</span>':'')+(pr===j?PRB:'')+'</div>'+sbadLine(s)+'</div>';
 }
 // a set value that can't be read gets a line under the set with an example; it stays until the value is fixed (Dec 29, was a 2-second toast)
@@ -1204,7 +1174,7 @@ const SB_EX={kg:'62.5',reps:'8'};
 const sbadLine=s=>{const f=setBad(s);return f?'<div class="nbad small sbad" role="alert">צריך מספר ב'+(f==='kg'?'ק״ג':'חזרות')+', למשל '+SB_EX[f]+'</div>':''};
 function refreshSet(i,j){
   const e=S.cur.ex[i],prev=prevFor(e.n,S.cur.day,S.cur.id);
-  const row=$('section[data-e="'+i+'"] .set[data-s="'+j+'"]');if(!row)return;
+  const row=$('section[data-e="'+i+'"] .set[data-s="'+j+'"]');if(!row)return;requestAnimationFrame(()=>fitSets(row));
   const s=e.sets[j],st=s.done?cmp(s,prev?.ex.sets[j]):'';
   row.className='set'+(s.done?' done':'')+(st?' '+st:'');
   row.querySelector('.ok').setAttribute('aria-pressed',!!s.done);
@@ -1463,7 +1433,7 @@ function missMark(){const st=missNow();let n=0;
 // above the tab bar; hidden while typing (the keyboard is open) and while nothing is missing; faded and click-through when an answer button or field is under it
 function missPlace(){if(!missBox)return;cancelAnimationFrame(missRaf);missRaf=requestAnimationFrame(()=>{
   const n=+missBox.dataset.n||0,typing=document.activeElement?.matches?.('input,textarea')&&document.activeElement.closest('#main');
-  missBox.hidden=!n||!!typing||!['daily','checkin'].includes(S.tab)||!!document.querySelector('#sheet:not([hidden])');if(missBox.hidden)return;
+  const hide=!n||!!typing||!['daily','checkin'].includes(S.tab)||!!document.querySelector('#sheet:not([hidden])');if(missBox.hidden!==hide)missBox.hidden=hide;if(hide)return;
   const nb=document.querySelector('nav');
   // find a free spot: from just above the tab bar upwards, the first place with no answer button or field under the arrow; if none, it fades and lets taps through
   const nh=nb&&nb.getClientRects().length?nb.getBoundingClientRect().height:0,b=missBox.querySelector('#mnext').getBoundingClientRect(),H=innerHeight,base=nh+10+(document.querySelector('#rest.on')?84:0); // above the rest bar while it shows; counted here and not by a CSS shift, so the free spot is checked where the arrow really is (Dec 29: it covered the save button)
@@ -1491,7 +1461,7 @@ function workoutClick(b){
   if(b.dataset.vdel){if(delTwice())return;const [i,k]=b.dataset.vdel.split('|').map(Number),e=S.cur.ex[i];if(!e)return;const a=vidsOf(e),v=a[k||0];if(v?.q)window.APP_QUEUE?.remove(v.q);a.splice(k||0,1);setVids(e,a);dirty();keepScroll(renderWorkout);return}
   if(b.dataset.vside){const [i,k,sd]=b.dataset.vside.split('|'),e=S.cur.ex[+i];if(!e)return;const a=vidsOf(e),v=a[+k];if(!v)return;v.side=v.side===sd?'':sd;setVids(e,a);dirty();keepScroll(renderWorkout);return}
   if(b.classList.contains('ok')){
-    const i=+b.closest('[data-e]').dataset.e,j=+b.closest('[data-s]').dataset.s,e=S.cur.ex[i],s=e.sets[j],tk=S.cur.id+'|'+i+'|'+j;if(s.done&&okTap.k===tk&&Date.now()-okTap.t<400)return;if(!s.done){const o=okTap={k:tk,t:Date.now()};requestAnimationFrame(()=>{o.t=Date.now()})} // counted from when the mark is seen: a slow phone may handle the second tap late
+    const i=+b.closest('[data-e]').dataset.e,j=+b.closest('[data-s]').dataset.s,e=S.cur.ex[i],s=e.sets[j],tk=S.cur.id+'|'+i+'|'+j;if(okTap.k===tk&&Date.now()-okTap.t<400)return;{const o=okTap={k:tk,t:Date.now()};requestAnimationFrame(()=>{o.t=Date.now()})} // counted from when the mark is seen: a slow phone may handle the second tap late
     // the second tap of a double tap doesn't take the mark off again
     if(!s.done){ // empty fields take last time's numbers
       const row=b.closest('.set'),ins=row.querySelectorAll('input');
@@ -1528,7 +1498,7 @@ function openWheel(){const len=restLen(),rw=$('#rw');rw.hidden=false;
   wheelFill($('#ws'),[...Array(12).keys()].map(k=>k*5),Math.round(len%60/5)*5%60,v=>pad(v));
   $('#wm').focus({preventScroll:true})}
 function closeWheel(){$('#rw').hidden=true;const b=document.getElementById('restset');if(b)b.focus({preventScroll:true})}
-['#wm','#ws'].forEach(id=>{const el=$(id);
+['#wm','#ws','#wh'].forEach(id=>{const el=$(id);
   el.addEventListener('click',ev=>{const it=ev.target.closest('[data-wi]');if(it)el.scrollTo({top:+it.dataset.wi*IH,behavior:'smooth'})});
   el.addEventListener('keydown',ev=>{if(ev.key==='ArrowUp'||ev.key==='ArrowDown'){ev.preventDefault();el.scrollBy({top:ev.key==='ArrowUp'?-IH:IH,behavior:'smooth'})}})});
 $('#rwok').onclick=()=>{let t=wheelVal($('#wm'))*60+wheelVal($('#ws'));if(t<5)t=5;store.set('restLen',t);
@@ -1543,9 +1513,9 @@ let kbMaxH=innerHeight;function kbCheck(){kbMaxH=Math.max(kbMaxH,innerHeight);co
 addEventListener('focusin',()=>setTimeout(kbCheck,350));addEventListener('focusout',()=>setTimeout(kbCheck,50));addEventListener('resize',kbCheck);window.visualViewport&&visualViewport.addEventListener('resize',kbCheck);
 addEventListener('orientationchange',()=>{kbMaxH=0;setTimeout(kbCheck,400)});
 let tapShield=0;
-new MutationObserver(ms=>{for(const m of ms){if(m.type==='attributes'){const t=m.target;if(t.hidden&&t.matches&&t.matches('[role=dialog],#sheet'))tapShield=Date.now()+350}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='attributes'){const t=m.target;if(m.oldValue==null&&t.hidden&&t.matches&&t.matches('[role=dialog],#sheet'))tapShield=Date.now()+350} // only one that was open: hiding a hidden one also reports a change, and swallowed the next tap
   else m.removedNodes.forEach(n=>{if(n.nodeType===1&&n.matches&&(n.matches('[role=dialog]')||n.querySelector('[role=dialog]')))tapShield=Date.now()+350})}})
-  .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+  .observe(document.body,{subtree:true,childList:true,attributes:true,attributeOldValue:true,attributeFilter:['hidden']});
 const tapBlock=ev=>{if(Date.now()>=tapShield)return;const t=ev.target;if(t&&t.closest&&t.closest('[role=dialog]:not([hidden]),#sheet:not([hidden])'))return;
   if(ev.cancelable)ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation()};
 ['click','mousedown','touchend','dblclick'].forEach(k=>addEventListener(k,tapBlock,{capture:true,passive:false}));
@@ -1556,8 +1526,6 @@ function hwOpen(k,old){hwK=k;hwOld=old;const hrs=(remData&&remData[k]||[]).slice
   let start=old;if(start==null){const base=hrs.length?hrs[hrs.length-1]:((REM.find(x=>x[0]===k)||[])[2]||[20])[0]-1;start=base;for(let i=1;i<=24;i++){const c=(base+i)%24;if(!hrs.includes(c)){start=c;break}}}
   $('#hwt').textContent=old==null?'הוספת שעה':'שינוי השעה';$('#hw').hidden=false;wheelFill($('#wh'),[...Array(24).keys()],start,v=>pad(v)+':00');$('#wh').focus({preventScroll:true})}
 function hwClose(){$('#hw').hidden=true;const b=hwK&&document.querySelector(hwOld==null?'[data-remadd="'+hwK+'"]':'[data-remedit="'+hwK+'|'+hwOld+'"]');hwK=null;if(b)b.focus({preventScroll:true})}
-{const el=$('#wh');el.addEventListener('click',ev=>{const it=ev.target.closest('[data-wi]');if(it)el.scrollTo({top:+it.dataset.wi*IH,behavior:'smooth'})});
-  el.addEventListener('keydown',ev=>{if(ev.key==='ArrowUp'||ev.key==='ArrowDown'){ev.preventDefault();el.scrollBy({top:ev.key==='ArrowUp'?-IH:IH,behavior:'smooth'})}})}
 $('#hwok').onclick=()=>{const k=hwK;if(!k||!remData)return hwClose();const v=wheelVal($('#wh')),hrs=(remData[k]||[]).slice();
   if(v===hwOld){hwClose();return}
   if(hrs.includes(v)){toast('השעה '+v+':00 כבר ברשימה');return}
@@ -1612,7 +1580,7 @@ const vidOk=async(f,say)=>{if(f.size>300*1024*1024){say('הסרטון גדול �
   return true};
 // a video above 1080p (4K) is re-recorded at 1080p on the phone before upload; 1080p or lower goes as it is.
 // It plays the clip once in the background, so it takes about as long as the clip. If anything fails, the original goes up.
-async function shrinkVid(f,say){let raf=0,rec=null,ac=null;try{
+async function shrinkVid(f,say){let raf=0,rec=null,ac=null;const lim=p=>Promise.race([p,new Promise((_,no)=>setTimeout(no,15000,new Error('stalled')))]);try{ // a start or an end the phone never reports also counts as a failure
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return f;
   const u=URL.createObjectURL(f),v=document.createElement('video');v.src=u;v.muted=false;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
   await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=no;setTimeout(no,8000)});
@@ -1622,9 +1590,9 @@ async function shrinkVid(f,say){let raf=0,rec=null,ac=null;try{
   const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported?.(t))||'';
   rec=new MediaRecorder(st,{mimeType:mt||undefined,videoBitsPerSecond:6e6,audioBitsPerSecond:128e3});const parts=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
   const done=new Promise(ok=>{rec.onstop=ok});const draw=()=>{g.drawImage(v,0,0,W,H);if(say&&v.duration)say(Math.min(99,Math.round(v.currentTime/v.duration*100)));raf=requestAnimationFrame(draw)};
-  rec.start(1000);await v.play();draw();
+  rec.start(1000);await lim(v.play());draw();
   // the phone may stop the clip (screen locked, another app open): after 10 seconds with no progress the original goes up instead of waiting forever
-  await new Promise((ok,no)=>{let last=-1,n=0;const iv=setInterval(()=>{if(v.ended){clearInterval(iv);ok();return}if(v.currentTime!==last){last=v.currentTime;n=0;return}if(++n>=10){clearInterval(iv);no(new Error('stalled'))}else if(v.paused&&!document.hidden)v.play().catch(()=>{})},1000);v.onended=()=>{clearInterval(iv);ok()}});cancelAnimationFrame(raf);rec.stop();await done;URL.revokeObjectURL(u);try{ac&&ac.close()}catch{}
+  await new Promise((ok,no)=>{let last=-1,n=0;const iv=setInterval(()=>{if(v.ended){clearInterval(iv);ok();return}if(v.currentTime!==last){last=v.currentTime;n=0;return}if(++n>=10){clearInterval(iv);no(new Error('stalled'))}else if(v.paused&&!document.hidden)v.play().catch(()=>{})},1000);v.onended=()=>{clearInterval(iv);ok()}});cancelAnimationFrame(raf);rec.stop();await lim(done);URL.revokeObjectURL(u);try{ac&&ac.close()}catch{}
   const type=(rec.mimeType||mt||'video/mp4').split(';')[0],out=new Blob(parts,{type});
   if(!out.size||out.size>=f.size)return f;
   return new File([out],(f.name||'video').replace(/\.[^.]+$/,'')+(type.includes('webm')?'.webm':'.mp4'),{type})}catch(e){cancelAnimationFrame(raf);try{if(rec&&rec.state!=='inactive')rec.stop()}catch{}try{ac&&ac.close()}catch{}return f}}
@@ -1864,8 +1832,9 @@ function upCardInner(){const a=upLines();if(!a.length)return'';const vids=a.filt
 function upCard(){const t=upCardInner();return t?'<section class="card upcard" id="upcard">'+t+'</section>':''}
 function upPill(){let p=$('#uppill');const a=upLines(),show=a.length&&S.tab!=='home'&&S.tab!=='coach'&&!$('#rest.on');
   if(!show){if(p)p.remove();return}if(!p){p=document.createElement('button');p.id='uppill';p.className='uppill';p.onclick=()=>{const b=$('nav [data-tab=home]');if(b)b.click()};document.body.appendChild(p)}
-  const avg=Math.floor(a.reduce((n,m)=>n+m.pct,0)/a.length),t=(a.length===1?'קובץ אחד':a.length+' קבצים')+' בהעלאה · '+avg+'%';if(p.textContent!==t){p.textContent=t;p.setAttribute('aria-label',t+'. לפרטים בעמוד הבית')}}
-addEventListener('uploadq',()=>{const c=$('#upcard');if(S.tab==='home'){const t=upCardInner();if(c){if(!t)keepScroll(render);else if(c.innerHTML!==t)c.innerHTML=t}else if(t&&!document.activeElement?.matches('input,textarea'))keepScroll(render)}upPill()});
+  const avg=Math.floor(a.reduce((n,m)=>n+m.pct,0)/a.length),t=(a.length===1?'קובץ אחד':a.length+' קבצים')+' בהעלאה · '+avg+'%';if(p._t!==t){p.textContent=p._t=t;p.setAttribute('aria-label',t+'. לפרטים בעמוד הבית')}}
+// compared with what was written last (_t), not with what is on the screen: motion.js moves the figures there smoothly, so the two never matched and the card was rebuilt at every step
+addEventListener('uploadq',()=>{const c=$('#upcard');if(S.tab==='home'){const t=upCardInner();if(c){if(!t)keepScroll(render);else if(c._t!==t)c.innerHTML=c._t=t}else if(t&&!document.activeElement?.matches('input,textarea'))keepScroll(render)}upPill()});
 function keepScroll(fn){const y=scrollY,had=restoreY!=null;fn();if(!(had&&restoreY==null))scrollTo(0,y)}
 // keep the reading position when the page reloads by itself (a new version, or iPhone reloading an idle page)
 let restoreY=null,pendingDay=null,pendingCid=null;
@@ -1889,8 +1858,9 @@ function ldSave(){const v=S.dailyDraft;if(v&&dDirty()){const {_date,_cid,_edited
 // the same day saved meanwhile from another phone or by the coach: a field this draft didn't touch takes what is saved now, instead of being wiped by the older copy
 function dRebase(v,sv){const b=v._base||{};for(const q of QS){const k=q[1];if(q[0]!=='sec'&&dNorm(v[k])===dNorm(b[k])){if(sv[k]==null)delete v[k];else v[k]=sv[k]}}v._base={...sv}}
 // the save button turns into a check for a moment, only after the save really went through (his ask Dec 29, from a reel); typing again brings the word back
-const DSAVED_MS=1800,DCHK='<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>';
-function dSaveBtn(){const on=S.dSavedAt&&Date.now()-S.dSavedAt<DSAVED_MS&&!dDirty();
+const DSAVED_MS=1800;
+const DCHK='<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>';
+function dSaveBtn(){const on=S.dSavedAt&&S.dSavedFor===S.cid+'|'+S.dailyDate&&Date.now()-S.dSavedAt<DSAVED_MS&&!dDirty(); // only on the day that was saved, not on the next one opened
   if(on){clearTimeout(S.dSavedT);S.dSavedT=setTimeout(dUnsave,DSAVED_MS-(Date.now()-S.dSavedAt))}
   return on?'<button class="btn pri saved" id="dsave" aria-disabled="true" aria-label="היומן נשמר">'+DCHK+'</button>':'<button class="btn pri" id="dsave">שמירה</button>'}
 function dUnsave(){S.dSavedAt=0;clearTimeout(S.dSavedT);const b=$('#dsave');if(b&&b.classList.contains('saved')){b.classList.remove('saved');b.removeAttribute('aria-disabled');b.removeAttribute('aria-label');b.textContent='שמירה'}}
@@ -1922,6 +1892,7 @@ function todoText(cid,it){ // the default steps item shows the client's current 
 function todoDay(cid,date,todoMap,prefs){const doc=todoMap?.[date]||{},snapL=date!==today()&&Array.isArray(doc.items)?doc.items.filter(x=>x&&x.id):null,list=snapL||todoList(cid,prefs),own=(doc.own||[]).filter(x=>x&&x.id);
   const all=[...list.map(x=>({...x,own:false})),...own.map(x=>({...x,own:true}))];return{all,done:doc.done||{},n:all.filter(x=>doc.done?.[x.id]).length}}
 const MACK=[['p','חלבון','ג׳'],['c','פחמימות','ג׳'],['f','שומן','ג׳'],['kcal','קלוריות','']];
+// calories in the nutrition targets: always computed from protein, carbs and fat (4/4/9), once all three are filled
 const macKcal=m=>{const p=num(m?.p),c=num(m?.c),f=num(m?.f);return p!=null&&c!=null&&f!=null?Math.round(p*4+c*4+f*9):null};
 const macSet=m=>!!m&&MACK.some(([k])=>num(m[k])!=null);
 function macroCard(c){const M=c.macros||{},any=macSet(M.train)||macSet(M.rest);
@@ -1934,8 +1905,6 @@ function macroCard(c){const M=c.macros||{},any=macSet(M.train)||macSet(M.rest);
 // plain averages of what the client logged since the coach last set the nutrition targets (history in clients/{id}.macroHist [{from,train,rest}]);
 // training or rest day doesn't matter; a day counts only when protein, carbs and fat were all logged.
 const dayKcal=d=>{const p=num(d?.protein),c=num(d?.carbs),f=num(d?.fat);return p!=null&&c!=null&&f!=null?Math.round(p*4+c*4+f*9):null}; // all three logged, or the day doesn't count
-// calories in the coach's nutrition targets: always computed from protein, carbs and fat (4/4/9), shown once all three are filled
-const pcfKcal=m=>{const p=num(m?.p),c=num(m?.c),f=num(m?.f);return p!=null&&c!=null&&f!=null?Math.round(p*4+c*4+f*9):null};
 const tKcal=m=>{const v=num(m?.kcal);return v!=null?v:macKcal(m)};
 function macHist(c){
   const h=(c?.macroHist||[]).filter(x=>x&&x.from).slice().sort((a,b)=>a.from.localeCompare(b.from));
@@ -1985,8 +1954,10 @@ function renderHome(){
 const LOOKS={petrol:'פטרול עמוק',copper:'גרפיט ונחושת',midnight:'כחול לילה'};
 const lookNow=()=>{const v=store.get('look','petrol');return LOOKS[v]?v:'petrol'};
 document.documentElement.dataset.look=window.APP_TRIAL?lookNow():'petrol';
+function lookBar(){const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--g1').trim()||m.content}
+requestAnimationFrame(lookBar);
 function lookCard(){const k=lookNow();return'<div class="card looksw"><div class="t">מראה (רק בגרסת הניסיון)</div><div class="row" role="group" aria-label="מראה">'+Object.entries(LOOKS).map(([v,l])=>'<button class="chip" data-lookset="'+v+'" aria-pressed="'+(v===k)+'">'+l+'</button>').join('')+'</div></div>'}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lookset]');if(!b||!window.APP_TRIAL)return;const v=b.dataset.lookset;if(!LOOKS[v])return;store.set('look',v);document.documentElement.dataset.look=v;document.querySelectorAll('[data-lookset]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lookset===v)))});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lookset]');if(!b||!window.APP_TRIAL)return;const v=b.dataset.lookset;if(!LOOKS[v])return;store.set('look',v);document.documentElement.dataset.look=v;fitSets();lookBar();document.querySelectorAll('[data-lookset]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lookset===v)))});
 function todoCard(t){if(S.tdEdit&&S.tdDraft)return todoEdit();const td=todoDay(S.cid,t,S.todo,S.prefs);
   return'<section class="card todo" aria-label="משימות להיום"><div class="hrow"><span class="t" style="font-weight:600">משימות להיום</span><span class="tdhd">'+(td.all.length?'<span class="small muted"><span class="num">'+td.n+'</span> מתוך <span class="num">'+td.all.length+'</span></span>':'')+'<button class="lnk small tdedb" data-tdedit="1">עריכה</button></span></div>'+
    (td.all.length?td.all.map(x=>{const on=!!td.done[x.id];return'<div class="tdrow"><button class="tdck'+(on?' on':'')+'" data-tdk="'+esc(x.id)+'" role="checkbox" aria-checked="'+on+'"><span class="cbx'+(on?' on':'')+'" aria-hidden="true">'+(on?CHK:'')+'</span><span class="tdt">'+esc(x.own?x.t:todoText(S.cid,x))+'</span></button>'+
@@ -2056,13 +2027,9 @@ function remSave(k){clearTimeout(remT[k]);remT[k]=setTimeout(()=>{const P=PUSH()
 async function homeClick(b){
   if(Date.now()-tdClosed<450&&!b.dataset.tdedit&&!b.closest(".tded"))return; /* only the second tap of a double tap that closed the editor; a tap inside an editor opened again is meant */ /* the task editor just closed under the finger: a second tap of a double tap on שמירה must not open what now sits there */
   if(b.dataset.upretry){window.APP_QUEUE?.retry(b.dataset.upretry);toast('מנסה שוב להעלות');return}
-  if(b.id==='pushon'){const P=PUSH();if(!P)return;const pr=P.enable(); // straight from the tap: iPhone asks for permission only then
-    keepScroll(render);pr.then(st=>{toast(st==='on'?'מעולה, ההתראות פועלות':st==='denied'?'ההתראות לא אושרו. אפשר לשנות בהגדרות הטלפון':'לא הצלחתי להפעיל התראות. אפשר לנסות שוב');if(S.tab==='home')keepScroll(render)});return}
-  if(b.dataset.remh){const [k,x]=b.dataset.remh.split('|'),hv=+x;let a=(remData[k]||[]).slice();a=a.includes(hv)?a.filter(y=>y!==hv):[...a,hv].sort((p,q)=>p-q);
-    if(!a.length){toast('צריך לפחות שעה אחת. כדי לכבות, אפשר להוריד את הסימון');return}remData[k]=a;b.setAttribute('aria-pressed',a.includes(hv));if(nState()!=='trial')remSave(k);return}
   if(b.dataset.remadd){hwOpen(b.dataset.remadd,null);return}
   if(b.dataset.remedit){const [k,x]=b.dataset.remedit.split('|');hwOpen(k,+x);return}
-  if(b.dataset.remdel){const [k,x]=b.dataset.remdel.split('|'),hv=+x;const a=(remData&&remData[k]||[]).filter(y=>y!==hv);
+  if(b.dataset.remdel){if(delTwice())return;const [k,x]=b.dataset.remdel.split('|'),hv=+x;const a=(remData&&remData[k]||[]).filter(y=>y!==hv);
     if(!a.length){const sw=document.querySelector('[data-nsw="'+k+'"]');if(sw)nToggle(sw);return} // the last hour taken off turns the reminder off, as the switch does
     remData[k]=a;if(nState()!=='trial')remSave(k);keepScroll(render);return}
   if(b.dataset.notif){S.homeView='notif';render();scrollTo(0,0);return}
@@ -2222,7 +2189,7 @@ $('#main').addEventListener('input',ev=>{
     if(P&&t.dataset.pd){const [i,k]=t.dataset.pd.split('|');if(P.days[+i]){P.days[+i][k]=t.value;pdMark()}}
     if(P&&t.dataset.pe){const [i,j,k]=t.dataset.pe.split('|');const e=P.days[+i]?.ex[+j];if(e){e[k]=t.type==='checkbox'?t.checked:t.value;pdMark()}}
     if(t.dataset.mac){const tt=t.dataset.mac.split('|')[0],m={};$$('[data-mac^="'+tt+'|"]').forEach(x=>{const k=x.dataset.mac.split('|')[1],v=num(x.value);if(v!=null)m[k]=v});
-      const o=$('[data-mack="'+tt+'"]');if(o){const k=pcfKcal(m);o.textContent=k!=null?fmtN(k):'–'}}
+      const o=$('[data-mack="'+tt+'"]');if(o){const k=macKcal(m);o.textContent=k!=null?fmtN(k):'–'}}
     if(t.id==='csearch'){const q=t.value.trim().toLowerCase();let n=0;$$('.cprow[data-cc]').forEach(x=>{const ok=!q||x.dataset.cname.includes(q);x.hidden=!ok;if(ok)n++});const e=$('.cpnone');if(e)e.hidden=n>0;return}
     if(t.dataset.nc&&newCl)newCl[t.dataset.nc]=t.value;if(t.dataset.tn&&teamNew)teamNew[t.dataset.tn]=t.value;saveCoachPos()}
   if(S.tab==='checkin'&&t.dataset.ck){S.ciDraft[t.dataset.ck]=t.value;snap();ciKeep();missMark()}
@@ -2232,9 +2199,10 @@ const DB_EX={weight:'82.5',protein:'160',carbs:'250',fat:'70',steps:'9000',sleep
 const dBadLine=k=>'<div class="nbad small" role="alert" data-nb="'+k+'">צריך מספר, למשל '+(DB_EX[k]||'7')+'</div>';
 function dBadAt(t){const k=t.dataset.k,q=QS.find(x=>x[1]===k);if(!q||q[0]!=='num')return;const v=String(t.value||''),bad=v.replace(NUMWS,'')!==''&&noNum(v);const l=t.parentElement.querySelector('.nbad[data-nb="'+k+'"],.nbad');
   if(bad&&!l){t.insertAdjacentHTML('afterend',dBadLine(k));t.setAttribute('aria-invalid','true')}else if(!bad&&l){l.remove();t.removeAttribute('aria-invalid')}}
-function dBad(){const v=S.dailyDraft,bad=QS.find(q=>q[0]==='num'&&applies(q[1],v)&&v[q[1]]!=null&&String(v[q[1]]).replace(NUMWS,'')!==''&&noNum(v[q[1]]));if(!bad)return false;
-  const f=document.querySelector('[data-k="'+bad[1]+'"]');document.querySelectorAll('.nbad').forEach(x=>x.remove());
-  if(f){f.insertAdjacentHTML('afterend',dBadLine(bad[1]));f.setAttribute('aria-invalid','true');f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return true}
+function dBad(){const v=S.dailyDraft,bads=QS.filter(q=>q[0]==='num'&&applies(q[1],v)&&v[q[1]]!=null&&String(v[q[1]]).replace(NUMWS,'')!==''&&noNum(v[q[1]]));if(!bads.length)return false;
+  // each unreadable number keeps its own line (Dec 30: saving with two removed the second one's line); the page goes to the first
+  bads.forEach(q=>{const f=document.querySelector('#main [data-k="'+q[1]+'"]');if(f)dBadAt(f)});
+  const f=document.querySelector('#main [data-k="'+bads[0][1]+'"]');if(f){f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return true}
 function dailyClick(b){
   if(b.dataset.k&&b.dataset.v!=null){const k=b.dataset.k,cur=S.dailyDraft[k];S.dailyDraft[k]=cur===b.dataset.v?'':b.dataset.v;S.dailyDraft._edited=1;
     b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.dailyDraft[k]===x.dataset.v));snap();dMark();
@@ -2257,7 +2225,7 @@ async function saveDaily(b,away){ // away: the page is about to leave the daily 
     const v=data[q[1]];if(v!==''&&v!=null)out[q[1]]=q[0]==='num'?((q[1]==='steps'?stepsN(v):num(v))??String(v)):String(v)}
   await S.db.doc('clients/'+_cid+'/daily/'+_date).set(out);S.daily[_date]=out;if(away)toast('היומן נשמר ✓');
     if(S.dailyDraft&&S.dailyDraft._cid===_cid&&S.dailyDraft._date===_date&&JSON.stringify(S.dailyDraft)!==was){b.disabled=false;b.textContent='שמירה';dMark();if(!away)toast('היומן נשמר ✓');return true} // typed something more while it was saving: keep it, still marked as unsaved
-    S.dSavedAt=Date.now();S.dailyDraft=null;{const ld=store.get('dd',null);if(ld&&ld.cid===_cid&&ld.date===_date)store.set('dd',null)}snap();if(S.tab==='daily')keepScroll(renderDaily);return true}
+    S.dSavedAt=Date.now();S.dSavedFor=_cid+'|'+_date;S.dailyDraft=null;{const ld=store.get('dd',null);if(ld&&ld.cid===_cid&&ld.date===_date)store.set('dd',null)}snap();if(S.tab==='daily')keepScroll(renderDaily);return true}
   catch(e){toast('השמירה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שמירה';return false}
 }
 
@@ -2405,18 +2373,19 @@ const canSee=id=>S.lead||!!(S.team&&(S.team.clients||[]).includes(id));
 const coachIds=()=>Object.keys(S.clients).filter(id=>canSee(id)&&!S.clients[id].archived).sort((a,b)=>(S.clients[a].order||9)-(S.clients[b].order||9));
 function dvals(daily,from,to,k){const out=[];for(let d=from;d<=to;d=addDays(d,1)){const v=num(daily[d]?.[k]);if(v!=null)out.push(v)}return out}
 const sDone=s=>!!(s.finishedAt||(s.ex||[]).some(hasData));
-// steps: same rules as the client's steps box (average restarts when the target changes; days with no entry don't count)
+// steps: the current target and the balance since it was set (days with no entry don't count), as in the client's steps box
 function cSteps(cid,daily,date){
-  const cur=targetOn(cid,date);let from=addDays(date,-6),since=null;if(cur&&cur.from>from){from=cur.from;since=cur.from}
-  const avg=avgOf(dvals(daily,from,date,'steps'));
+  const cur=targetOn(cid,date);
   let bal=null;if(cur){let sum=0,n=0;for(let d=cur.from;d<=date;d=addDays(d,1)){const x=num(daily[d]?.steps);if(x!=null){sum+=x-num(cur.v);n++}}if(n)bal=Math.round(sum)}
-  return{cur,avg,since,bal,ok:cur&&avg!=null?avg>=num(cur.v):null}}
+  return{cur,bal}}
 const ciHas=x=>!!(x&&((x.media||[]).length||CIQ.some(([k])=>(x[k]||'').trim())));
+// what waits on the coach (lv 2 in cAttn): check-ins not handled yet, and open bug reports. The picker's dot needs only this, not the whole summary of every client
+const cWaitFb=cd=>Object.entries(cd.checkins).filter(([,x])=>ciHas(x)&&!ciDone(x)).map(([k,x])=>x.week||k).sort().reverse();
+const cBugs=cd=>Object.values(cd.bugs||{}).filter(x=>!x.handled).length;
 function cSum(id){
   const c=S.clients[id],cd=cdOf(id),t=today(),daily=cd.daily,from7=addDays(t,-6);
   const logs=Object.keys(daily).filter(d=>d<=t).sort(),lastLog=logs[logs.length-1]||null;
   const gap=lastLog?Math.round(dnum(t)-dnum(lastLog)):null;
-  const w=avgOf(dvals(daily,from7,t,'weight')),pw=avgOf(dvals(daily,addDays(t,-13),addDays(t,-7),'weight'));
   const ss=(cd.sessions||[]).filter(sDone);
   const w7=ss.filter(s=>s.date>=from7&&s.date<=t).length,of=(c.days||[]).length;
   const trainedToday=ss.some(s=>s.date===t),last=[...ss].sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
@@ -2424,12 +2393,9 @@ function cSum(id){
   const nc=nextCheckin(c,t),ncIn=nc?Math.round(dnum(nc)-dnum(t)):null;
   const ws=weekStart(t),ciThis=ciHas(cd.checkins[ws])?cd.checkins[ws]:null;
   const cdy=c.ciDay==null||c.ciDay===''?null:+c.ciDay,ciDue=cdy==null?null:addDays(ws,cdy);
-  const waitFb=Object.entries(cd.checkins).filter(([,x])=>ciHas(x)&&!ciDone(x)).map(([k,x])=>x.week||k).sort().reverse();
-  const bugs=Object.values(cd.bugs||{}).filter(x=>!x.handled).length;
   const sick=[0,1,2].map(i=>addDays(t,-i)).find(d=>daily[d]?.sick==='כן')||null;
-  return{c,cd,t,lastLog,gap,logToday:!!daily[t],logs7:logs.filter(d=>d>=from7).length,w,ch:w!=null&&pw!=null?w-pw:null,w7,of,trainedToday,last,ph,phw,
-    nc,ncIn,ciThis,cdy,ciDue,ciMissed:!!(ciDue&&ciDue<t&&!ciThis),waitFb,bugs,st:stuck(id),sick,steps:cSteps(id,daily,t),
-    sleep:avgOf(dvals(daily,from7,t,'sleepH')),adh:avgOf(dvals(daily,from7,t,'adherence')),energy:avgOf(dvals(daily,from7,t,'energy')),stress:avgOf(dvals(daily,from7,t,'stress'))};
+  return{c,cd,t,lastLog,gap,logToday:!!daily[t],logs7:logs.filter(d=>d>=from7).length,w7,of,trainedToday,last,ph,phw,
+    nc,ncIn,ciThis,cdy,ciDue,ciMissed:!!(ciDue&&ciDue<t&&!ciThis),waitFb:cWaitFb(cd),bugs:cBugs(cd),st:stuck(id),sick,steps:cSteps(id,daily,t)};
 }
 // what waits on the coach for one client, most urgent first (lv 2: waits on you, 1: worth a look, 0: setup)
 // a check-in is handled once the coach presses טופל after talking with the client; older ones with written feedback count as handled
@@ -2461,7 +2427,7 @@ function grabFields(){const o={};$$('#main input,#main textarea,#main select').f
   return Object.keys(o).length?{...(drawn||{cid:S.coachCid,sub:S.coachSub,team:teamOpen}),f:o}:null}
 let drawn=null; // whose fields are on the screen now: what was typed for one client must not move to the next one picked
 function putFields(g){let n=0;if(!g||g.cid!==S.coachCid||g.sub!==S.coachSub||g.team!==teamOpen)return 0;
-  $$('#main input,#main textarea,#main select').forEach(x=>{const k=fSig(x);if(k&&k in g.f){n++;if(x.dataset.todo&&g.f[k]==='')x.closest('.tdadd').style.display='none';if(x.value!==g.f[k]){x.value=g.f[k];x.dispatchEvent(new Event('input',{bubbles:true}))}}});return n}
+  $$('#main input,#main textarea,#main select').forEach(x=>{const k=fSig(x);if(k&&k in g.f){n++;if(x.value!==g.f[k]){x.value=g.f[k];x.dispatchEvent(new Event('input',{bubbles:true}))}}});return n}
 function renderCoach(){const kept=S.keepFields,g=S.tab==='coach'?grabFields()||kept:null;renderCoach0();drawn={cid:S.coachCid,sub:S.coachSub,team:teamOpen};const n=putFields(g);
   if(kept&&(n||readyFor('coach')&&S.lead!=null))S.keepFields=null} // after a reload, keep the typed values until their fields are on the screen
 function renderCoach0(){
@@ -2491,7 +2457,7 @@ async function wipeClient(id){ // removes every document of one client, then the
   for(const [tid,t] of Object.entries(S.teamAll||{}))if((t.clients||[]).includes(id))await S.db.doc('team/'+tid).update({clients:t.clients.filter(x=>x!==id)});
   await S.db.doc('clients/'+id).delete()}
 function coachSwitch(ids){ // one short button for the client, a searchable list under it; team and new client stand apart
-  const cur=S.clients[S.coachCid],waits=id=>cAttn(cSum(id)).some(x=>x.lv===2),anyWait=ids.some(id=>id!==S.coachCid&&waits(id));
+  const cur=S.clients[S.coachCid],waits=id=>{const cd=cdOf(id);return!!(cBugs(cd)||cWaitFb(cd).length)},anyWait=ids.some(id=>id!==S.coachCid&&waits(id));
   let h='<div class="cbar"><button class="cpick" data-cpick="1" aria-expanded="'+pickOpen+'"><span class="small muted">מתאמן</span><span class="cpn">'+esc(archOpen?'ארכיון':teamOpen?'בחירת מתאמן':newCl?'מתאמן חדש':cur?.name||'בחירת מתאמן')+'</span>'+(anyWait&&!archOpen&&!teamOpen?'<span class="dot" aria-label="משהו מחכה לך אצל מתאמן אחר"></span>':'')+'<span aria-hidden="true" class="cv">▾</span></button>'+
    (S.lead?'<span class="cbsep" aria-hidden="true"></span><button class="chip" data-team="1" aria-pressed="'+teamOpen+'">צוות</button><button class="chip" data-ncl="1" aria-pressed="'+!!newCl+'" aria-label="מתאמן חדש">+ חדש</button>':'')+'</div>';
   if(pickOpen)h+='<div class="card cplist"><input id="csearch" placeholder="חיפוש לפי שם" aria-label="חיפוש מתאמן לפי שם" autocomplete="off"><div class="cprows">'+
@@ -2556,7 +2522,7 @@ function coachTabs(id,s){const sub=csub();
 function coachBody(id,s){const sub=csub();return'<div class="cbody">'+({log:cLog,train:cTrainAll,ci:cCi,settings:cSettings}[sub]||cSettings)(id,s)+'</div>';
 }
 function cWait(id,s){
-  const a=cAttn(s).filter(x=>x.lv>0),setup=cAttn(s).filter(x=>x.lv===0);let L='';
+  const all=cAttn(s),a=all.filter(x=>x.lv>0),setup=all.filter(x=>x.lv===0);let L='';
   L+='<section class="cs"><h2>מה מחכה לך</h2>'+(a.length?a.map(x=>'<button class="arow" data-cgo="'+esc(id+'|'+x.sub)+'"><span class="adot l'+x.lv+'" aria-hidden="true"></span><span class="at">'+esc(x.t)+'</span><span aria-hidden="true" class="muted">‹</span></button>').join(''):'<div class="ok small">אין כרגע משהו שמחכה לך.</div>')+
     (setup.length?setup.map(x=>'<button class="arow" data-cgo="'+esc(id+'|'+x.sub)+'"><span class="adot" aria-hidden="true"></span><span class="at small muted">'+esc(x.t)+'</span><span aria-hidden="true" class="muted">‹</span></button>').join(''):'')+'</section>';
   const bl=Object.values(s.cd.bugs||{}).filter(x=>!x.handled).map(x=>({...x,cid:id})).sort((a,b)=>(b.at||0)-(a.at||0));
@@ -2611,13 +2577,11 @@ function exDir(occ,stuck){if(occ.length<TREND_N)return null;
 const TR_ICON={up:['עולה','<path d="M5 17L17 5M9 5h8v8"/>'],mid:['תקוע','<path d="M4 12h15M14 7l5 5-5 5"/>'],dn:['יורד','<path d="M5 7l12 12M17 11v8H9"/>']};
 const CAM='<span class="excam" role="img" aria-label="יש סרטון לתרגיל הזה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/></svg></span>';
 const trMark=c=>c?'<span class="extr '+c+'" role="img" aria-label="מגמה: '+TR_ICON[c][0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+TR_ICON[c][1]+'</svg></span>':'<span class="extr" aria-hidden="true"></span>';
-function exTrend(ss,dayKey,name){ // best set of the last two sessions of this exercise in this workout type
+function exTrend(ss,dayKey,name){ // the trend mark of this exercise in this workout type, and whether it has a video
   const occ=ss.filter(x=>x.day===dayKey).map(x=>({s:x,ex:(x.ex||[]).find(e=>e.n===name)})).filter(o=>hasData(o.ex));
-  const best=e=>{let b=null;e.sets.forEach(x=>{const kg=num(x.kg),r=num(x.reps);if(kg!=null&&r!=null){const v=e1rm(kg,r);if(!b||v>b.v)b={v,kg,r}}});return b};
-  const l=occ[occ.length-1],p=occ[occ.length-2];const lb=l&&best(l.ex),pb=p&&best(p.ex);
   const st=occ.length>=4?stuckCount(occ):0;
   const vid=ss.some(x=>x.day===dayKey&&vidsOf((x.ex||[]).find(e=>e.n===name)||{}).length);
-  return{n:occ.length,last:l,lb,c:lb&&pb?(lb.v>pb.v+1e-9?'up':lb.v<pb.v-1e-9?'dn':'mid'):null,st,dir:exDir(occ,st>=3),vid};
+  return{dir:exDir(occ,st>=3),vid};
 }
 function cTrain(id,s){
   const c=s.c,ss=[...s.cd.sessions].sort(byTime);let h='';
@@ -2684,7 +2648,7 @@ function cPlan(id,s){
   h+='<button class="btn ghost" data-pdadd="1" style="width:100%;margin-bottom:10px">+ אימון חדש</button>';
   h+='<div class="card psave"'+(pdDirty()?'':' hidden')+'>'+psaveHtml()+'</div>';
   const hist=(c.planHistory||[]).map((x,k)=>({...x,k})).reverse();
-  if(hist.length)h+='<div class="sec">גרסאות קודמות</div><div class="card">'+hist.slice(0,10).map(x=>{const dt=new Date(x.at);return'<div class="hrow nrow"><span class="small">נשמרה עד '+esc(heDate(ymd(dt)))+' <span class="num">'+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0')+'</span> · '+(x.days||[]).length+' אימונים</span><button class="btn ghost sm" data-prest="'+x.k+'">לטעון לעריכה</button></div>'}).join('')+'<div class="small muted" style="margin-top:6px">טעינה רק ממלאת את העורך. התוכנית משתנה רק בשמירה.</div></div>';
+  if(hist.length)h+='<div class="sec">גרסאות קודמות</div><div class="card">'+hist.slice(0,10).map(x=>{const dt=new Date(x.at);return'<div class="hrow nrow"><span class="small">נשמרה עד '+esc(heDate(ymd(dt)))+' <span class="num">'+pad(dt.getHours())+':'+pad(dt.getMinutes())+'</span> · '+(x.days||[]).length+' אימונים</span><button class="btn ghost sm" data-prest="'+x.k+'">לטעון לעריכה</button></div>'}).join('')+'<div class="small muted" style="margin-top:6px">טעינה רק ממלאת את העורך. התוכנית משתנה רק בשמירה.</div></div>';
   return h;
 }
 function cSettings(id,s){
@@ -2701,7 +2665,7 @@ function cSettings(id,s){
      (tg.length?'<div class="small" style="margin-top:6px">'+tg.slice().reverse().slice(0,4).map(t=>'מ-'+esc(heDate(t.from))+': <span class="num">'+fmtN(t.v)+'</span>').join(' · ')+'</div>':'')+'</div>'}
   {const M=c.macros||{};
    h+='<div class="card"><div style="font-weight:600">ערכי תזונה</div><div class="small muted" style="margin:2px 0 6px">המתאמן רואה אותם בעמוד הבית. הקלוריות מחושבות לבד: חלבון ופחמימות כפול 4, שומן כפול 9.</div>'+
-     '<table class="mac macin"><thead><tr><th></th><th>יום אימון</th><th>יום מנוחה</th></tr></thead><tbody>'+MACK.map(([k,l])=>'<tr><td>'+l+'</td>'+['train','rest'].map(t=>k==='kcal'?'<td><output class="num" data-mack="'+t+'" aria-label="קלוריות '+(t==='train'?'ביום אימון':'ביום מנוחה')+', מחושב לבד">'+esc(pcfKcal(M[t])??'–')+'</output></td>':'<td><input data-mac="'+t+'|'+k+'" inputmode="numeric" dir="ltr" value="'+esc(M[t]?.[k]??'')+'" aria-label="'+l+' '+(t==='train'?'ביום אימון':'ביום מנוחה')+'"></td>').join('')+'</tr>').join('')+'</tbody></table>'+
+     '<table class="mac macin"><thead><tr><th></th><th>יום אימון</th><th>יום מנוחה</th></tr></thead><tbody>'+MACK.map(([k,l])=>'<tr><td>'+l+'</td>'+['train','rest'].map(t=>k==='kcal'?'<td><output class="num" data-mack="'+t+'" aria-label="קלוריות '+(t==='train'?'ביום אימון':'ביום מנוחה')+', מחושב לבד">'+esc(macKcal(M[t])??'–')+'</output></td>':'<td><input data-mac="'+t+'|'+k+'" inputmode="numeric" dir="ltr" value="'+esc(M[t]?.[k]??'')+'" aria-label="'+l+' '+(t==='train'?'ביום אימון':'ביום מנוחה')+'"></td>').join('')+'</tr>').join('')+'</tbody></table>'+
      '<div class="tgt"><label for="macdays" class="small" style="color:var(--ink)">ימי אימון בשבוע</label><input id="macdays" inputmode="numeric" dir="ltr" value="'+esc(c.trainDays??'')+'" placeholder="0-7" style="width:5em"></div>'+
      '<div class="small muted" style="margin-top:4px">היעד הממוצע שהמתאמן רואה ביומן: (ימי אימון × קלוריות ביום אימון + ימי מנוחה × קלוריות ביום מנוחה) ÷ 7. בלי מספר ימי אימון, השורה לא מופיעה.</div>'+
      '<button class="btn pri" data-macsave="'+esc(id)+'" style="margin-top:8px">שמירת ערכי תזונה</button></div>'}
@@ -2799,7 +2763,7 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
     $$('[data-mac]').forEach(x=>{const [t,k]=x.dataset.mac.split('|'),v=num(x.value);if(x.value.trim()&&noNum(v))bad=true;if(v!=null)out[t][k]=Math.round(v)}); // 150,5 is 150.5, not 1505
     const tdv=($('#macdays')?.value||'').trim(),td=tdv===''?null:+tdv;if(td!=null&&!(Number.isInteger(td)&&td>=0&&td<=7)){toast('ימי אימון בשבוע: מספר שלם בין 0 ל-7');return true}
     if(bad){toast('אפשר לרשום רק מספרים');return true}
-    for(const tt of['train','rest']){delete out[tt].kcal;const k=pcfKcal(out[tt]);if(k!=null)out[tt].kcal=k}
+    for(const tt of['train','rest']){delete out[tt].kcal;const k=macKcal(out[tt]);if(k!=null)out[tt].kcal=k}
     const t=today(),cur=macOn(S.clients[id],t),same=cur&&JSON.stringify({a:cur.train||{},b:cur.rest||{}})===JSON.stringify({a:out.train,b:out.rest});
     let hist=macHist(S.clients[id]);if(!same){hist=hist.filter(x=>x.from!==t);hist.push({from:t,train:out.train,rest:out.rest})} // the average restarts only when the targets themselves change
     b.disabled=true;try{await S.db.doc('clients/'+id).update({macros:out,macrosAt:Date.now(),macroHist:hist,trainDays:td});S.clients[id].macros=out;S.clients[id].trainDays=td;S.clients[id].macroHist=hist;toast('ערכי התזונה נשמרו ✓');keepScroll(renderCoach)}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}b.disabled=false;return true}
@@ -2836,7 +2800,7 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
     catch(e){toast('השמירה נכשלה, אפשר לנסות שוב');b.disabled=false}return true}
   return false;
 }
-function bugItem(x){const dt=new Date(x.at||0),hm=String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
+function bugItem(x){const dt=new Date(x.at||0),hm=pad(dt.getHours())+':'+pad(dt.getMinutes());
   return'<div class="bugitem'+(x.handled?' done':'')+'"><div class="small muted">'+esc(S.clients[x.cid]?.name||'')+' · '+esc(heDate(ymd(dt)))+' <span class="num">'+hm+'</span> · מסך: '+esc(SCR[x.screen]||x.screen||'')+(x.demoExample&&!window.APP_TRIAL?' · <span class="pill">דוגמה</span>':'')+'</div><div style="white-space:pre-wrap;margin:2px 0 6px">'+esc(x.text||'')+'</div>'+
     (x.handled?'<div class="small" style="color:var(--up)">טופל ✓</div>':'<button class="btn" data-bugdone="'+esc(x.cid+'|'+x.id)+'">סימון כטופל</button>')+'</div>'}
 async function coachClick(b){
@@ -2971,7 +2935,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1),id=idFromHash(
 
 // hot reload: keep tab, client and unsent drafts
 function snap(){window.claude?.hot?.snapshot?.(()=>({tab:S.tab,cid:S.cid,dailyDraft:S.dailyDraft,ciDraft:S.ciDraft,dailyDate:S.dailyPicked?S.dailyDate:null,dp:1,ciWeek:S.ciWeek,y:scrollY,day:S.dayKey,coachCid:S.coachCid,coachSub:S.coachSub,planDraft:S.planDraft,coachFields:S.tab==='coach'?grabFields():null,team:teamOpen,teamNew,newCl}));saveCoachPos()}
-function saveCoachPos(){if(S.tab!=='coach'){store.set('cpos',null);return}store.set('cpos',{t:Date.now(),cid:S.coachCid,sub:S.coachSub,team:teamOpen,y:scrollY,f:grabFields(),teamNew,newCl})}
+function saveCoachPos(){if(S.tab!=='coach'){if(store.get('cpos',null))store.set('cpos',null);return}store.set('cpos',{t:Date.now(),cid:S.coachCid,sub:S.coachSub,team:teamOpen,y:scrollY,f:grabFields(),teamNew,newCl})}
 addEventListener('pagehide',()=>{if(S.tab==='coach')saveCoachPos()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.tab==='coach')saveCoachPos()});
 {let st;addEventListener('scroll',()=>{if(S.tab!=='coach')return;clearTimeout(st);st=setTimeout(saveCoachPos,400)},{passive:true})}
 
