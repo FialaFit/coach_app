@@ -598,7 +598,7 @@ html header #sync{white-space:nowrap}
 
 /* one marker that slides between tabs (bottom menu, coach tabs, day tabs, graph ranges); the fixed underline steps aside while it is there */
 html :is(.chips,.ctabs).hasmark{position:relative}  /* the bottom menu keeps its own fixed place: it is already the marker's frame */
-html .tmark{display:block;position:absolute;left:0;height:3px;width:0;pointer-events:none;z-index:1;background:currentColor;transition:transform .32s cubic-bezier(.4,0,.2,1),width .32s cubic-bezier(.4,0,.2,1)}
+html .tmark{display:block;position:absolute;left:0;height:3px;width:100px;transform:scaleX(0);transform-origin:0 0;will-change:transform;pointer-events:none;z-index:1;background:currentColor;transition:transform .32s cubic-bezier(.4,0,.2,1)} /* Dec 30: moved and sized by transform only (base 100px), so the phone doesn't redo the row's layout on every frame */
 html nav .tmark{top:0}
 html :is(.chips,.ctabs) .tmark{bottom:0}
 html nav.hasmark button[aria-current=page],html .chips.hasmark .chip[aria-pressed=true],html .ctabs.hasmark .ctab[aria-selected=true]{box-shadow:none}
@@ -823,6 +823,12 @@ html[data-look][data-mode=dark] .nsw[aria-checked=true]{background:var(--dk)!imp
 html[data-look][data-mode=dark] .rtick.on::before{background:var(--dk)!important;border-color:var(--dk)!important}
 html[data-look] .chead .cbar{background:linear-gradient(120deg,var(--g1),var(--g2))!important}
 html[data-look] .chead .cbar .chip[aria-pressed=true]{color:var(--g1)!important}
+
+/* Dec 30: every tappable thing answers the finger at once (transform and opacity only, cheap on any phone); things that already have their own press answer keep it */
+html :is(.btn,nav button,.chip,.seg button,.seg3 button,.ctab,[data-lookset],.navrow,.statbtn,.cprow,.arow,.exrow,.sline,.lnk){transition:transform .14s cubic-bezier(.2,0,0,1),opacity .14s;-webkit-tap-highlight-color:transparent}
+html :is(.btn,.chip,.seg button,.seg3 button,[data-lookset]):not(:disabled):not([aria-disabled=true]):active{transform:scale(.96);opacity:.85;transition-duration:.06s}
+html :is(nav button,.ctab,.navrow,.statbtn,.cprow,.arow,.exrow,.sline,.lnk):not(:disabled):active{opacity:.6;transition-duration:.06s}
+@media (prefers-reduced-motion:reduce){html :is(.btn,.chip,.seg button,.seg3 button,[data-lookset]):active{transform:none}}
 </style><!--/design-->
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
 <script src="design/motion.js?v=9" defer></script>

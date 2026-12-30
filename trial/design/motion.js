@@ -70,6 +70,8 @@
   const last=new Map();
   function keyOf(g,sel){if(sel==='nav')return'nav';if(sel==='.ctabs')return'ctabs';
     return'chips:'+(g.getAttribute('aria-label')||(g.querySelector('[data-range]')?'range':g.querySelector('[data-sample]')?'sample':g.querySelector('[data-day]')?'day':'x'))}
+  const tm=p=>'translateX('+p.x+'px) scaleX('+(p.w/100)+')'; // the marker is 100px wide; position and width are one transform
+  document.addEventListener('touchstart',()=>{},{passive:true});
   function marks(){
     for(const [sel,act] of GROUPS)for(const g of $$(sel)){
       const a=g.querySelector(':scope>'+act);let m=g.querySelector(':scope>.tmark');
@@ -77,9 +79,9 @@
       if(!g.classList.contains('hasmark'))g.classList.add('hasmark'); // first: the class makes the row the marker's frame, and the position is read in that frame
       const k=keyOf(g,sel),pos={x:a.offsetLeft,w:a.offsetWidth};
       if(!m){m=document.createElement('span');m.className='tmark';m.setAttribute('aria-hidden','true');g.classList.add('hasmark');g.appendChild(m);
-        const p=last.get(k)||pos;m.style.transition='none';m.style.transform='translateX('+p.x+'px)';m.style.width=p.w+'px';m.getBoundingClientRect();m.style.transition=''}
+        const p=last.get(k)||pos;m.style.transition='none';m.style.transform=tm(p);m.getBoundingClientRect();m.style.transition=''}
       m.style.color=getComputedStyle(a).color;
-      if(m._x!==pos.x||m._w!==pos.w){m._x=pos.x;m._w=pos.w;m.style.transform='translateX('+pos.x+'px)';m.style.width=pos.w+'px'}
+      if(m._x!==pos.x||m._w!==pos.w){m._x=pos.x;m._w=pos.w;m.style.transform=tm(pos)}
       last.set(k,pos)}
   }
 
