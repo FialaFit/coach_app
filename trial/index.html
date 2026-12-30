@@ -829,6 +829,17 @@ html :is(.btn,nav button,.chip,.seg button,.seg3 button,.ctab,[data-lookset],.na
 html :is(.btn,.chip,.seg button,.seg3 button,[data-lookset]):not(:disabled):not([aria-disabled=true]):active{transform:scale(.96);opacity:.85;transition-duration:.06s}
 html :is(nav button,.ctab,.navrow,.statbtn,.cprow,.arow,.exrow,.sline,.lnk):not(:disabled):active{opacity:.6;transition-duration:.06s}
 @media (prefers-reduced-motion:reduce){html :is(.btn,.chip,.seg button,.seg3 button,[data-lookset]):active{transform:none}}
+
+/* Dec 30: the new-record row (his yes for the trial). Kept while it stands: frame, light tint, badge with what it added. On the tap only: lift and one ring, 0.3 s. */
+html .set.prrow{position:relative;border-radius:14px;background:color-mix(in srgb,var(--hi) 12%,var(--card));box-shadow:0 0 0 2px var(--hi),0 6px 18px -8px color-mix(in srgb,var(--hi) 60%,transparent)}
+html .set.prrow[data-prgain]::after{content:attr(data-prgain);position:absolute;top:-11px;inset-inline-start:50%;transform:translateX(50%);background:var(--hi);color:var(--onhi,#fff);font-weight:700;font-size:12px;line-height:1;padding:4px 9px;border-radius:999px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px rgb(0 0 0/.16)}
+html .set.prmo{animation:prlift .3s cubic-bezier(.2,0,0,1)}
+html .set.prmo .ok::after{content:"";position:absolute;inset:0;margin:auto;width:40px;height:40px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px var(--hi);animation:prring .3s cubic-bezier(.2,0,0,1) forwards}
+html .set .ok{position:relative}
+@keyframes prlift{0%{transform:scale(1)}40%{transform:scale(1.035)}100%{transform:scale(1)}}
+@keyframes prring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+html .set.nextup [data-f=kg]{box-shadow:0 0 0 2px var(--acc)!important}
+@media (prefers-reduced-motion:reduce){html .set.prmo{animation:none}html .set.prmo .ok::after{display:none}}
 </style><!--/design-->
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
 <script src="design/motion.js?v=9" defer></script>
@@ -1018,8 +1029,22 @@ function prSet(e,dayKey,curId){let old=-1;
   e.sets.forEach((x,j)=>{if(!x.done)return;const kg=num(x.kg),r=num(x.reps);if(kg==null||r==null)return;const v=e1rm(kg,r);if(v>bv+1e-9){bv=v;k=j}});
   return bv>old+1e-9?k:-1}
 const PRB='<span class="pr">שיא חדש! 🏆</span>';
-function updPR(i){const e=S.cur.ex[i],k=prSet(e,S.cur.day,S.cur.id);
-  document.querySelectorAll('section[data-e="'+i+'"] .set').forEach(row=>{const p=row.querySelector('.prev');p.querySelector('.pr')?.remove();if(+row.dataset.s===k)p.insertAdjacentHTML('beforeend',PRB)})}
+function prOld(e,dayKey,curId){let b=null; // the earlier set of this exercise with the highest e1RM, for the badge
+  for(const s of S.sessions){if(s.id===curId||s.day!==dayKey)continue;const ex=(s.ex||[]).find(x=>x.n===e.n);
+    for(const x of ex?.sets||[]){const kg=num(x.kg),r=num(x.reps);if(kg==null||r==null)continue;const v=e1rm(kg,r);if(!b||v>b.v+1e-9)b={v,kg,r}}}return b}
+function prGain(x,b){const kg=num(x.kg),r=num(x.reps);if(!b||kg==null||r==null)return'';const fm=n=>String(Math.round(n*100)/100).replace(/\.0+$/,'');
+  if(kg>b.kg+1e-9)return'+'+fm(kg-b.kg)+' ק"ג';if(Math.abs(kg-b.kg)<1e-9&&r>b.r)return'+'+fm(r-b.r)+(r-b.r===1?' חזרה':' חזרות');return''}
+function updPR(i){const e=S.cur.ex[i],k=prSet(e,S.cur.day,S.cur.id),g=k<0?'':prGain(e.sets[k],prOld(e,S.cur.day,S.cur.id));
+  document.querySelectorAll('section[data-e="'+i+'"] .set').forEach(row=>{const p=row.querySelector('.prev');p.querySelector('.pr')?.remove();const on=+row.dataset.s===k;
+    if(on)p.insertAdjacentHTML('beforeend',PRB);row.classList.toggle('prrow',on);if(on&&g)row.dataset.prgain=g;else delete row.dataset.prgain})}
+// Dec 30 (his yes for the trial, under a third of a second): the moment a set is marked done and beats the record, the row lifts and the check rings once,
+// then the next set's weight field is outlined so the eye goes there. Motion only on that tap, never when the screen is drawn.
+const PRMO_MS=300;
+function prMoment(i,j){const sec=document.querySelector('section[data-e="'+i+'"]');const row=sec&&sec.querySelector('.set[data-s="'+j+'"]');if(!row||!row.classList.contains('prrow'))return;
+  document.querySelectorAll('#main .set.prmo').forEach(r=>r.classList.remove('prmo'));void row.offsetWidth;row.classList.add('prmo');clearTimeout(row._prT);row._prT=setTimeout(()=>row.classList.remove('prmo'),PRMO_MS+40);
+  document.querySelectorAll('#main .set.nextup').forEach(r=>r.classList.remove('nextup'));
+  const e=S.cur.ex[i];for(let n=j+1;n<e.sets.length;n++){if(e.sets[n].done)continue;const nr=sec.querySelector('.set[data-s="'+n+'"]');if(nr&&!String(e.sets[n].kg??'').trim())nr.classList.add('nextup');break}}
+document.addEventListener('input',ev=>{const r=ev.target.closest&&ev.target.closest('.set.nextup');if(r)r.classList.remove('nextup')});
 function bestFor(name,j,curId,dayKey){ // all-time best of this set number in this workout type, by Epley e1RM
   let best=null;for(const s of S.sessions){if(s.id===curId||s.day!==dayKey)continue;const ex=(s.ex||[]).find(e=>e.n===name);const x=ex?.sets?.[j];
     const kg=num(x?.kg),r=num(x?.reps);if(kg==null||r==null)continue;const v=e1rm(kg,r);if(!best||v>best.v+1e-9||(Math.abs(v-best.v)<1e-9&&s.date>best.date))best={v,kg,r,date:s.date}}
@@ -1152,7 +1177,7 @@ function renderWorkout(){
   });
   if(!cur.ex.length)h+='<div class="empty">אין תרגילים באימון הזה.</div>';
   h+='<div style="margin:6px 0 20px">'+(cur.finishedAt?'<button class="btn big" id="reopen">פתיחה מחדש לעריכה</button>':'<button class="btn pri big" id="finish">סיום אימון</button>')+'</div>';
-  m.innerHTML=h;updClock();fitSets($('#main'));
+  m.innerHTML=h;updClock();fitSets($('#main'));cur.ex.forEach((e,i)=>updPR(i)); // the record's frame and badge also after a reload or a tab change, not only on the tap
 }
 // a set's number always shows whole (Dec 30: 142.25 read 142.2 on a narrow phone): the font gets smaller until the number fits its field
 const fitCtx=document.createElement('canvas').getContext('2d');
@@ -1182,7 +1207,7 @@ function refreshSet(i,j){
   const e=S.cur.ex[i],prev=prevFor(e.n,S.cur.day,S.cur.id);
   const row=$('section[data-e="'+i+'"] .set[data-s="'+j+'"]');if(!row)return;requestAnimationFrame(()=>fitSets(row));
   const s=e.sets[j],st=s.done?cmp(s,prev?.ex.sets[j]):'';
-  row.className='set'+(s.done?' done':'')+(st?' '+st:'');
+  row.className='set'+(s.done?' done':'')+(st?' '+st:'')+(row.classList.contains('nextup')&&!s.done?' nextup':'');
   row.querySelector('.ok').setAttribute('aria-pressed',!!s.done);
   const pr=row.querySelector('.prev');const old=pr.querySelector('.tag');old&&old.remove();
   pr.querySelector('.pr')?.remove();
@@ -1474,7 +1499,7 @@ function workoutClick(b){
       ins.forEach(inp=>{if(!inp.value&&inp.placeholder&&!isNaN(Number(inp.placeholder))){inp.value=inp.placeholder;s[inp.dataset.f]=inp.placeholder}});
       if(num(s.kg)==null&&num(s.reps)==null&&!setBad(s)){toast('צריך לרשום ק״ג או חזרות');ins[0].focus();return}
       const bf=setBad(s);if(bf){refreshSet(i,j);row.querySelector('[data-f='+bf+']').focus();return}
-      s.done=true;if(!S.cur.startedAt){S.cur.startedAt=Date.now();refreshWtime()}dirty();refreshSet(i,j);
+      s.done=true;if(!S.cur.startedAt){S.cur.startedAt=Date.now();refreshWtime()}dirty();refreshSet(i,j);prMoment(i,j);
       const last=i===S.cur.ex.length-1&&j===e.sets.length-1;
       const all=S.cur.ex.every(x=>x.sets.every(y=>y.done));
       if(all&&!S.cur.finishedAt&&askedFor!==S.cur.id){askedFor=S.cur.id;stopRest();$('#askfin').hidden=false}
