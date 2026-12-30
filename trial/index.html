@@ -376,7 +376,9 @@ body.coachw main{max-width:1120px}
 header .logo{width:auto;height:auto;background:none}
 .num,.sc,#hclock{font-variant-numeric:tabular-nums}
 </style>
-<script>/* the light or dark look chosen on this phone, set before the first paint so the screen never flashes the other one */try{if(localStorage.getItem("appMode")==="dark"){document.documentElement.dataset.mode="dark";var m=document.querySelector("meta[name=theme-color]");if(m)m.content="#0e3d46"}}catch(e){}</script>
+<script>/* the light or dark look chosen on this phone, set before the first paint so the screen never flashes the other one */try{if(localStorage.getItem("appMode")==="dark"){document.documentElement.dataset.mode="dark";var m=document.querySelector("meta[name=theme-color]");if(m)m.content="#0e3d46"}}catch(e){}
+/* Dec 30: in the trial the look is chosen before the first paint too, so it opens straight in midnight blue (his lean on Dec 30: "נראה לי" midnight), or in the look picked on this phone */
+try{if(window.APP_TRIAL){var lk="midnight";try{var sv=JSON.parse(localStorage.getItem("look"));if(sv==="petrol"||sv==="copper"||sv==="midnight")lk=sv}catch(e){}document.documentElement.dataset.look=lk}}catch(e){}</script>
 <style id="design">/* from design/design.css by tools/inline_css.py: edit that file, then run the tool */
 /* Design layer, Dec 26 2026 (trial copy). Built from the look Omri picked screen by screen: the luxury-cars direction, the wide letter (Heebo),
    petrol in the moderate amount, sets in version ב (only the number changes, a petrol ✓), red only for what is missing or below target,
@@ -846,6 +848,9 @@ html .fdrow{align-items:center}
 html .fdrow .fdv{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:end}
 html .fdrow .fdm{color:var(--mut);white-space:nowrap}
 html .fdrow .fdm b{color:var(--ink);font-weight:600}
+
+/* Dec 30: in dark mode the picked chip on the coach bar (צוות, + חדש) is white with the bar's own colour, as in light; the general dark pressed colour made its text dark on dark (2.05:1 in midnight, 3.09:1 in petrol) */
+html[data-look][data-mode=dark] .chead .cbar .chip[aria-pressed=true]{background:#fff!important;border-color:#fff!important;color:var(--g1)!important}
 </style><!--/design-->
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
 <script src="design/motion.js?v=9" defer></script>
@@ -2004,7 +2009,8 @@ function renderHome(){
 // the look (Dec 30 design direction, not his pick yet): one tonal colour family, soft shapes, photo into colour, big numbers.
 // Deep petrol is the start; the trial copy shows a small switch to try graphite-copper and midnight blue on the phone.
 const LOOKS={petrol:'פטרול עמוק',copper:'גרפיט ונחושת',midnight:'כחול לילה'};
-const lookNow=()=>{const v=store.get('look','petrol');return LOOKS[v]?v:'petrol'};
+const LOOK0='midnight'; // the trial's opening look until someone picks another (Dec 30, his lean, not final); the live app stays petrol
+const lookNow=()=>{const v=store.get('look',LOOK0);return LOOKS[v]?v:LOOK0};
 document.documentElement.dataset.look=window.APP_TRIAL?lookNow():'petrol';
 function lookBar(){const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--g1').trim()||m.content}
 requestAnimationFrame(lookBar);
