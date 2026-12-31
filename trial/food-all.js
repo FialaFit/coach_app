@@ -243,8 +243,12 @@ F.pending=()=>Object.keys(Q).length;
 async function flush(){if(busy||!A.S.db)return busy;clearTimeout(qT);if(!Object.keys(Q).length)return;busy=(async()=>{await null;let bad=false;
   for(const p of Object.keys(Q)){const w=Q[p],mark=w.t;try{const ref=A.S.db.doc(p);
       if(w.del)await ref.delete();
-      else if(w.merge){const s=await ref.get();const cur=s.exists?s.data():null;const out=F.merge(cur,w.data);await ref.set(out);if(p.startsWith('clients/'+D.cid+'/food/')&&Q[p]&&Q[p].t===mark)D.days[out.date]=out}
-      else if(w.patch){const s=await ref.get();await ref.set({...(s.exists?s.data():{}),...w.data})}
+      // Two phones saving the same document at the same moment (Dec 31): a joined day is written only if nobody saved it since it was read
+      // (its 'at' unchanged), else it is read and joined again; a patch goes up as a patch (the server adds it), so nothing of the other phone's is lost.
+      else if(w.merge){let out=null;for(let n=0;n<5&&!out;n++){const s=await ref.get();const cur=s.exists?s.data():null;const o=F.merge(cur,w.data);
+          try{if(cur)await ref.swap(o,cur.at);else await ref.create(o);out=o}catch(e){if(e?.code!=='changed'&&e?.code!=='exists')throw e}}
+        if(!out)throw new Error('busy');if(p.startsWith('clients/'+D.cid+'/food/')&&Q[p]&&Q[p].t===mark)D.days[out.date]=out}
+      else if(w.patch){let done=false;for(let n=0;n<3&&!done;n++){try{await ref.update(w.data);done=true}catch(e){if(e?.message!=='not-found')throw e;try{await ref.create(w.data);done=true}catch(e2){if(e2?.code!=='exists')throw e2}}}if(!done)throw new Error('busy')}
       else await ref.set(w.data);
       if(Q[p]&&Q[p].t===mark){delete Q[p];qKeep()}}
     catch(e){if(e&&/permission|denied|not_granted|42501|forbidden/i.test(String(e.code||'')+' '+String(e.message||''))){delete Q[p];qKeep();if(!w.quiet)A.toast('אין הרשאה לשמור את זה')}else bad=true}}
@@ -371,7 +375,7 @@ F.render=()=>{const m=A.$('#main'),c=A.client();if(!c){m.innerHTML='<div class="
   if(on('fast'))h+=F.cardFast();
   if(on('note'))h+='<section class="card"><label for="fnote" style="font-weight:600">הערה ליום</label><textarea id="fnote" class="fnote" rows="2" maxlength="600" data-fi="note" placeholder="למשל: אכלתי בחוץ בערב">'+esc(D.nd&&D.nd.date===dt?D.nd.t:d.note||'')+'</textarea></section>';
   if(on('done')&&d.items.length)h+=F.cardDone(d,t,g);
-  h+='<div class="fcred">ערכים של מאכלים בלי ברקוד: משרד הבריאות, מאגר התזונה הלאומי. מוצרים עם ברקוד: מהתווית, או מ-Open Food Facts ברישיון ODbL.</div>';
+  h+='<div class="fcred">ערכים של מאכלים בלי ברקוד: '+esc(String(F.srcName||'משרד הבריאות, מאגר התזונה הלאומי').replace(/\.$/,''))+'. מוצרים עם ברקוד: מהתווית, או מ-Open Food Facts ברישיון ODbL.</div>';
   m.innerHTML=h};
 function mealCard(x,d,g){const its=d.items.filter(i=>i.m===x.id),t=F.tot(its),id=encodeURIComponent(x.id);const mg=on('mealgoal')&&g?.k&&num(P().mealPct?.[x.id])?Math.round(g.k*P().mealPct[x.id]/100):null;
   let h='<section class="card fmeal" aria-label="'+esc(x.n)+'"><button class="fmh" data-f="meal|'+id+'"><span><span class="t">'+esc(x.n)+'</span>'+(its.length&&on('mealmac')?'<span class="s" style="display:block">חלבון '+N1(t.p)+' · פחמימות '+N1(t.c)+' · שומן '+N1(t.f)+'</span>':'')+'</span><span class="kc">'+(its.length?N1(t.k):'')+(mg?'<small class="muted"> / '+nf(mg)+'</small>':'')+(its.length?' <small class="muted">קלוריות</small>':'')+'</span></button>';

@@ -889,7 +889,7 @@ html[data-look][data-mode=dark] .chead .cbar .chip[aria-pressed=true]{background
   <button data-tab="coach" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></svg>מאמן</button>
 </nav>
 
-<script>window.FOOD_V="?v=cf82278f";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
+<script>window.FOOD_V="?v=59d52d3c";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
 <script>/* The food diary is fetched only for the client who has it. Until then this small stand-in answers for it, so everyone else opens the app exactly as before. */
 (function(){var app,sid=null,st=0,T;
 var want=function(c){return!!c&&!!app&&app.S.clients[window.FOOD_ONLY]===c},pull=function(){if(st===1||st===2)return;st=1;F.D.ld.days=undefined;var s=document.createElement('script');s.src='food-all.js'+(window.FOOD_V||'');s.onload=function(){st=window.FOOD===F?3:2;if(st===3)fail()};s.onerror=function(){s.remove();fail()};document.head.appendChild(s)},
@@ -967,7 +967,8 @@ const S={asClient:false,db:null,assets:null,user:null,owner:false,clients:{},cid
 // ---------- what comes from the server, made safe to show: one record with a missing part must not stop a whole screen ----------
 const arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object');
 const okS=a=>a.map(s=>({...s,date:isYmd(s.date)?s.date:String(s.id||'').slice(0,10),ex:arr(s.ex).map(e=>({...e,sets:arr(e.sets)}))})).filter(s=>isYmd(s.date));
-const okDay=o=>Object.fromEntries(Object.entries(o).filter(([k])=>isYmd(k)).map(([k,d])=>[k,isYmd(d.date)?d:{...d,date:k}]));
+const okDay=o=>Object.fromEntries(Object.entries(o).filter(([k])=>isYmd(k)).map(([k,d])=>{d=Object.fromEntries(Object.entries(d||{}).filter(([,x])=>x!==null)); // a cleared answer is saved as null (see saveDaily)
+  return[k,isYmd(d.date)?d:{...d,date:k}]}));
 const okCi=o=>Object.fromEntries(Object.entries(o).map(([k,x])=>{const y={...x,media:arr(x.media)};CIQ.forEach(([q])=>{if(y[q]!=null)y[q]=String(y[q])});return[k,y]}));
 const TRIAL_NAME='דניאל כהן'; // trial copy only: the sample client is shown under a real-looking name; on screen only, never written (his ask Dec 27)
 const okCl=o=>Object.fromEntries(Object.entries(o).map(([k,c])=>[k,{...c,_nm:c.name||'',name:window.APP_TRIAL&&c.demo?TRIAL_NAME:(c.name||'ללא שם'),days:arr(c.days).map(d=>({...d,ex:arr(d.ex)})),ciDay:c.ciDay!=null&&c.ciDay!==''&&DAYS[+c.ciDay]?c.ciDay:null}]));
@@ -1106,17 +1107,43 @@ let wqKept=true,saving=false,saveT,saveWait=0,WQ=store.get('wq',null)||{};
 const wPath=(cid,id)=>'clients/'+cid+'/sessions/'+id,wPend=(cid,id)=>!!WQ[wPath(cid,id)],wAny=()=>Object.keys(WQ).length>0;
 const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort((a,b)=>a[0]<b[0]?-1:1)):v); // the database returns fields in another order
 function putSession(cid,sid,data){if(cid!==S.cid)return;const x={id:sid,...JSON.parse(JSON.stringify(data))},i=S.sessions.findIndex(s=>s.id===sid);if(i<0)S.sessions.push(x);else S.sessions[i]=x}
-function queueW(cid,sid,data){data.at=Date.now();WQ[wPath(cid,sid)]=JSON.parse(JSON.stringify(data));wqKept=store.set('wq',WQ);putSession(cid,sid,data);clearTimeout(saveT);saveT=setTimeout(save,700);sync('שומר…')}
+// Two phones in the same workout: each save is joined with what the other phone saved. This phone keeps a list of the parts it changed
+// (WT: path -> list), from comparing each change with what it showed before; on saving, the server's workout is read, this phone's changed
+// parts are put on it, and it is written only if no other save came in between (else read and join again). The same set on both: the later save holds.
+let WT=store.get('wqt',null)||{};
+const blankW=d=>({...d,startedAt:null,finishedAt:null,ex:(d.ex||[]).map(e=>({...e,note:'',sets:(e.sets||[]).map(()=>({kg:'',reps:'',done:false}))}))}); // a workout as it starts
+function wTouch(o,d,t){const k0=new Set([...Object.keys(o||{}),...Object.keys(d)]);for(const k of k0){if(k==='ex'||k==='at'||k==='id'||k==='_cid')continue;if(canon(o?.[k]??null)!==canon(d[k]??null))t.add('k:'+k)}
+  const oe=o?.ex||[],de=d.ex||[];if(oe.length!==de.length||oe.some((e,i)=>e.n!==de[i]?.n))t.add('ex');
+  for(let i=0;i<Math.min(oe.length,de.length);i++){const a=oe[i],b=de[i];for(const f of new Set([...Object.keys(a),...Object.keys(b)])){if(f==='sets')continue;if(canon(a[f]??null)!==canon(b[f]??null))t.add('e:'+i+':'+f)}
+    const as=a.sets||[],bs=b.sets||[];if(as.length!==bs.length)t.add('ss:'+i);for(let j=0;j<Math.max(as.length,bs.length);j++)if(canon(as[j]??null)!==canon(bs[j]??null))t.add('s:'+i+':'+j)}
+  return t}
+function wMerge(sv,d,T){if(!T||T.includes('*'))return d;const r=JSON.parse(JSON.stringify(sv)),L=JSON.parse(JSON.stringify(d)),has=k=>T.includes(k);
+  for(const k of T)if(k.startsWith('k:')){const f=k.slice(2);if(L[f]===undefined)delete r[f];else r[f]=L[f]}
+  if(has('ex'))r.ex=L.ex;else{r.ex=r.ex||[];(L.ex||[]).forEach((e,i)=>{const x=r.ex[i];if(!x||x.n!==e.n)return;
+    for(const k of T){const m=k.split(':');if(m[0]==='e'&&+m[1]===i){if(e[m[2]]===undefined)delete x[m[2]];else x[m[2]]=e[m[2]]}}
+    const ls=e.sets||[],ss=x.sets||[];if(has('ss:'+i))x.sets=ls.map((s,j)=>has('s:'+i+':'+j)||j>=ss.length?s:ss[j]);else x.sets=ss.map((s,j)=>has('s:'+i+':'+j)&&ls[j]?ls[j]:s)})}
+  r.at=d.at||Date.now();return r} // the time of this phone's own change
+function queueW(cid,sid,data,all){const pth=wPath(cid,sid),old=WQ[pth]||(cid===S.cid?S.sessions.find(s=>s.id===sid):null);
+  {const t=new Set(WT[pth]||[]),n0=t.size;if(all)t.add('*');else wTouch(old?(({id,...o})=>o)(old):blankW(data),data,t);WT[pth]=[...t];store.set('wqt',WT)} // all: changed in place, so it can't be compared: this phone's whole workout wins, as before
+  data.at=Date.now();WQ[wPath(cid,sid)]=JSON.parse(JSON.stringify(data));wqKept=store.set('wq',WQ);putSession(cid,sid,data);clearTimeout(saveT);saveT=setTimeout(save,700);sync('שומר…')}
 function dirty(){const {id,_cid,...data}=S.cur;S.cur.at=Date.now();queueW(_cid||S.cid,id,data)}
 // what the server sent, with this phone's unsent changes on top (unless another device saved something newer)
 function withPending(cid,list){for(const p of Object.keys(WQ)){const a=p.split('/');if(a[1]!==cid)continue;const i=list.findIndex(s=>s.id===a[3]);
+  const T=WT[p];if(i>=0&&T&&!T.includes('*')){list[i]={id:a[3],...wMerge(list[i],WQ[p],T)};continue} // another phone saved meanwhile: show both, this phone's unsent parts on top
   if(i>=0&&(list[i].at||0)>(WQ[p].at||0)){delete WQ[p];store.set('wq',WQ);continue}const x={id:a[3],...JSON.parse(JSON.stringify(WQ[p]))};if(i<0)list.push(x);else list[i]=x}return list}
 // leaving the app (switching apps, locking the phone) saves what's waiting at once, rather than after the short delay
 const flushWorkout=()=>{if(wAny())save()};addEventListener('online',()=>{saveWait=0;flushWorkout()});document.addEventListener('visibilitychange',()=>{if(document.hidden)flushWorkout()});addEventListener('pagehide',flushWorkout);
 async function save(){
   clearTimeout(saveT);if(!S.db||saving)return;const p=Object.keys(WQ).find(k=>S.clients[k.split('/')[1]]);if(!p)return;
   saving=true;const d=WQ[p];let ok=false;
-  try{await S.db.doc(p).set(d);ok=true;saveWait=0;if(WQ[p]===d){delete WQ[p];store.set('wq',WQ)}sync(wAny()?'שומר…':'נשמר ✓')}
+  try{const ref=S.db.doc(p);let m=null;
+    for(let n=0;n<5&&!m;n++){const g=await ref.get();
+      if(!g.exists){try{await ref.create(d);m=d}catch(e){if(e?.code!=='exists')throw e}continue} // another phone made this workout just now: read it and join
+      const sv=g.data(),w=wMerge(sv,d,WT[p]);try{await ref.swap(w,sv.at);m=w}catch(e){if(e?.code!=='changed')throw e}} // another save came in between: read again
+    if(!m)throw new Error('busy');
+    ok=true;saveWait=0;if(WQ[p]===d){delete WQ[p];store.set('wq',WQ);delete WT[p];store.set('wqt',WT);
+      if(m!==d){const [,cid,,sid]=p.split('/');putSession(cid,sid,m);if(S.cur&&S.cur.id===sid&&(S.cur._cid||S.cid)===cid){const c=JSON.parse(JSON.stringify({id:sid,...m}));c._cid=cid;S.cur=c;if(S.tab==='workout')softRender()}}} // show what the other phone added
+    sync(wAny()?'שומר…':'נשמר ✓')}
   catch(e){if(WQ[p]===d){delete WQ[p];WQ[p]=d} // to the end of the line, so one refused workout doesn't hold up the others
     if(!saveWait)toast(e?.code==='quota_exceeded'?'אין מקום לשמור: '+e.message:!wqKept?'אין חיבור, ובטלפון אין מקום לשמור. כדאי להשאיר את האפליקציה פתוחה עד שהחיבור יחזור':'אין חיבור כרגע. האימון שמור בטלפון ויעלה לבד כשהחיבור יחזור');
     saveWait=Math.min(30000,(saveWait||1500)*2);sync(wqKept?'שמור בטלפון':'עוד לא נשמר')}
@@ -1877,7 +1904,7 @@ function qSwap(o,ph,id,url){let n=0;(function walk(x){if(!x||typeof x!=='object'
 function qApply(qid,id,url){const ph='queue:'+qid;let wrote=false;
   if(S.cur&&qSwap(S.cur,ph,id,url)){dirty();wrote=true}
   for(const k in WQ){if(qSwap(WQ[k],ph,id,url)){store.set('wq',WQ);wrote=true}}
-  (S.sessions||[]).forEach(x=>{if(S.cur&&x.id===S.cur.id){qSwap(x,ph,id,url);return}if(qSwap(x,ph,id,url)){const {id:sid,_cid,...data}=x;queueW(S.cid,sid,data);wrote=true}});
+  (S.sessions||[]).forEach(x=>{if(S.cur&&x.id===S.cur.id){qSwap(x,ph,id,url);return}if(qSwap(x,ph,id,url)){const {id:sid,_cid,...data}=x;queueW(S.cid,sid,data,true);wrote=true}});
   qSwap(S.checkins,ph,id,url); // a check-in already sent: the site fixes the stored copy
   const cd=store.get('cdrafts',null);if(cd&&qSwap(cd,ph,id,url))store.set('cdrafts',cd);
   const d=S.ciDraft;if(d&&qSwap(d,ph,id,url)){const c=d._cid===S.cid&&S.checkins[d._wk];
@@ -2037,8 +2064,18 @@ function todoEdit(){const D=S.tdDraft;
 // the editor's typing is kept as it goes, so a redraw (a tick from another phone, a save elsewhere) never loses it
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset)return;if(t.dataset.tde!=null&&S.tdDraft){const x=S.tdDraft[+t.dataset.tde];if(x)x.t=t.value}else if(t.id==='tdnew')S.tdNewTxt=t.value});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t||t.id!=='tdnew')return;e.preventDefault();const b=document.querySelector('[data-tdadd]');if(b)b.click()});
-async function saveTodo(date,doc){if(!S.db){toast('אין חיבור לשמירה');return}const cid=S.cid;S.todo[date]=doc;keepScroll(render);
-  try{await S.db.doc('clients/'+cid+'/todo/'+date).set(doc)}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}}
+async function saveTodo(date,doc){if(!S.db){toast('אין חיבור לשמירה');return}const cid=S.cid,prev=S.todo[date]||{};S.todo[date]=doc;keepScroll(render);
+  try{await todoPut(cid,date,prev,doc)}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}}
+// Two phones ticking the day's tasks at the same moment (Dec 31): only what this phone changed (its ticks, its own list, the rest) is put on
+// the server's day, which is written only if nobody saved it since it was read (its 'at' unchanged); else read and join again.
+async function todoPut(cid,date,prev,doc){const ref=S.db.doc('clients/'+cid+'/todo/'+date),pd=prev.done||{},nd=doc.done||{};
+  const dk=[...new Set([...Object.keys(pd),...Object.keys(nd)])].filter(k=>canon(pd[k]??null)!==canon(nd[k]??null)),ownCh=canon(prev.own||[])!==canon(doc.own||[]);
+  const other=Object.keys({...prev,...doc}).filter(k=>!['done','own','at','date'].includes(k)&&canon(doc[k]??null)!==canon(prev[k]??null));
+  for(let n=0;n<5;n++){const g=await ref.get(),sv=g.exists?g.data():null;let out;
+    if(!sv)out={...doc,date};else{out={...sv,date,done:{...(sv.done||{})}};for(const k of other){if(doc[k]===undefined)delete out[k];else out[k]=doc[k]}
+      for(const k of dk){if(nd[k]==null||nd[k]===false)delete out.done[k];else out.done[k]=nd[k]}if(ownCh)out.own=doc.own||[]}
+    out.at=Date.now();try{if(sv)await ref.swap(out,sv.at);else await ref.create(out);if(S.cid===cid&&S.todo[date]===doc)S.todo[date]=out;return out}catch(e){if(e?.code!=='changed'&&e?.code!=='exists')throw e}}
+  throw new Error('busy')}
 // ---------- reminders on the phone, turned on by the client himself (real site only) ----------
 // defaults are simple on purpose: water every two hours from 10 to 20, the daily log at 21 (only if it isn't filled yet)
 const REM=[['water','שתיית מים',[10,12,14,16,18,20]],['daily','למלא את היומן היומי',[21]]];
@@ -2289,11 +2326,22 @@ function dailyClick(b){
 async function saveDaily(b,away){ // away: the page is about to leave the daily log, so the check won't be seen and the toast says it
   if(!S.db){toast('אין חיבור לשמירה');return false}
   const v0=S.dailyDraft,{_date,_cid}=v0,out={date:_date,savedAt:Date.now()};b.disabled=true;b.textContent='שומר…';
-  try{const g=await S.db.doc('clients/'+_cid+'/daily/'+_date).get();dRebase(v0,g.exists?g.data():{});const data={...v0},was=JSON.stringify(v0);
-  for(const q of QS){if(q[0]==='sec')continue;if(!applies(q[1],data))continue; // answers left from before switching the workout answer are not kept
-    const v=data[q[1]];if(v!==''&&v!=null)out[q[1]]=q[0]==='num'?((q[1]==='steps'?stepsN(v):num(v))??String(v)):String(v)}
-  if(FOOD.eqDaily(out,_date))out.foodAuto=1;
-  await S.db.doc('clients/'+_cid+'/daily/'+_date).set(out);S.daily[_date]=out;if(away)toast('היומן נשמר ✓');
+  // Two phones of the same person can save the same day at the same moment. So the day is not written whole: only the answers this
+  // phone changed go up, and the server adds them to what is there (merge_doc), so the other phone's answers stay. A new day is made
+  // only if no other phone made it first; if one did, this phone's changes are added to it. The same answer on both: the later save holds.
+  try{const dref=S.db.doc('clients/'+_cid+'/daily/'+_date);let was,saved=null;
+  for(let n=0;n<4&&!saved;n++){const g=await dref.get(),sv=g.exists?g.data():{};dRebase(v0,sv);const data={...v0};was=JSON.stringify(v0);
+    for(const k in out)if(k!=='date'&&k!=='savedAt')delete out[k];
+    for(const q of QS){if(q[0]==='sec')continue;if(!applies(q[1],data))continue; // answers left from before switching the workout answer are not kept
+      const v=data[q[1]];if(v!==''&&v!=null)out[q[1]]=q[0]==='num'?((q[1]==='steps'?stepsN(v):num(v))??String(v)):String(v)}
+    const fa=FOOD.eqDaily(out,_date); // protein, carbs and fat are the food diary's own: the day keeps following the diary (foodAuto)
+    if(!g.exists){if(fa)out.foodAuto=1;try{await dref.create(out);saved={...out}}catch(e){if(e?.code!=='exists')throw e}continue} // another phone made the day just now: read it again and add to it
+    const patch={date:_date,savedAt:out.savedAt};for(const q of QS){if(q[0]==='sec')continue;const k=q[1];
+      if(k in out){if(JSON.stringify(out[k])!==JSON.stringify(sv[k]))patch[k]=out[k]}else if(sv[k]!=null)patch[k]=null} // a cleared answer goes up as null
+    if(['protein','carbs','fat'].some(k=>k in patch)){if(fa)patch.foodAuto=1;else if(sv.foodAuto!=null)patch.foodAuto=null} // only this phone's own change of the numbers decides whether they still follow the diary
+    try{await dref.update(patch);saved={...sv,...patch};for(const k in saved)if(saved[k]===null)delete saved[k]}catch(e){if(e?.message!=='not-found')throw e}} // the day was removed meanwhile: make it again
+  if(!saved)throw new Error('busy');
+  S.daily[_date]=saved;if(away)toast('היומן נשמר ✓');
     if(S.dailyDraft&&S.dailyDraft._cid===_cid&&S.dailyDraft._date===_date&&JSON.stringify(S.dailyDraft)!==was){b.disabled=false;b.textContent='שמירה';dMark();if(!away)toast('היומן נשמר ✓');return true} // typed something more while it was saving: keep it, still marked as unsaved
     S.dSavedAt=Date.now();S.dSavedFor=_cid+'|'+_date;S.dailyDraft=null;{const ld=store.get('dd',null);if(ld&&ld.cid===_cid&&ld.date===_date)store.set('dd',null)}snap();if(S.tab==='daily')keepScroll(renderDaily);return true}
   catch(e){toast('השמירה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שמירה';return false}
@@ -3059,7 +3107,7 @@ async function start(prev){
 // keep floating buttons right above the bottom bar, whatever its real height on the phone
 {const nv=document.querySelector('nav'),setH=()=>document.documentElement.style.setProperty('--navh',(nv.hidden?0:nv.offsetHeight||64)+'px');setH();nv.addEventListener('navshow',()=>setTimeout(setH,0));try{new ResizeObserver(setH).observe(nv)}catch{}addEventListener('resize',setH)}
 // what the food diary may use from here
-function tickTodo(name){const t=today(),it=todoList(S.cid,S.prefs).find(x=>String(x.t).trim()===name);if(!it)return false;const cur=S.todo[t]||{};if(cur.done?.[it.id])return false;const doc={...cur,date:t,done:{...(cur.done||{}),[it.id]:true},own:[...(cur.own||[])]};if(!S.loaded.todo||!S.db)return false;S.todo[t]=doc;S.db.doc('clients/'+S.cid+'/todo/'+t).set(doc).catch(()=>{});return true}
+function tickTodo(name){const t=today(),it=todoList(S.cid,S.prefs).find(x=>String(x.t).trim()===name);if(!it)return false;const cur=S.todo[t]||{};if(cur.done?.[it.id])return false;const doc={...cur,date:t,done:{...(cur.done||{}),[it.id]:true},own:[...(cur.own||[])]};if(!S.loaded.todo||!S.db)return false;S.todo[t]=doc;todoPut(S.cid,t,cur,doc).catch(()=>{});return true}
 function useDiary(date){const v=S.dailyDraft,f=FOOD.forDaily(date);if(!v||!f||v._date!==date)return;['protein','carbs','fat'].forEach(k=>v[k]=f[k]);v._food={...f};v._edited=1;keepScroll(renderDaily);dMark()}
 FOOD.init({S,$,esc,num,fmtN,today,addDays,parseYmd,ymd,heDay,heDate,weekStart,DAYS,store,toast,render,softRender,keepScroll,own,client,macHist,tickTodo,useDiary,navFood,mediaUrl,coachData:()=>coachData});
 const H=window.claude?.hot;
