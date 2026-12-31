@@ -75,7 +75,7 @@ header .who{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
 nav[hidden]{display:none!important}
 .vmax{font-size:12px;opacity:.8;font-weight:400;margin-inline-start:4px}
 .btn.danger{background:#ff1f2d;border-color:#ff1f2d;color:#fff;font-weight:700}.card.dz{border:1.5px solid #ff1f2d}.cparch{margin-top:6px;border-top:1px solid var(--line)}
-#asc{position:fixed;top:66px;inset-inline-end:12px;z-index:6;background:var(--acc);color:var(--onacc,#fff);border:0;border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700;box-shadow:0 4px 14px #0008}#asc[hidden]{display:none}
+#asc{position:fixed;top:calc(var(--hh,58px) + 8px);inset-inline-end:12px;z-index:6;background:var(--acc);color:var(--onacc,#fff);border:0;border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700;box-shadow:0 4px 14px #0008}#asc[hidden]{display:none}
 #hclock svg{width:16px;height:16px;flex:none}
 header .logo{width:34px;height:34px;border-radius:10px;background:var(--acc);display:grid;place-items:center;color:#fff;font:800 18px "IBM Plex Sans Hebrew"}
 header select{background:transparent;border:0;font:700 18px "IBM Plex Sans Hebrew";padding:6px 2px;max-width:60vw;min-width:0}
@@ -933,7 +933,7 @@ function dayMark(k){const st=dayState(k);
 function updMarks(){document.querySelectorAll('.chips [data-day]').forEach(b=>{const old=b.querySelector('.dot,.ck');if(old)old.remove();b.insertAdjacentHTML('beforeend',dayMark(b.dataset.day))})}
 function liveSession(){const c=S.cur,ok=x=>x&&x.startedAt&&!x.finishedAt&&x.durMs==null&&(x.date===today()||isLate(x));
   if(c&&c._cid===S.cid&&ok(c))return c;return S.sessions.find(x=>ok(x)&&!(c&&c.id===x.id&&c._cid===S.cid))}
-function updClock(){const el=document.getElementById('hclock');if(!el)return;const l=liveSession();
+function updClock(){const el=document.getElementById('hclock');if(!el)return;const l=S.tab==='coach'?null:liveSession(); // Dec 31: the coach's own screens show no client's workout clock
   if(!l){if(!el.hidden)el.hidden=true;return}if(el.hidden)el.hidden=false;
   const t=el.querySelector('.t'),v=durTxt(Date.now()-l.startedAt);if(t.firstChild&&t.firstChild.nodeValue!==v)t.firstChild.nodeValue=v;else if(!t.firstChild)t.textContent=v}
 function startWorkout(){if(!S.cur||S.cur.startedAt)return;S.cur.startedAt=Date.now();dirty();refreshWtime()}
@@ -1215,15 +1215,17 @@ function renderWorkout(){
   h+='<div class="chips" role="group" aria-label="בחירת אימון">'+days.map(x=>'<button class="chip" data-day="'+esc(x.key)+'" aria-pressed="'+(x.key===cur.day)+'">'+esc(x.name)+dayMark(x.key)+'</button>').join('')+'</div>';
   if(d.note)h+='<details class="cue daycue"><summary>דגשים לאימון'+(client()?.solo?'':' מהמאמן')+'</summary><p>'+esc(d.note)+'</p></details>';
   h+='<div class="wtime" id="wtime">'+wtimeHtml(cur)+'</div>';
-  h+='<div class="restpick">מנוחה בין סטים: <button class="chip restbtn" id="restset" aria-haspopup="dialog" aria-label="זמן מנוחה '+mmss(len)+', לשינוי"><span class="num" dir="ltr">'+mmss(len)+'</span></button></div>'+pushRow();
-  cur.ex.forEach((e,i)=>{
+  h+='<div class="wprog"><span><b class="num" id="wpn">'+doneSets+'</b> מתוך <span class="num" id="wpa">'+allSets+'</span> סטים</span><div class="restpick">מנוחה בין סטים <button class="chip restbtn" id="restset" aria-haspopup="dialog" aria-label="זמן מנוחה '+mmss(len)+', לשינוי"><span class="num" dir="ltr">'+mmss(len)+'</span></button></div></div><div class="wbar" aria-hidden="true"><i id="wpb" style="width:'+(allSets?Math.round(doneSets/allSets*100):0)+'%"></i></div>'+pushRow();
+  let hintDone=0;cur.ex.forEach((e,i)=>{
     const pe=d.ex?.find(x=>x.n===e.n)||{};
     const prev=prevFor(e.n,cur.day,cur.id),pr=prSet(e,cur.day,cur.id);
-    h+='<section class="card ex" data-e="'+i+'"><div class="row1"><div><h3>'+esc(e.n)+'</h3><div class="meta">'+esc(e.sets.length)+' סטים · <span class="num">'+esc(e.r||pe.r||'')+'</span> חזרות'+(prev?' · פעם קודמת '+esc(heDate(prev.s.date)):'')+(stuckCount(occFor(e.n,cur.day))>=3?'<div class="stuck small">3 אימונים ברצף בלי התקדמות</div>':'')+'</div></div><div class="idx">'+(i+1)+'</div></div>';
+    h+='<section class="card ex" data-e="'+i+'"><div class="row1"><div><h3>'+esc(e.n)+'</h3><div class="meta">'+esc(e.sets.length)+' סטים · <span class="num">'+esc(e.r||pe.r||'')+'</span> חזרות'+(stuckCount(occFor(e.n,cur.day))>=3?'<div class="stuck small">3 אימונים ברצף בלי התקדמות</div>':'')+'</div></div><div class="idx">'+(i+1)+'</div></div>';
     if(pe.note)h+='<details class="cue"><summary>דגשים'+(client()?.solo?'':' מהמאמן')+'</summary><p>'+esc(pe.note)+'</p></details>';
+    h+='<div class="shead" aria-hidden="true"><span>סט</span><span>ק״ג</span><span>חזרות</span><span>'+(prev?'פעם קודמת':'')+'</span><span></span></div>';
     h+='<div class="sets">'+e.sets.map((s,j)=>setRow(e,s,j,prev,pr)).join('')+'</div>';
-    h+='<textarea class="note" data-note="'+i+'" placeholder="הערה לתרגיל (לא חובה)" rows="1">'+esc(e.note||'')+'</textarea>';
-    h+=vidHtml(e,i)+'<div class="exfoot"><button class="btn" data-hist="'+i+'">היסטוריה וגרף התקדמות ‹</button>'+vidBtn(e,i)+'</div><div class="small muted" data-vst="'+i+'" aria-live="polite">'+esc(UPS[cur.id+'|'+i]||'')+'</div></section>';
+    if(prev&&!hintDone){hintDone=1;h+='<div class="small hintline">מספר בהיר הוא הפעם הקודמת. ✓ בלי להקליד מעתיק אותו לסט.</div>'}
+    h+='<textarea class="note" data-note="'+i+'" placeholder="הערה לתרגיל (לא חובה)" rows="1"'+(e.note||NOTE_OPEN.has(cur.id+'|'+i)?'':' hidden')+'>'+esc(e.note||'')+'</textarea>';
+    h+=vidHtml(e,i)+'<div class="exfoot"><button class="btn lk" data-hist="'+i+'" aria-label="היסטוריה וגרף"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>היסטוריה</button>'+vidBtn(e,i)+(e.note||NOTE_OPEN.has(cur.id+'|'+i)?'':'<button class="btn lk" data-noteopen="'+i+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>הערה</button>')+'</div><div class="small muted" data-vst="'+i+'" aria-live="polite">'+esc(UPS[cur.id+'|'+i]||'')+'</div></section>';
   });
   if(!cur.ex.length)h+='<div class="empty">אין תרגילים באימון הזה.</div>';
   h+='<div style="margin:6px 0 20px">'+(cur.finishedAt?'<button class="btn big" id="reopen">פתיחה מחדש לעריכה</button>':'<button class="btn pri big" id="finish">סיום אימון</button>')+'</div>';
@@ -1236,6 +1238,7 @@ function fitNum(e){if(!e||!e.isConnected)return;e.style.fontSize='';const v=e.va
 function fitSets(r){(r||document).querySelectorAll('.set input').forEach(fitNum)}
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('.set input'))fitNum(e.target)});
 addEventListener('resize',()=>fitSets());document.fonts&&document.fonts.ready.then(()=>fitSets());
+const NOTE_OPEN=new Set(); // notes opened by tap this session; a note with text is always shown
 function setRow(e,s,j,prev,pr){
   const ps=prev?.ex.sets[j];
   const st=s.done?cmp(s,ps):'';
@@ -1243,10 +1246,11 @@ function setRow(e,s,j,prev,pr){
   const pv='<span class="pl">'+(ps&&(num(ps.kg)!=null||num(ps.reps)!=null)?'אימון קודם: <b class="num">'+esc(fmtKg(num(ps.kg))||'–')+' × '+esc(fmt(num(ps.reps))||'–')+'</b>':'אימון קודם: –')+'</span>'+
     '<span class="pl">'+(bs?'הכי טוב: <b class="num">'+esc(fmtKg(bs.kg))+' × '+esc(fmt(bs.r))+'</b> <span class="muted">('+esc(heDate(bs.date))+')</span>':'הכי טוב: –')+'</span>';
   return '<div class="set'+(s.done?' done':'')+(st?' '+st:'')+'" data-s="'+j+'">'+
-   '<span class="sn">סט '+(j+1)+'</span>'+
+   '<span class="sn"><span class="srx">סט </span>'+(j+1)+'</span>'+
    '<input inputmode="decimal" enterkeyhint="next" aria-label="ק״ג, סט '+(j+1)+'" data-f="kg" value="'+esc(s.kg)+'" placeholder="'+esc(ps?fmtKg(num(ps.kg)):'ק״ג')+'">'+
    '<span class="x">×</span>'+
    '<input inputmode="numeric" enterkeyhint="done" aria-label="חזרות, סט '+(j+1)+'" data-f="reps" value="'+esc(s.reps)+'" placeholder="'+esc(ps?fmt(num(ps.reps)):'חזרות')+'">'+
+   '<button class="pv" data-pv="1" aria-expanded="false" aria-label="פעם קודמת ושיא, סט '+(j+1)+'">'+(ps&&(num(ps.kg)!=null||num(ps.reps)!=null)?'<bdi dir="ltr" class="num">'+esc(fmtKg(num(ps.kg))||'–')+' × '+esc(fmt(num(ps.reps))||'–')+'</bdi>':'<span class="muted">–</span>')+'</button>'+
    '<button class="ok" aria-label="סיימתי סט '+(j+1)+'" aria-pressed="'+!!s.done+'">'+DCHK+'</button>'+
    '<div class="prev">'+pv+(st?'<span class="tag">'+TAG[st]+'</span>':'')+(pr===j?PRB:'')+'</div>'+sbadLine(s)+'</div>';
 }
@@ -1257,7 +1261,7 @@ function refreshSet(i,j){
   const e=S.cur.ex[i],prev=prevFor(e.n,S.cur.day,S.cur.id);
   const row=$('section[data-e="'+i+'"] .set[data-s="'+j+'"]');if(!row)return;requestAnimationFrame(()=>fitSets(row));
   const s=e.sets[j],st=s.done?cmp(s,prev?.ex.sets[j]):'';
-  row.className='set'+(s.done?' done':'')+(st?' '+st:'')+(row.classList.contains('nextup')&&!s.done?' nextup':'');
+  row.className='set'+(s.done?' done':'')+(st?' '+st:'')+(row.classList.contains('nextup')&&!s.done?' nextup':'')+(row.classList.contains('open')?' open':'');
   row.querySelector('.ok').setAttribute('aria-pressed',!!s.done);
   const pr=row.querySelector('.prev');const old=pr.querySelector('.tag');old&&old.remove();
   pr.querySelector('.pr')?.remove();
@@ -1265,7 +1269,7 @@ function refreshSet(i,j){
   row.querySelector('.sbad')?.remove();{const l=sbadLine(s);if(l)row.insertAdjacentHTML('beforeend',l)}
   updPR(i);
   const doneSets=S.cur.ex.reduce((n,e)=>n+e.sets.filter(s=>s.done).length,0),all=S.cur.ex.reduce((n,e)=>n+e.sets.length,0);
-  const c=$('.hero .num');if(c)c.textContent=doneSets+'/'+all;
+  const c=$('.hero .num');if(c)c.textContent=doneSets+'/'+all;{const a=$('#wpn'),b=$('#wpb');if(a)a.textContent=doneSets;if(b)b.style.width=(all?Math.round(doneSets/all*100):0)+'%'}
 }
 function occFor(name,dayKey){ // this exercise in this workout type, oldest first, current workout included
   const list=S.sessions.filter(s=>s.day===dayKey).map(s=>s.id===S.cur?.id?{...s,ex:S.cur.ex}:s);
@@ -1532,7 +1536,7 @@ function missPlace(){if(!missBox)return;cancelAnimationFrame(missRaf);missRaf=re
   const hide=!n||!!typing||!['daily','checkin'].includes(S.tab)||!!document.querySelector('#sheet:not([hidden])');if(missBox.hidden!==hide)missBox.hidden=hide;if(hide)return;
   const nb=document.querySelector('nav');
   // find a free spot: from just above the tab bar upwards, the first place with no answer button or field under the arrow; if none, it fades and lets taps through
-  const nh=nb&&nb.getClientRects().length?nb.getBoundingClientRect().height:0,b=missBox.querySelector('#mnext').getBoundingClientRect(),H=innerHeight,base=nh+10+(document.querySelector('#rest.on')?84:0); // above the rest bar while it shows; counted here and not by a CSS shift, so the free spot is checked where the arrow really is (Dec 29: it covered the save button)
+  const nh=nb&&nb.getClientRects().length?nb.getBoundingClientRect().height:0,b=missBox.querySelector('#mnext').getBoundingClientRect(),H=innerHeight,base=nh+10+(document.querySelector('#rest.on')?(document.querySelector('#rest .in')?.offsetHeight||72)+12:0); // above the rest bar while it shows; counted here and not by a CSS shift, so the free spot is checked where the arrow really is (Dec 29: it covered the save button)
   const hit=y0=>[[b.left+b.width/2,y0+b.height/2],[b.left+3,y0+3],[b.right-3,y0+3],[b.left+3,y0+b.height-3],[b.right-3,y0+b.height-3]].some(([x,y])=>document.elementsFromPoint(x,y).some(e=>!missBox.contains(e)&&e.closest('#main')&&e.closest('button,input,textarea,select,a,.seg')));
   let off=-1;for(let o=0;o<=Math.min(240,H*0.35);o+=6){if(!hit(H-base-o-b.height)){off=o;break}}
   missBox.style.bottom=(base+Math.max(0,off))+'px';missBox.classList.toggle('under',off<0)})}
@@ -1551,6 +1555,8 @@ function workoutClick(b){
   if(b.id==='pushon'){const P=PUSH();if(!P)return;const pr=P.enable(); // straight from the tap: iPhone asks for permission only then
     keepScroll(renderWorkout);pr.then(st=>{toast(st==='on'?'מעולה, הטלפון יתריע כשהמנוחה נגמרת':st==='denied'?'ההתראות לא אושרו. אפשר לשנות בהגדרות הטלפון':'לא הצלחתי להפעיל התראות. אפשר לנסות שוב');if(S.tab==='workout')keepScroll(renderWorkout)});return}
   if(b.dataset.pushhide){store.set('pushHide_'+b.dataset.pushhide,true);$('#pushrow')?.remove();return}
+  if(b.dataset.pv){const r=b.closest('.set');const o=!r.classList.contains('open');r.classList.toggle('open',o);b.setAttribute('aria-expanded',o);return}
+  if(b.dataset.noteopen){const i=b.dataset.noteopen,t=$('section[data-e="'+i+'"] textarea.note');if(!t)return;NOTE_OPEN.add(S.cur.id+'|'+i);t.hidden=false;b.remove();t.focus();return}
   if(b.dataset.day){$('#askfin').hidden=true;S.dayKey=b.dataset.day;S.cur=null;renderWorkout();scrollTo(0,0);savePos();return}
   if(b.id==='restset'){openWheel();return}
   if(b.dataset.vsoon){const st=$('[data-vst="'+b.dataset.vsoon+'"]');if(st)st.textContent='העלאת סרטונים על ידי מתאמנים תיפתח בגרסה הבאה.';return}
@@ -1645,7 +1651,7 @@ const vidTag=v=>(v.set?'סט '+v.set:'')+(v.side?(v.set?', ':'')+v.side:'');
 const own=()=>S.owner&&!S.asClient; // the coach's own lines and buttons, hidden while he looks through a client's eyes
 const canVid=()=>!!S.assets;
 function vidBtn(e,i){const n=vidsOf(e).length;if(n>=VMAX)return'';
-  return canVid()?'<label class="btn vup">'+(n?'+ עוד סרטון':'+ העלאת סרטון <span class="vmax">עד דקה ורבע</span>')+'<input type="file" accept="video/*,.mov,.mp4,.m4v" data-vup="'+i+'" aria-label="'+(n?'עוד סרטון ל':'העלאת סרטון ל')+esc(e.n)+'"></label>'
+  return canVid()?'<label class="btn vup">'+(n?'+ עוד סרטון':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>סרטון <span class="vmax">עד דקה ורבע</span>')+'<input type="file" accept="video/*,.mov,.mp4,.m4v" data-vup="'+i+'" aria-label="'+(n?'עוד סרטון ל':'העלאת סרטון ל')+esc(e.n)+'"></label>'
     :'<button class="btn" data-vsoon="'+i+'">+ העלאת סרטון</button>'}
 function vidHtml(e,i){const vs=vidsOf(e);if(!vs.length)return'';const uni=isUni(e);
   return vs.map((v,k)=>{const id='vs'+i+'_'+k;
@@ -1993,11 +1999,22 @@ const macKcal=m=>{const p=num(m?.p),c=num(m?.c),f=num(m?.f);return p!=null&&c!=n
 const macSet=m=>!!m&&MACK.some(([k])=>num(m[k])!=null);
 const foodPrefs=c=>{const id=Object.keys(S.clients).find(k=>S.clients[k]===c);return(own()?coachData[id]?.prefs?.food:id===S.cid?S.prefs?.food:coachData[id]?.prefs?.food)||{}};
 const macEff=(c,date)=>FOOD.goalOn(date,c,foodPrefs(c))||macOn(c,date); // the latest change, by the coach or by the client himself
+// Dec 31 screens: today's type first (training unless today is known to be a rest day), the other type in one line; a tap opens both as a table
+function dayType(t){const d=S.daily[t];if(d&&(d.trained==='מלא'||d.trained==='חלקי'))return'train';if(d&&d.trained==='יום מנוחה')return'rest';
+  if((S.cur&&S.cur._cid===S.cid&&S.cur.date===t&&S.cur.startedAt)||S.sessions.some(x=>x.date===t&&x.startedAt))return'train';return null}
+let macOpen=false;
 function macroCard(c){const e=FOOD.has(c)?macEff(c,today()):null,M=e?{train:e.train,rest:e.rest}:c.macros||{},any=macSet(M.train)||macSet(M.rest);
-  let h='<div class="card"><div class="drow" style="margin-bottom:6px"><span class="t">תזונה</span></div>';
-  if(!any)return h+'<div class="small muted" style="text-align:center">'+(own()?'ערכי התזונה עוד לא נקבעו. אפשר לקבוע אותם במסך המאמן, בלשונית הגדרות.':'ערכי התזונה עוד לא נקבעו.')+'</div>'+(own()?'':FOOD.home())+'</div>';
-  const cell=(m,k)=>{let v=num(m?.[k]);let calc=false;if(k==='kcal'&&v==null){v=macKcal(m);calc=v!=null}return v==null?'<span class="muted">–</span>':'<b class="num">'+fmtN(v)+'</b>'+(calc?'<span class="small muted"> (לפי המאקרו)</span>':'')};
-  h+='<table class="mac"><thead><tr><th></th><th>יום אימון</th><th>יום מנוחה</th></tr></thead><tbody>'+MACK.map(([k,l,u])=>'<tr><td>'+l+(u?' <span class="small muted">('+u+')</span>':'')+'</td><td>'+cell(M.train,k)+'</td><td>'+cell(M.rest,k)+'</td></tr>').join('')+'</tbody></table>'+(own()?'':FOOD.home())+'</div>';
+  let h='<div class="card maccard">';
+  if(!any)return h+'<div class="drow" style="margin-bottom:6px"><span class="t">תזונה להיום</span></div><div class="small muted">'+(own()?'ערכי התזונה עוד לא נקבעו. אפשר לקבוע אותם במסך המאמן, בלשונית הגדרות.':'ערכי התזונה עוד לא נקבעו.')+'</div>'+(own()?'':FOOD.home())+'</div>';
+  const ty=dayType(today()),a=ty==='rest'?'rest':'train',b=a==='train'?'rest':'train',A=M[a]||{},B=M[b]||{};
+  const kc=m=>{const v=num(m?.kcal);return v!=null?v:macKcal(m)},n=(m,k)=>{const v=num(m?.[k]);return v==null?'–':fmtN(v)};
+  const ka=kc(A),kb=kc(B);
+  h+='<button class="macbtn" data-macopen="1" aria-expanded="'+macOpen+'" aria-label="תזונה להיום'+(ty?'':', לפי יום אימון')+'. לפתיחת יום אימון ויום מנוחה"><span class="mhd"><span class="t">תזונה להיום'+(ty?'':' <span class="mty">יום אימון</span>')+'</span>'+(ka!=null?'<span class="mk"><b class="num">'+fmtN(ka)+'</b> קלוריות</span>':'')+'</span>'+
+    '<span class="m3">'+[['p','חלבון'],['c','פחמימות'],['f','שומן']].map(([k,l])=>'<span><b class="num">'+n(A,k)+'</b><small>'+l+'</small></span>').join('')+'</span>'+
+    (macSet(B)?'<span class="mo">'+(b==='rest'?'ביום מנוחה':'ביום אימון')+': '+n(B,'p')+' · '+n(B,'c')+' · '+n(B,'f')+(kb!=null?', '+fmtN(kb)+' קלוריות':'')+'</span>':'')+'</button>';
+  if(macOpen){const cell=(m,k)=>{let v=num(m?.[k]);let calc=false;if(k==='kcal'&&v==null){v=macKcal(m);calc=v!=null}return v==null?'<span class="muted">–</span>':'<b class="num">'+fmtN(v)+'</b>'+(calc?'<span class="small muted"> (לפי המאקרו)</span>':'')};
+    h+='<table class="mac"><thead><tr><th></th><th>יום אימון</th><th>יום מנוחה</th></tr></thead><tbody>'+MACK.map(([k,l,u])=>'<tr><td>'+l+(u?' <span class="small muted">('+u+')</span>':'')+'</td><td>'+cell(M.train,k)+'</td><td>'+cell(M.rest,k)+'</td></tr>').join('')+'</tbody></table>'}
+  h+=(own()?'':FOOD.home())+'</div>';
   return h}
 // ---------- calorie average: each day's calories from the protein / carbs / fat the client logs (P*4 + C*4 + F*9) ----------
 // plain averages of what the client logged since the coach last set the nutrition targets (history in clients/{id}.macroHist [{from,train,rest}]);
@@ -2027,9 +2044,9 @@ function renderHome(){
   let h='<div class="hero"><div><div class="sub">'+esc(heDay(t))+' · '+esc(heDate(t))+'</div><h1>שלום '+esc(c.demo&&!window.APP_TRIAL?c.name:(c.name||'').split(' ')[0])+'</h1><div class="sub" aria-hidden="true">&nbsp;</div></div></div>';
   h+=upCard();
   if(!d)h+='<div class="card muted">עוד אין תוכנית אימונים.</div>';
-  h+=macroCard(c); // weight and steps live in the daily log only
   const filled=!!S.daily[t],full=filled&&dayFull(S.daily[t]);
-  h+='<div class="card"><div class="drow"><span class="t">יומן יומי</span><span class="cbx'+(filled?full?' on':' on part':'')+'" role="img" aria-label="'+(filled?full?'היומן של היום מולא':'היומן של היום מולא חלקית':'היומן של היום עוד לא מולא')+'">'+(filled?CHK:'')+'</span></div>'+(filled?'':'<button class="btn" data-go="daily" style="width:100%;margin-top:10px">למילוי היומן</button>')+'</div>';
+  h+='<div class="card'+(filled?'':' dwait')+'">'+(dayType(t)?'<span class="dtag">'+(dayType(t)==='rest'?'יום מנוחה':'יום אימון')+'</span>':'')+'<div class="drow"><span class="t">'+(filled?'יומן יומי':'היומן היומי מחכה לך')+'</span><span class="cbx'+(filled?full?' on':' on part':'')+'" role="img" aria-label="'+(filled?full?'היומן של היום מולא':'היומן של היום מולא חלקית':'היומן של היום עוד לא מולא')+'">'+(filled?CHK:'')+'</span></div>'+(filled?'':'<button class="btn pri" data-go="daily" style="width:100%;margin-top:10px">למילוי היומן</button>')+'</div>';
+  h+=macroCard(c); // weight and steps live in the daily log only
   h+=todoCard(t);
   const nc=nextCheckin(c,t);
   if(nc){const isToday=nc===t,sent=!!S.checkins[weekStart(t)];
@@ -2038,7 +2055,7 @@ function renderHome(){
   else if(own())h+='<div class="card small muted">יום הצ\'ק-אין של '+esc(c.name)+' עוד לא נקבע. אפשר לקבוע אותו במסך המאמן.</div>';
   h+=notifEntry();
   if(Object.values(BQ).some(x=>x.cid===S.cid))h+='<div class="small muted" role="status" style="margin:4px 2px">הדיווח שלך שמור בטלפון ויישלח לבד כשיהיה חיבור.</div>';
-  if(!S.bugOpen)h+='<button class="btn ghost" data-bug="1" style="width:100%;margin-top:4px">דיווח על באג</button>';
+  if(!S.bugOpen)h+='<button class="btn ghost bugl" data-bug="1" style="width:100%;margin-top:4px">דיווח על באג</button>';
   else{const sc=S.bugScr||(S.prevTab&&SCR[S.prevTab]?S.prevTab:'home');
     h+='<div class="card"><label for="bugtxt" style="font-weight:600">דיווח על באג</label><div class="small muted" style="margin:2px 0 8px">מה קרה, ומה ציפית שיקרה? הדיווח מגיע למאמן.</div>'+
       '<div class="small muted">באיזה מסך?</div><div class="chips" role="group" aria-label="באיזה מסך" style="margin:4px 0 8px">'+Object.entries(SCR).map(([k,l])=>'<button class="chip" data-bscr="'+k+'" aria-pressed="'+(k===sc)+'">'+esc(l)+'</button>').join('')+'</div>'+
@@ -2071,7 +2088,8 @@ async function saveTodo(date,doc){if(!S.db){toast('אין חיבור לשמיר�
 async function todoPut(cid,date,prev,doc){const ref=S.db.doc('clients/'+cid+'/todo/'+date),pd=prev.done||{},nd=doc.done||{};
   const dk=[...new Set([...Object.keys(pd),...Object.keys(nd)])].filter(k=>canon(pd[k]??null)!==canon(nd[k]??null)),ownCh=canon(prev.own||[])!==canon(doc.own||[]);
   const other=Object.keys({...prev,...doc}).filter(k=>!['done','own','at','date'].includes(k)&&canon(doc[k]??null)!==canon(prev[k]??null));
-  for(let n=0;n<5;n++){const g=await ref.get(),sv=g.exists?g.data():null;let out;
+  for(let n=0;n<6;n++){let sv; // first try goes out at once, on the day this phone already has, so a tick is not lost when the app closes right after it; the server's day is read only if it turned out different
+    if(n)await ref.get().then(g=>{sv=g.exists?g.data():null});else sv=prev.at?prev:null;let out;
     if(!sv)out={...doc,date};else{out={...sv,date,done:{...(sv.done||{})}};for(const k of other){if(doc[k]===undefined)delete out[k];else out[k]=doc[k]}
       for(const k of dk){if(nd[k]==null||nd[k]===false)delete out.done[k];else out.done[k]=nd[k]}if(ownCh)out.own=doc.own||[]}
     out.at=Date.now();try{if(sv)await ref.swap(out,sv.at);else await ref.create(out);if(S.cid===cid&&S.todo[date]===doc)S.todo[date]=out;return out}catch(e){if(e?.code!=='changed'&&e?.code!=='exists')throw e}}
@@ -2129,6 +2147,7 @@ async function nToggle(b){const k=b.dataset.nsw,P=PUSH(),tr=nState()==='trial';i
 const remT={}; // one wait per kind: turning on water and then the log right after must save both
 function remSave(k){clearTimeout(remT[k]);remT[k]=setTimeout(()=>{const P=PUSH();if(!P)return;P.reminders.set(k,remData[k]||[]).then(ok=>toast(ok?'התזכורות נשמרו ✓':'השמירה לא הצליחה, אפשר לנסות שוב')).catch(()=>toast('השמירה לא הצליחה, אפשר לנסות שוב'))},600)}
 async function homeClick(b){
+  if(b.dataset.macopen){macOpen=!macOpen;keepScroll(render);return}
   if(Date.now()-tdClosed<450&&!b.dataset.tdedit&&!b.closest(".tded"))return; /* only the second tap of a double tap that closed the editor; a tap inside an editor opened again is meant */ /* the task editor just closed under the finger: a second tap of a double tap on שמירה must not open what now sits there */
   if(b.dataset.upretry){window.APP_QUEUE?.retry(b.dataset.upretry);toast('מנסה שוב להעלות');return}
   if(b.dataset.remadd){hwOpen(b.dataset.remadd,null);return}
@@ -2204,7 +2223,7 @@ function renderDaily(){
   if(S.dailyDraft._edited)dRebase(S.dailyDraft,saved||{});
   if(S.dailyDraft._edited&&!dDirty()){const ld=store.get('dd',null);if(ld&&ld.cid===S.cid&&ld.date===date)store.set('dd',null)}
   const v=S.dailyDraft,foodLine=FOOD.prefill(v,date); // protein, carbs and fat come from the food diary
-  let h='<div class="hero"><div><div class="sub">'+(date===today()?'היום, ':'')+esc(heDay(date))+' '+esc(heDate(date))+'</div><h1>יומן יומי'+(()=>{const ph=phaseOn(S.cid,date);if(!ph)return'';const wk=Math.floor((dnum(date)-dnum(ph.from))/7)+1;return'<span class="pill phtag">'+esc(ph.name)+', שבוע <span class="num">'+wk+'</span></span>'})()+'</h1></div></div>';
+  let h='<div class="hero"><div><div class="sub">'+(date===today()?'היום, ':'')+esc(heDay(date))+' '+esc(heDate(date))+'</div><h1>יומן יומי'+(()=>{const ph=phaseOn(S.cid,date);if(!ph)return'';const wk=Math.floor((dnum(date)-dnum(ph.from))/7)+1;return'<span class="pill phtag">'+esc(ph.name)+', שבוע <span class="num">'+wk+'</span></span>'})()+'</h1></div>'+(()=>{const a=addDays(date,-1),z=addDays(date,1),lo=addDays(today(),-6);return'<button class="harr hprev" data-dstep="-1" aria-label="היום הקודם"'+(a<lo?' disabled':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button class="harr hnext" data-dstep="1" aria-label="היום הבא"'+(z>today()?' disabled':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>'})()+'</div>';
   h+=weekStats(date)+fillRow(date);
   {const ld=store.get('dd',null);if(ld&&ld.cid===S.cid&&ld.date!==date){if(ld.date<addDays(today(),-6))store.set('dd',null);else h+='<div class="dwarn" style="margin:0 0 12px"><p>יש שינויים שלא נשמרו ביומן של '+esc(heDay(ld.date))+' '+esc(heDate(ld.date))+'.</p><div class="row"><button class="btn" data-fday="'+esc(ld.date)+'">לפתוח את היום הזה</button></div></div>'}}
   if(saved)h+='<div class="small muted" style="margin:0 2px 10px">'+(dayFull(saved)?'היום הזה כבר מולא. שינוי ושמירה מעדכנים אותו.':'היום הזה נשמר, אבל עוד לא הושלם.')+'</div>';
@@ -2212,7 +2231,7 @@ function renderDaily(){
   for(const q of QS){
     if(q[0]==='sec'){if(open)h+='</section>';h+='<section class="card dgroup" aria-label="'+esc(q[1])+'"><h2 class="dgh">'+esc(q[1])+'</h2>';open=true;continue}
     if(!applies(q[1],v))continue;
-    h+=qField(q,v[q[1]]).replace('<div class="q">','<div class="q'+(dReq(q[1],v)?' rq':'')+(saved&&dMissing(v).includes(q[1])?' miss':'')+'" data-q="'+q[1]+'">')+(q[1]==='fat'?foodLine:'');
+    h+=qField(q,v[q[1]]).replace('<div class="q">','<div class="q'+(q[0]==='num'?' qn':'')+(dReq(q[1],v)?' rq':'')+(saved&&dMissing(v).includes(q[1])?' miss':'')+'" data-q="'+q[1]+'">')+(q[1]==='fat'?foodLine:'');
   }
   if(open)h+='</section>';
   // the save button stays above the tabs, with how many required questions of the day are answered (Dec 29)
@@ -2222,7 +2241,8 @@ function renderDaily(){
 const REQ='<span class="req" aria-hidden="true">*</span><span class="srx rqs">, חובה</span><span class="srx msr">, חסר</span>';
 function qField(q,val){
   const [t,k,l,a,b]=q,id='q_'+k,L=esc(l)+REQ;
-  if(t==='num')return'<div class="q"><label for="'+id+'">'+L+'</label><input type="text" inputmode="decimal" id="'+id+'" data-k="'+k+'" value="'+esc(val??'')+'" placeholder="'+esc(a||'')+'" dir="ltr" style="text-align:right"></div>';
+  if(t==='num'){const lh=(a||'').length>8; // a long hint goes under the name, so the short field shows a whole value
+    return'<div class="q"><label for="'+id+'">'+L+(lh?'<span class="qh">'+esc(a)+'</span>':'')+'</label><input type="text" inputmode="decimal" id="'+id+'" data-k="'+k+'" value="'+esc(val??'')+'" placeholder="'+(lh?'':esc(a||''))+'" dir="ltr" style="text-align:right"></div>'}
   if(t==='text')return'<div class="q"><label for="'+id+'">'+L+'</label><input type="text" id="'+id+'" data-k="'+k+'" value="'+esc(val??'')+'" placeholder="'+esc(a||'')+'"></div>';
   if(t==='area')return'<div class="q"><label for="'+id+'">'+L+'</label><textarea id="'+id+'" data-k="'+k+'" placeholder="'+esc(a||'')+'">'+esc(val??'')+'</textarea></div>';
   const opts=t==='scale'?['1','2','3','4','5']:a;
@@ -2256,23 +2276,40 @@ function stepStat(date,st7){
 // which of the last 7 days have a saved log; tap a day to open it
 function fillRow(sel){const t=today();let h='<div class="fill7cap">7 הימים האחרונים</div><div class="fill7" role="group" aria-label="ימים שמולאו">';
   for(let i=6;i>=0;i--){const d=addDays(t,-i),on=!!S.daily[d],full=on&&dayFull(S.daily[d]);
-    h+='<button class="'+(on?full?'on':'on part':'')+'" data-fday="'+d+'"'+(d===sel?' aria-current="date"':'')+' aria-label="'+esc(heDay(d))+' '+esc(heDate(d))+(on?full?', מולא':', מולא חלקית':', לא מולא')+'"><span>'+'אבגדהוש'[parseYmd(d).getDay()]+'׳'+'</span><span class="o">'+(on?CHK:'')+'</span><span class="num">'+esc(heDate(d))+'</span></button>'}
+    h+='<button class="'+(on?full?'on':'on part':'')+'" data-fday="'+d+'"'+(d===sel?' aria-current="date"':'')+' aria-label="'+esc(heDay(d))+' '+esc(heDate(d))+(on?full?', מולא':', מולא חלקית':', לא מולא')+'"><span>'+'אבגדהוש'[parseYmd(d).getDay()]+'׳'+'</span><span class="o">'+(on?CHK:'')+'</span><span class="num">'+esc(heDate(d))+'</span><b class="dn" aria-hidden="true">'+parseYmd(d).getDate()+'</b></button>'}
   return h+'</div>'}
 // average sleep hours over the same rolling 7 days as the weight, vs the 7 days before; days without sleep hours don't count
 function sleepStat(cw,pw){const av=a=>{const v=a.map(d=>num(d.sleepH)).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
   const a=av(cw),b=av(pw),ch=a!=null&&b!=null?a-b:null,f=x=>(Math.round(x*10)/10).toFixed(1);
   return'<button class="stat statbtn" id="slhist" aria-label="שינה ממוצעת בשבוע האחרון '+(a!=null?f(a)+' שעות':'אין')+'. פתיחת כל ימי השינה"><div class="k">שינה ממוצעת</div><div class="k2">בשבוע האחרון</div><div class="v num">'+(a!=null?f(a)+'<span style="font-size:15px;font-weight:600"> שעות</span>':'–')+'</div>'+
    '<div class="d neu">'+(ch!=null?'<span class="num" dir="ltr">'+(ch>0?'+':ch<0?'−':'')+f(Math.abs(ch))+'</span> מהשבוע שלפני':'')+'</div><span class="go">כל השינה ‹</span></button>'}
-function weekStats(date){
+function weekStats(date){ // Dec 31 screens: one card, four aligned numbers (weight, steps, sleep, calories), their lists as one row of links
   const ws=addDays(date,-6),pws=addDays(ws,-7); // rolling: the 7 days ending on the chosen date, vs the 7 days before
   const days=n=>[...Array(7)].map((_,i)=>S.daily[addDays(n,i)]).filter(Boolean);
   const avg=(arr,k)=>{const v=arr.map(d=>num(d[k])).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
-  const cw=days(ws),pw=days(pws),w=avg(cw,'weight'),pwv=avg(pw,'weight'),st=avg(cw,'steps');
-  const ch=w!=null&&pwv!=null?w-pwv:null;
-  return '<div class="stats" style="margin-bottom:12px">'+
-   '<button class="stat statbtn" id="wthist" aria-label="משקל ממוצע בשבוע האחרון '+(w!=null?fmt(w):'אין')+'. פתיחת גרף המשקל"><div class="k">משקל ממוצע</div><div class="k2">בשבוע האחרון</div><div class="v num">'+(w!=null?fmt(w):'–')+'</div><div class="d neu">'+(ch!=null?'<span class="num" dir="ltr">'+(ch>0?'+':ch<0?'−':'')+fmt(Math.abs(ch))+'</span> מהשבוע שלפני':'<span class="muted">'+(n=>n===1?'יום אחד':n+' ימים')(cw.filter(d=>num(d.weight)!=null).length)+' עם משקל</span>')+'</div><span class="go">גרף משקל ‹</span></button>'+
-   stepStat(date,st)+calStat(date)+sleepStat(cw,pw)+'</div>'+(calInfo(client(),S.daily,date)?'':'<button class="lnk small" id="fdhist" style="display:block;margin:-4px 2px 12px">ערכי תזונה לפי יום ‹</button>');
+  const cw=days(ws),pw=days(pws),w=avg(cw,'weight'),pwv=avg(pw,'weight');
+  const ch=w!=null&&pwv!=null?w-pwv:null,sg=x=>x>0?'+':x<0?'−':'';
+  const sa=avg(cw,'sleepH'),sb=avg(pw,'sleepH'),sch=sa!=null&&sb!=null?sa-sb:null,f1=x=>(Math.round(x*10)/10).toFixed(1);
+  // steps: the same average, colour and balance as before
+  const cur=targetOn(S.cid,date);let st=avg(cw,'steps'),sOk=null,bal=null,bar=null,since=null;
+  if(cur){let from=addDays(date,-6);if(STEP_MODE==='reset'&&cur.from>from){from=cur.from;since=cur.from}
+    const ds=[];for(let d=from;d<=date;d=addDays(d,1)){const x=num(S.daily[d]?.steps);if(x!=null)ds.push({d,x})}
+    st=ds.length?ds.reduce((a,b)=>a+b.x,0)/ds.length:null;
+    bar=STEP_MODE==='perday'&&ds.length?ds.reduce((a,b)=>a+(num(targetOn(S.cid,b.d)?.v)||num(cur.v)),0)/ds.length:num(cur.v);
+    sOk=st!=null?st>=bar:null;
+    let sum=0,n=0;for(let d=cur.from;d<=date;d=addDays(d,1)){const x=num(S.daily[d]?.steps);if(x!=null){sum+=x-num(cur.v);n++}}if(n)bal=Math.round(sum)}
+  const ci=calInfo(client(),S.daily,date);
+  const cell=(tag,attrs,k,v,sub)=>'<'+tag+' class="dc'+(tag==='button'?' statbtn':'')+'"'+attrs+'><span class="k">'+k+'</span><span class="v num">'+v+'</span>'+(sub||'')+'</'+tag+'>';
+  const sub=t=>'<span class="d">'+t+'</span>';
+  let h='<div class="card dsum" style="margin-bottom:12px"><div class="dcap">ממוצע 7 ימים'+(since?' · צעדים מאז קביעת היעד':'')+'</div><div class="dgrid'+(ci?' four':'')+'">';
+  h+=cell('button',' id="wthist" aria-label="משקל ממוצע בשבוע האחרון '+(w!=null?fmt(w):'אין')+'. פתיחת גרף המשקל"','משקל, ק״ג',w!=null?fmt(w):'–',sub(ch!=null?'<span class="num" dir="ltr">'+sg(ch)+fmt(Math.abs(ch))+'</span> משבוע קודם':(n=>n===1?'יום אחד':n+' ימים')(cw.filter(d=>num(d.weight)!=null).length)+' עם משקל'));
+  h+=cell('div','','צעדים',st!=null?'<span style="color:var(--'+(sOk==null?'ink':sOk?'up':'dn')+')">'+fmtN(st)+'</span>':'–',(bal!=null?sub('מאזן <span class="num" dir="ltr" style="color:var(--'+(bal<0?'dn':'up')+')">'+sg(bal)+fmtN(Math.abs(bal))+'</span>'):'')+(bar!=null?sub('יעד <span class="num">'+fmtN(bar)+'</span>'):''));
+  h+=cell('button',' id="slhist" aria-label="שינה ממוצעת בשבוע האחרון '+(sa!=null?f1(sa)+' שעות':'אין')+'. פתיחת כל ימי השינה"','שינה, שעות',sa!=null?f1(sa):'–',sch!=null?sub('<span class="num" dir="ltr">'+sg(sch)+f1(Math.abs(sch))+'</span> משבוע קודם'):'');
+  if(ci)h+=cell('button',' id="fdhist" aria-label="קלוריות בממוצע '+(ci.kcal!=null?fmtN(ci.kcal):'אין')+'. פתיחת ערכי התזונה לפי יום"','קלוריות',ci.kcal!=null?fmtN(ci.kcal):'–',(ci.tgt!=null?sub('יעד <span class="num">'+fmtN(ci.tgt)+'</span>'):'')+sub('מאז '+esc(heDate(ci.from))));
+  h+='</div><div class="dlinks"><button class="lnk" data-proxy="wthist">גרף משקל ‹</button><button class="lnk" data-proxy="slhist">כל השינה ‹</button>'+(ci?'<button class="lnk" data-proxy="fdhist">תזונה לפי יום ‹</button>':'<button class="lnk" id="fdhist">תזונה לפי יום ‹</button>')+'</div></div>';
+  return h.replace('<button class="dc statbtn" id="fdhist"','<button class="dc statbtn calstat" id="fdhist"');
 }
+
 // a photo or video is being chosen: the screen can redraw behind the phone's picker (an earlier photo finished uploading, a live update).
 // The field that opened the picker goes back into the new screen, otherwise the chosen file would land nowhere, without a word
 let pickF=null;const pickKey=x=>x.dataset.up?'[data-up="'+x.dataset.up+'"]':x.dataset.vup?'[data-vup="'+x.dataset.vup+'"]':'';
@@ -2308,6 +2345,8 @@ function dBad(){const v=S.dailyDraft,bads=QS.filter(q=>q[0]==='num'&&applies(q[1
   bads.forEach(q=>{const f=document.querySelector('#main [data-k="'+q[1]+'"]');if(f)dBadAt(f)});
   const f=document.querySelector('#main [data-k="'+bads[0][1]+'"]');if(f){f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return true}
 function dailyClick(b){
+  if(b.dataset.dstep){const t=document.querySelector('[data-fday="'+addDays(S.dailyDate,+b.dataset.dstep)+'"]');if(t)t.click();return}
+  if(b.dataset.proxy){document.getElementById(b.dataset.proxy)?.click();return}
   if(b.dataset.k&&b.dataset.v!=null){const k=b.dataset.k,cur=S.dailyDraft[k];S.dailyDraft[k]=cur===b.dataset.v?'':b.dataset.v;S.dailyDraft._edited=1;
     b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.dailyDraft[k]===x.dataset.v));snap();dMark();
     if(k==='trained')keepScroll(renderDaily); // show or hide the training-only questions
@@ -2355,28 +2394,34 @@ function renderCheckin(){
   const wk=S.ciWeek,saved=S.checkins[wk];
   if(!S.ciDraft||S.ciDraft._wk!==wk||S.ciDraft._cid!==S.cid||!S.ciDraft._ed){const d=ciKept(S.cid,wk);S.ciDraft=d?{...d,_wk:wk,_cid:S.cid,_ed:1,media:[...(d.media||[])]}:{...(saved||{}),_wk:wk,_cid:S.cid,media:[...(saved?.media||[])],_base:JSON.parse(JSON.stringify(saved||{}))}}
   const v=S.ciDraft;
-  let h='<div class="hero"><div><div class="sub">שבוע שמתחיל ב'+esc(heDay(wk))+' '+esc(heDate(wk))+'</div><h1>צ\'ק אין שבועי</h1></div></div>';
-  h+='<div class="chips">'+[0,-7,-14].map(n=>{const w=addDays(weekStart(today()),n);return'<button class="chip" data-wk="'+w+'" aria-pressed="'+(w===wk)+'">'+(n===0?'השבוע':n===-7?'שבוע שעבר':'לפני שבועיים')+(S.checkins[w]?'<span class="ck'+(ciPart(S.checkins[w])?' part':'')+'" role="img" aria-label="'+(ciPart(S.checkins[w])?'הצ\'ק-אין נשלח חלקית':'הצ\'ק-אין נשלח')+'">'+CHK+'</span>':'')+'</button>'}).join('')+'</div>';
+  const tw=weekStart(today()),wn=wk===tw?'השבוע':wk===addDays(tw,-7)?'שבוע שעבר':wk===addDays(tw,-14)?'לפני שבועיים':'';
+  let h='<div class="hero"><div><div class="sub">'+(wn?wn+' · ':'')+esc(heDate(wk))+' עד '+esc(heDate(addDays(wk,6)))+'</div><h1>צ\'ק אין שבועי</h1></div>'+
+    '<button class="harr hprev" data-wkstep="-7" aria-label="השבוע הקודם"'+(wk<=addDays(tw,-14)?' disabled':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button class="harr hnext" data-wkstep="7" aria-label="השבוע הבא"'+(wk>=tw?' disabled':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button></div>';
+  h+='<div class="chips ciweeks">'+[0,-7,-14].map(n=>{const w=addDays(weekStart(today()),n);return'<button class="chip" data-wk="'+w+'" aria-pressed="'+(w===wk)+'">'+(n===0?'השבוע':n===-7?'שבוע שעבר':'לפני שבועיים')+(S.checkins[w]?'<span class="ck'+(ciPart(S.checkins[w])?' part':'')+'" role="img" aria-label="'+(ciPart(S.checkins[w])?'הצ\'ק-אין נשלח חלקית':'הצ\'ק-אין נשלח')+'">'+CHK+'</span>':'')+'</button>'}).join('')+'</div>';
   if(saved&&wk===weekStart(today())&&bookUrl())h+='<div class="card"><div style="font-weight:600">'+(ciPart(saved)?'הצ\'ק-אין נשלח, אבל לא כל השאלות נענו':'הצ\'ק-אין נשלח ✓')+'</div><div class="small muted" style="margin-top:2px">אפשר לקבוע עכשיו את שיחת הצ\'ק-אין עם המאמן.</div>'+bookBtn()+'</div>';
   h+=ciTraining(wk);
-  h+='<div class="sec cisec">תמונות מצב</div><div class="card"><div class="photos">'+[['front','מקדימה'],['side','מהצד'],['back','מאחור']].map(([k,l])=>{
+  h+='<div class="card cicard"><div class="chd"><span class="sec cisec">תמונות מצב</span><span class="small muted">'+v.media.filter(x=>x.kind!=='video').length+' מתוך 3</span></div><div class="photos">'+[['front','מקדימה'],['side','מהצד'],['back','מאחור']].map(([k,l])=>{
     const p=v.media.find(x=>x.kind===k);
     return'<div class="ph">'+(p?'<img alt="'+l+'" src="'+esc(mediaUrl(p))+'">':'<span>+ '+l+'</span>')+(S.assets?'<input type="file" accept="image/*" data-up="'+k+'" aria-label="העלאת תמונה '+l+'">':'')+'</div>'}).join('')+'</div>'+
-    '<div class="sec cisec" style="margin-top:14px">סרטוני טכניקה</div><div class="vids">'+v.media.filter(x=>x.kind==='video').map(x=>'<div><video controls playsinline preload="metadata" src="'+esc(mediaUrl(x))+'"></video><div class="hrow"><span class="small muted">'+esc(x.name||'')+'</span><button class="btn ghost sm" data-rmv="'+esc(x.id)+'">הסרת הסרטון</button></div></div>').join('')+'</div>'+
-    (S.assets?'<label class="btn" style="display:inline-flex;align-items:center;margin-top:8px;position:relative">+ העלאת סרטון <span class="vmax">עד דקה ורבע</span><input type="file" accept="video/*,.mov,.mp4,.m4v" data-up="video" style="position:absolute;inset:0;opacity:0"></label>':'<p class="small muted">העלאת תמונות וסרטונים זמינה כרגע רק לך כמאמן. למתאמנים זה ייפתח בגרסה הבאה.</p>')+
+    '</div><div class="card cicard"><div class="chd"><span class="sec cisec">סרטוני טכניקה</span><span class="small muted">לא חובה</span></div><div class="vids">'+v.media.filter(x=>x.kind==='video').map(x=>'<div><video controls playsinline preload="metadata" src="'+esc(mediaUrl(x))+'"></video><div class="hrow"><span class="small muted">'+esc(x.name||'')+'</span><button class="btn ghost sm" data-rmv="'+esc(x.id)+'">הסרת הסרטון</button></div></div>').join('')+'</div>'+
+    (S.assets?'<label class="btn civup" style="display:inline-flex;align-items:center;margin-top:8px;position:relative"><span class="cvt">העלאת סרטון <span class="vmax">עד דקה ורבע</span></span><span class="chev" aria-hidden="true">‹</span><input type="file" accept="video/*,.mov,.mp4,.m4v" data-up="video" style="position:absolute;inset:0;opacity:0"></label>':'<p class="small muted">העלאת תמונות וסרטונים זמינה כרגע רק לך כמאמן. למתאמנים זה ייפתח בגרסה הבאה.</p>')+
     '<div id="upst" class="small muted" aria-live="polite">'+esc(UPS['ci|'+S.cid+'|'+wk]||'')+'</div></div>';
   const cm=saved?ciMissing(v):[];
-  h+='<div class="sec cisec">שאלות</div><div class="card">'+CIQ.map(([k,l])=>'<div class="q'+(CIREQ.includes(k)?' rq':'')+(cm.includes(k)?' miss':'')+'" data-q="'+k+'"><label for="c_'+k+'">'+esc(l)+REQ+'</label><textarea id="c_'+k+'" data-ck="'+k+'">'+esc(v[k]||'')+'</textarea></div>').join('')+'</div>';
+  h+='<div class="card cicard"><div class="chd"><span class="sec cisec">שאלות</span></div>'+CIQ.map(([k,l])=>'<div class="q'+(CIREQ.includes(k)?' rq':'')+(cm.includes(k)?' miss':'')+'" data-q="'+k+'"><label for="c_'+k+'">'+esc(l)+REQ+'</label><textarea id="c_'+k+'" data-ck="'+k+'">'+esc(v[k]||'')+'</textarea></div>').join('')+'</div>';
   h+='<div class="savebar"><button class="btn pri big" id="csave">שליחת הצ\'ק אין</button></div>';
   m.innerHTML=h;missMark();
 }
-function ciTraining(wk){
-  const end=addDays(wk,6),ss=S.sessions.filter(s=>s.date>=wk&&s.date<=end);
-  if(!ss.length)return'';
-  return'<div class="card small"><b>אימונים השבוע:</b> '+ss.sort((a,b)=>a.date.localeCompare(b.date)).map(s=>esc(s.dayName||s.day)+' ('+esc(heDate(s.date))+')').join(' · ')+'</div>';
+function ciTraining(wk){ // Dec 31 screens: the week in three numbers, the workouts' names in one small line
+  const end=addDays(wk,6),last=end<today()?end:today(),ss=S.sessions.filter(s=>s.date>=wk&&s.date<=end);
+  let n=0,ws=[];for(let d=wk;d<=last;d=addDays(d,1)){const x=S.daily[d];if(x){n++;const w=num(x.weight);if(w!=null)ws.push(w)}}
+  const days=Math.round((parseYmd(last)-parseYmd(wk))/864e5)+1,wa=ws.length?ws.reduce((a,b)=>a+b,0)/ws.length:null;
+  return'<div class="card ciwk"><div class="cin"><span><b class="num">'+ss.length+'</b><small>אימונים</small></span><span><b class="num">'+n+'/'+Math.max(days,0)+'</b><small>ימי יומן</small></span><span><b class="num">'+(wa!=null?fmt(wa):'–')+'</b><small>משקל ממוצע</small></span></div>'+
+    (ss.length?'<div class="small muted cinl">'+ss.sort((a,b)=>a.date.localeCompare(b.date)).map(s=>esc(s.dayName||s.day)+' ('+esc(heDate(s.date))+')').join(' · ')+'</div>':'')+'</div>';
 }
+
 const mediaUrl=p=>p.url&&/^(https:\/\/|\/_blob\/|drive:|queue:)/.test(p.url)?p.url:'/_blob/'+encodeURIComponent(p.id);
 function ciClick(b){
+  if(b.dataset.wkstep){const t=document.querySelector('.ciweeks [data-wk="'+addDays(S.ciWeek,+b.dataset.wkstep)+'"]');if(t)t.click();return}
   if(b.dataset.wk){S.ciWeek=b.dataset.wk;S.ciDraft=null;renderCheckin();return}
   if(b.dataset.rmv){if(delTwice())return;const v=S.ciDraft;v.media.filter(x=>x.id===b.dataset.rmv&&x.q).forEach(x=>window.APP_QUEUE?.remove(x.q));v.media=v.media.filter(x=>x.id!==b.dataset.rmv);ciKeep();keepScroll(renderCheckin);toast('הסרטון הוסר. השינוי נשמר כששולחים');return}
   if(b.id==='csave')saveCheckin(b);
@@ -2546,7 +2591,7 @@ function grabFields(){const o={};$$('#main input,#main textarea,#main select').f
 let drawn=null; // whose fields are on the screen now: what was typed for one client must not move to the next one picked
 function putFields(g){let n=0;if(!g||g.cid!==S.coachCid||g.sub!==S.coachSub||g.team!==teamOpen)return 0;
   $$('#main input,#main textarea,#main select').forEach(x=>{const k=fSig(x);if(k&&k in g.f){n++;if(x.value!==g.f[k]){x.value=g.f[k];x.dispatchEvent(new Event('input',{bubbles:true}))}}});return n}
-function renderCoach(){const kept=S.keepFields,g=S.tab==='coach'?grabFields()||kept:null;renderCoach0();drawn={cid:S.coachCid,sub:S.coachSub,team:teamOpen};const n=putFields(g);
+function renderCoach(){const pv=drawn;setTimeout(()=>{if(pv&&pv.sub==='settings'&&(MACD[pv.cid]||CSD[pv.cid])&&(pv.cid!==S.coachCid||csub()!=='settings')){const w=[MACD[pv.cid]?'ערכי התזונה':'',csdHas(pv.cid,['stgt'])?'יעד הצעדים':'',csdHas(pv.cid,['phn','phfrom'])?'השלב':''].filter(Boolean).join(', ');toast('יש שינויים שלא נשמרו אצל '+(S.clients[pv.cid]?.name||'')+' ('+w+'). הם מחכים בהגדרות עד שתשמור')}},0);const kept=S.keepFields,g=S.tab==='coach'?grabFields()||kept:null;renderCoach0();drawn={cid:S.coachCid,sub:S.coachSub,team:teamOpen};const n=putFields(g);
   if(kept&&(n||readyFor('coach')&&S.lead!=null))S.keepFields=null} // after a reload, keep the typed values until their fields are on the screen
 const soloMe=()=>S.tab==='mine'&&!!client()?.solo&&!own();
 function renderCoach0(){
@@ -2632,6 +2677,11 @@ function tmCard(id,m,daily,t,n,big){const w=tmWeek(m,daily,t),ser=tmSeries(m,dai
    tmSvg(m,ser,tgt,big?72:40)+(big?'<div class="tmf small muted"><span>'+esc(heDate(addDays(t,-(n-1))))+'</span><span>'+(tgt!=null?'קו מקווקו: יעד '+esc(tmFmt(m,tgt)):'')+'</span><span>'+esc(heDate(t))+'</span></div>':'')+'</div>'}
 
 // one metric as one line: name, this week's average, change from last week (no graph)
+// Dec 31 screens: one trend per row: name and the change in words, a small line, the 7-day average; a tap opens the big chart with its dates and target
+const TMX=new Set();
+function tmLine(id,m,daily,t,n){const w=tmWeek(m,daily,t),ser=tmSeries(m,daily,addDays(t,-(n-1)),t),tgt=m.tgt?m.tgt(id,t):null;
+  const big=Math.abs(w.ch??0)>=(m.f?1:0.05),wd=w.ch==null?'':big?'<span dir="ltr" class="num">'+(w.ch>0?'+':'−')+tmFmt(m,Math.abs(w.ch))+'</span> מהשבוע הקודם':'ללא שינוי';
+  return'<button class="tline" data-tmx="'+m.k+'" aria-expanded="'+TMX.has(m.k)+'"><span class="tla"><span class="tml">'+esc(m.l)+'</span><small>'+(wd||(tgt!=null?'יעד '+esc(tmFmt(m,tgt)):''))+(wd&&tgt!=null?' · יעד '+esc(tmFmt(m,tgt)):'')+'</small></span>'+tmSvg(m,ser,tgt,34)+'<b class="num">'+esc(tmFmt(m,w.a))+'</b></button>'+(TMX.has(m.k)?tmCard(id,m,daily,t,n,true):'')}
 function tmRow(id,m,daily,t){const w=tmWeek(m,daily,t),tgt=m.tgt?m.tgt(id,t):null;
   const ch=w.ch!=null&&Math.abs(w.ch)>=(m.f?1:0.05)?(w.ch>0?'+':'−')+tmFmt(m,Math.abs(w.ch)):'';
   return'<div class="tmr"><span class="tml">'+esc(m.l)+(m.u?' <span class="muted small">('+m.u+')</span>':'')+(tgt!=null?' <span class="muted small">יעד '+esc(tmFmt(m,tgt))+'</span>':'')+'</span><span class="tmv"><b class="num">'+esc(tmFmt(m,w.a))+'</b>'+(m.sc&&w.a!=null?'<span class="muted small">/5</span>':'')+'</span><span class="tmch" dir="ltr">'+esc(ch)+'</span></div>'}
@@ -2651,14 +2701,18 @@ function cWait(id,s){
   if(bl.length||bd.length)L+='<section class="cs" id="bugsec"><h2>דיווחי באגים'+(bl.length?' <span class="num">('+bl.length+')</span>':'')+'</h2>'+(bl.length?bl.map(bugItem).join(''):'<div class="small muted">אין דיווחים פתוחים.</div>')+
      (bd.length?'<button class="btn ghost sm" data-bugall="1" style="margin-top:8px">'+(bugShowDone?'הסתרת דיווחים שטופלו':'דיווחים שטופלו ('+bd.length+')')+'</button>'+(bugShowDone?'<div style="margin-top:8px">'+bd.slice(0,20).map(bugItem).join('')+'</div>':''):'')+'</section>';
   return L}
+function cMiss(id,s){const st=cAttn(s).filter(x=>x.lv===0);if(!st.length)return'';
+  return'<button class="card cmiss" data-cgo="'+esc(id)+'|settings"><span class="pill mp">חסר</span><b>'+esc(st.map(x=>x.t).join(' · '))+'</b><span class="small muted">אפשר לקבוע בהגדרות</span></button>'}
 function cWeek(id,s){
-  const stp=s.steps,t=s.t;let L='<section class="cs"><h2>השבוע</h2><div class="kv">'+
+  const stp=s.steps,t=s.t;let L=cMiss(id,s)+'<section class="cs c7"><h2>7 הימים האחרונים</h2><div class="c4"><span><b class="num">'+s.w7+'/'+s.of+'</b><small>אימונים</small></span><span><b class="num">'+s.logs7+'/7</b><small>ימי יומן</small></span><span><b>'+(s.logToday?'היום':s.lastLog?'<span class="num">'+esc(heDate(s.lastLog))+'</span>':'–')+'</b><small>יומן אחרון</small></span><span><b>'+(s.trainedToday?'היום':s.last?'<span class="num">'+esc(heDate(s.last.date))+'</span>':'–')+'</b><small>אימון אחרון</small></span></div>'+
+    (stp.cur?'<div class="small muted c4l">מאזן צעדים מאז היעד: <span class="num" dir="ltr" style="color:var(--'+(stp.bal!=null&&stp.bal<0?'dn':'up')+')">'+(stp.bal==null?'–':(stp.bal<0?'−':'+')+fmtN(Math.abs(stp.bal)))+'</span></div>':'')+
+    '<div class="small c4l">'+ciLine(s)+'</div></section><div class="kvold" hidden><div class="kv">'+
     '<div><span>אימונים ב-7 ימים</span><b class="num">'+s.w7+' / '+s.of+'</b></div>'+
     '<div><span>יומן ב-7 ימים</span><b class="num">'+s.logs7+' / 7</b></div>'+
     '<div><span>יומן אחרון</span><b>'+(s.logToday?'היום':s.lastLog?esc(heDate(s.lastLog)):'אין')+'</b></div>'+
     '<div><span>אימון אחרון</span><b>'+(s.trainedToday?'היום':s.last?esc((s.last.dayName||s.last.day)+' '+heDate(s.last.date)):'אין')+'</b></div>'+
     (stp.cur?'<div><span>מאזן צעדים מאז היעד</span><b class="num" dir="ltr" style="color:var(--'+(stp.bal!=null&&stp.bal<0?'dn':'up')+')">'+(stp.bal==null?'–':(stp.bal<0?'−':'+')+fmtN(Math.abs(stp.bal)))+'</b></div>':'')+
-    '</div><div class="small" style="margin-top:8px">'+ciLine(s)+'</div></section>';
+    '</div></div>';
   const notes=[...Array(14)].map((_,i)=>s.cd.daily[addDays(t,-i)]).filter(d=>d&&(d.notes||'').trim()).slice(0,3);
   if(notes.length)L+='<section class="cs"><h2>הערות אחרונות מהיומן</h2>'+notes.map(d=>'<div class="lnote"><div class="ld small muted">'+esc(heDay(d.date))+' '+esc(heDate(d.date))+'</div><div>'+esc(d.notes)+'</div></div>').join('')+'</section>';
   return L}
@@ -2669,9 +2723,9 @@ function cLog(id,s){
   h+='<div class="seg3" role="group" aria-label="טווח">'+[14,28,56].map(x=>'<button data-clogn="'+x+'" aria-pressed="'+(n===x)+'">'+x+' ימים</button>').join('')+'</div>';
   // trend lines, grouped
   // a line only where a trend matters (weight, calories); everything else is one line each: the 7-day average and the change (his ask, Dec 27)
-  h+='<section class="cs"><h2>קווי מגמה</h2><div class="small muted" style="margin:-4px 0 8px">המספר הגדול: ממוצע 7 הימים האחרונים, ולידו השינוי מהשבוע שלפני. במשקל, הקו הוא ממוצע נע של 7 ימים והנקודות הן השקילות.</div>'+
-    '<div class="tmgrid">'+TM.filter(m=>m.gr).map(m=>tmCard(id,m,daily,t,n,true)).join('')+'</div></section>';
-  h+='<section class="cs"><h2>ממוצעים</h2><div class="small muted" style="margin:-4px 0 6px">ממוצע 7 הימים האחרונים, ולידו השינוי מהשבוע שלפני.</div><div class="tmlist">'+TM.filter(m=>!m.gr).map(m=>tmRow(id,m,daily,t)).join('')+'</div></section>';
+  const LN=['weight','steps','sleepH','kcal'];
+  h+='<section class="cs ctr"><div class="ctrh"><h2>מגמות</h2><span class="small muted">ממוצע 7 ימים</span></div>'+LN.map(k=>TM.find(m=>m.k===k)).map(m=>tmLine(id,m,daily,t,n)).join('')+'</section>';
+  h+='<section class="cs"><h2>ממוצעים</h2><div class="small muted" style="margin:-4px 0 6px">ממוצע 7 הימים האחרונים, ולידו השינוי מהשבוע שלפני.</div><div class="tmlist">'+TM.filter(m=>!LN.includes(m.k)).map(m=>tmRow(id,m,daily,t)).join('')+'</div></section>';
   h+=FOOD.coachLog(id);
   // the days themselves
   if(coachDay&&(daily[coachDay]||s.cd.todo?.[coachDay]))h+=dayDetail(daily[coachDay]||{date:coachDay},id);
@@ -2773,27 +2827,48 @@ function cPlan(id,s){
   if(hist.length)h+='<div class="sec">גרסאות קודמות</div><div class="card">'+hist.slice(0,10).map(x=>{const dt=new Date(x.at);return'<div class="hrow nrow"><span class="small">נשמרה עד '+esc(heDate(ymd(dt)))+' <span class="num">'+pad(dt.getHours())+':'+pad(dt.getMinutes())+'</span> · '+(x.days||[]).length+' אימונים</span><button class="btn ghost sm" data-prest="'+x.k+'">לטעון לעריכה</button></div>'}).join('')+'<div class="small muted" style="margin-top:6px">טעינה רק ממלאת את העורך. התוכנית משתנה רק בשמירה.</div></div>';
   return h;
 }
+// Dec 31 screens: a setting saved in this visit keeps a "נשמר ✓" beside its name, with the time (the toast alone goes by too fast)
+const CSV={};const svMark=(id,k)=>{const t=CSV[id+'|'+k];if(!t)return'';const d=new Date(t);return' <span class="svd" role="status">נשמר ✓ <span class="num">'+pad(d.getHours())+':'+pad(d.getMinutes())+'</span></span>'};
+// Dec 31 screens: each setting is one row with its value; a tap opens it in place (open rows are kept in SACC); after a save the row closes and says "נשמר ✓"
+const SACC=new Set();
+const MACD=(()=>{try{return store.get('macd',null)||{}}catch{return{}}})(); // Dec 31: typed and not saved nutrition values, per client
+const macdSave=()=>{try{store.set('macd',Object.keys(MACD).length?MACD:null)}catch{}};
+// Dec 31: the step target and the phase typed or picked and not saved, per client, kept like the nutrition values
+const CSD=(()=>{try{return store.get('csd',null)||{}}catch{return{}}})();
+const csdSave=()=>{for(const k of Object.keys(CSD))if(!Object.keys(CSD[k]).length)delete CSD[k];try{store.set('csd',Object.keys(CSD).length?CSD:null)}catch{}};
+const csdSet=(id,k,v)=>{if(!id)return;(CSD[id]||(CSD[id]={}))[k]=v;csdSave()};
+const csdDrop=(id,ks)=>{if(!CSD[id])return;ks.forEach(k=>delete CSD[id][k]);csdSave()};
+const sabClean=k=>document.querySelectorAll('[data-sk="'+k+'"] .sab input').forEach(x=>{x.defaultValue=x.value}); // saved: what is in the fields is no longer a change, or the next draw would bring it back as a draft
+const csdHas=(id,ks)=>!!CSD[id]&&ks.some(k=>k in CSD[id]);
+document.addEventListener('input',ev=>{const t=ev.target;if(S.tab!=='coach'||!t)return;if(t.id==='stgt')csdSet(S.coachCid,'stgt',t.value);if(t.id==='phfrom')csdSet(S.coachCid,'phfrom',t.value)},true);
+document.addEventListener('input',ev=>{const t=ev.target;if(S.tab!=='coach'||!t||!t.dataset)return;if(t.dataset.mac||t.id==='macdays'){const id=S.coachCid;if(!id)return;(MACD[id]||(MACD[id]={}))[t.dataset.mac||'days']=t.value;macdSave()}},true);
+function sacc(k,title,val,body,mark){const o=SACC.has(k);return'<section class="card sacc'+(o?' open':'')+'" data-sk="'+k+'"><button class="sah" data-sacc="'+k+'" aria-expanded="'+o+'"><span class="sat">'+title+'</span><span class="sav">'+(mark||'')+'<span class="svv">'+val+'</span></span><span class="chev" aria-hidden="true">‹</span></button><div class="sab">'+body+'</div></section>'}
 function cSettings(id,s){
   const c=s.c;let h=own()?cWait(id,s):'';
-  {const ph=phases(id),cp=phaseOn(id,today());
-   h+='<div class="card"><div style="font-weight:600">שלב</div><div class="small muted" style="margin-top:2px">'+(cp?'עכשיו: <b style="color:var(--ink)">'+esc(cp.name)+'</b>, מ-'+esc(heDate(cp.from)):'עוד לא נקבע שלב')+'</div>'+
+  {const ph=phases(id),cp=phaseOn(id,today()),Dp=csdHas(id,['phn','phfrom']);if(Dp){SACC.add('ph');if(phPick==null&&CSD[id].phn)phPick=CSD[id].phn}
+   h+=sacc('ph','שלב',Dp?'<span class="unsv">לא נשמר</span>':cp?esc(cp.name)+' מ-'+esc(heDate(cp.from)):'לא נקבע',
+     '<div class="small muted">'+(cp?'עכשיו: <b style="color:var(--ink)">'+esc(cp.name)+'</b>, מ-'+esc(heDate(cp.from)):'עוד לא נקבע שלב')+'</div>'+
      '<div class="chips" style="margin-top:8px" role="group" aria-label="סוג השלב">'+PHASES.map(n=>'<button class="chip" data-phn="'+esc(n)+'" aria-pressed="'+(phPick===n)+'">'+esc(n)+'</button>').join('')+'</div>'+
-     '<div class="tgt"><label for="phfrom" class="small muted">מתאריך</label><input id="phfrom" type="date" value="'+today()+'" aria-label="תאריך התחלה" style="width:11em"><button class="btn pri" data-phsave="'+esc(id)+'">שמירת שלב</button></div>'+
+     '<div class="tgt"><label for="phfrom" class="small muted">מתאריך</label><input id="phfrom" type="date" value="'+esc(CSD[id]?.phfrom||today())+'" aria-label="תאריך התחלה" style="width:11em"><button class="btn pri" data-phsave="'+esc(id)+'">שמירת שלב</button><button class="btn ghost" data-sacc="ph">ביטול</button></div>'+
      '<div class="small muted" style="margin-top:6px">גרף המשקל של המתאמן נפתח מתחילת השלב, ובטווח ארוך יותר כל שלב מסומן ברקע.</div>'+
-     (ph.length?'<div class="small" style="margin-top:6px">'+ph.slice().reverse().slice(0,5).map(p=>esc(p.name)+' מ-'+esc(heDate(p.from))).join(' · ')+'</div>':'')+'</div>'}
-  {const tg=stepTargets(id),cur=targetOn(id,today());
-   h+='<div class="card"><label for="stgt" style="font-weight:600">יעד צעדים יומי</label><div class="tgt"><input id="stgt" inputmode="numeric" dir="ltr" value="'+(cur?esc(cur.v):'')+'" placeholder="10000"><button class="btn pri" data-stgt="'+esc(id)+'">שמירת יעד</button></div>'+
+     (ph.length?'<div class="small" style="margin-top:6px">'+ph.slice().reverse().slice(0,5).map(p=>esc(p.name)+' מ-'+esc(heDate(p.from))).join(' · ')+'</div>':''),svMark(id,'ph'))}
+  {const tg=stepTargets(id),cur=targetOn(id,today()),w=tmWeek(TM[1],s.cd.daily,s.t),Ds=csdHas(id,['stgt']);if(Ds)SACC.add('stgt');
+   h+=sacc('stgt','יעד צעדים יומי',Ds?'<span class="unsv">לא נשמר</span>':cur?'<span class="num">'+fmtN(cur.v)+'</span>':'לא נקבע',
+     '<div class="small muted">'+(cur?'עכשיו: <b class="num" style="color:var(--ink)">'+fmtN(cur.v)+'</b>, מ-'+esc(heDate(cur.from)):'עוד לא נקבע יעד')+(w.a!=null?' · ממוצע 7 ימים <span class="num">'+fmtN(w.a)+'</span>':'')+'</div><div class="tgt"><label for="stgt" class="srx">יעד צעדים יומי</label><input id="stgt" inputmode="numeric" dir="ltr" value="'+(Ds?esc(CSD[id].stgt):cur?esc(cur.v):'')+'" placeholder="10000"><button class="btn pri" data-stgt="'+esc(id)+'">שמירה</button><button class="btn ghost" data-sacc="stgt">ביטול</button></div>'+
      '<div class="small muted" style="margin-top:6px">היעד החדש חל מהיום. ימים קודמים נבדקים לפי היעד שהיה אז.</div>'+
-     (tg.length?'<div class="small" style="margin-top:6px">'+tg.slice().reverse().slice(0,4).map(t=>'מ-'+esc(heDate(t.from))+': <span class="num">'+fmtN(t.v)+'</span>').join(' · ')+'</div>':'')+'</div>'}
-  if(own())h+=FOOD.coachPick(id);
-  if(!c.solo||own()){const M=c.macros||{};
-   h+='<div class="card"><div style="font-weight:600">ערכי תזונה</div><div class="small muted" style="margin:2px 0 6px">המתאמן רואה אותם בעמוד הבית. הקלוריות מחושבות לבד: חלבון ופחמימות כפול 4, שומן כפול 9.</div>'+FOOD.coachWho(id)+
-     '<table class="mac macin"><thead><tr><th></th><th>יום אימון</th><th>יום מנוחה</th></tr></thead><tbody>'+MACK.map(([k,l])=>'<tr><td>'+l+'</td>'+['train','rest'].map(t=>k==='kcal'?'<td><output class="num" data-mack="'+t+'" aria-label="קלוריות '+(t==='train'?'ביום אימון':'ביום מנוחה')+', מחושב לבד">'+esc(macKcal(M[t])??'–')+'</output></td>':'<td><input data-mac="'+t+'|'+k+'" inputmode="numeric" dir="ltr" value="'+esc(M[t]?.[k]??'')+'" aria-label="'+l+' '+(t==='train'?'ביום אימון':'ביום מנוחה')+'"></td>').join('')+'</tr>').join('')+'</tbody></table>'+
-     '<div class="tgt"><label for="macdays" class="small" style="color:var(--ink)">ימי אימון בשבוע</label><input id="macdays" inputmode="numeric" dir="ltr" value="'+esc(c.trainDays??'')+'" placeholder="0-7" style="width:5em"></div>'+
-     '<div class="small muted" style="margin-top:4px">היעד הממוצע שהמתאמן רואה ביומן: (ימי אימון × קלוריות ביום אימון + ימי מנוחה × קלוריות ביום מנוחה) ÷ 7. בלי מספר ימי אימון, השורה לא מופיעה.</div>'+
-     '<button class="btn pri" data-macsave="'+esc(id)+'" style="margin-top:8px">שמירת ערכי תזונה</button></div>'}
+     (tg.length?'<div class="small" style="margin-top:6px">'+tg.slice().reverse().slice(0,4).map(t=>'מ-'+esc(heDate(t.from))+': <span class="num">'+fmtN(t.v)+'</span>').join(' · ')+'</div>':''),svMark(id,'stgt'))}
   if(!c.solo){const cdy=s.cdy;
-   h+='<div class="card"><div style="font-weight:600">יום הצ\'ק-אין</div><div class="chips" style="margin-top:8px" role="group" aria-label="יום הצ\'ק-אין">'+[0,1,2,3,4,5,6].map(i=>'<button class="chip" data-ciday="'+i+'" aria-pressed="'+(cdy===i)+'">'+'אבגדהוש'[i]+'׳</button>').join('')+'</div><div class="small muted" style="margin-top:6px">'+(cdy==null?'עוד לא נקבע. ':'כל שבוע ביום '+DAYS[cdy]+'. ')+'המתאמן רואה בעמוד הבית מתי הצ\'ק-אין הבא.</div></div>'}
+   h+=sacc('ci','יום צ\'ק-אין',cdy==null?'לא נקבע':'יום '+DAYS[cdy],'<div class="chips" role="group" aria-label="יום הצ\'ק-אין">'+[0,1,2,3,4,5,6].map(i=>'<button class="chip" data-ciday="'+i+'" aria-pressed="'+(cdy===i)+'">'+'אבגדהוש'[i]+'׳</button>').join('')+'</div><div class="small muted" style="margin-top:6px">'+(cdy==null?'עוד לא נקבע. ':'כל שבוע ביום '+DAYS[cdy]+'. ')+'המתאמן רואה בעמוד הבית מתי הצ\'ק-אין הבא.</div>',svMark(S.coachCid,'ci'))}
+  if(!c.solo||own()){const M0=c.macros||{},Dm=MACD[id]||null,M={train:{...(M0.train||{})},rest:{...(M0.rest||{})}};if(Dm){for(const [k2,v2] of Object.entries(Dm))if(k2.includes('|')){const [t2,f2]=k2.split('|');M[t2][f2]=v2}SACC.add('mac')}
+   const any=macSet(M0.train)||macSet(M0.rest),dDays=Dm&&'days' in Dm?Dm.days:c.trainDays;
+   const ro='<table class="mac macro"><thead><tr><th></th>'+MACK.map(([k,l])=>'<th>'+l+'</th>').join('')+'</tr></thead><tbody>'+[['train','אימון'],['rest','מנוחה']].map(([t,l])=>'<tr><td>'+l+'</td>'+MACK.map(([k])=>'<td class="num">'+esc(k==='kcal'?(macKcal(M0[t])!=null?fmtN(macKcal(M0[t])):'–'):(M0[t]?.[k]??'–'))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+   h+=sacc('mac','ערכי תזונה',Dm?'<span class="unsv">לא נשמר</span>':any?'':'לא נקבע',(Dm?'<div class="dwarn" style="margin:0 0 10px"><p>יש ערכי תזונה שהקלדת ועוד לא נשמרו. הם נשארים כאן עד שתשמור או תבטל.</p><div class="row"><button class="btn ghost sm" data-macx="'+esc(id)+'">ביטול השינויים</button></div></div>':'')+'<div class="small muted" style="margin:0 0 6px">המתאמן רואה אותם בעמוד הבית. הקלוריות מחושבות לבד: חלבון ופחמימות כפול 4, שומן כפול 9.</div>'+FOOD.coachWho(id)+
+     '<table class="mac macin"><thead><tr><th></th><th>יום אימון</th><th>יום מנוחה</th></tr></thead><tbody>'+MACK.map(([k,l])=>'<tr><td>'+l+'</td>'+['train','rest'].map(t=>k==='kcal'?'<td><output class="num" data-mack="'+t+'" aria-label="קלוריות '+(t==='train'?'ביום אימון':'ביום מנוחה')+', מחושב לבד">'+esc(macKcal(M[t])??'–')+'</output></td>':'<td><input data-mac="'+t+'|'+k+'" inputmode="numeric" dir="ltr" value="'+esc(M[t]?.[k]??'')+'" aria-label="'+l+' '+(t==='train'?'ביום אימון':'ביום מנוחה')+'"></td>').join('')+'</tr>').join('')+'</tbody></table>'+
+     '<div class="tgt"><label for="macdays" class="small" style="color:var(--ink)">ימי אימון בשבוע</label><input id="macdays" inputmode="numeric" dir="ltr" value="'+esc(dDays??'')+'" placeholder="0-7" style="width:5em"></div>'+
+     '<div class="small muted" style="margin-top:4px">היעד הממוצע שהמתאמן רואה ביומן: (ימי אימון × קלוריות ביום אימון + ימי מנוחה × קלוריות ביום מנוחה) ÷ 7. בלי מספר ימי אימון, השורה לא מופיעה.</div>'+
+     '<button class="btn pri" data-macsave="'+esc(id)+'" style="margin-top:8px">שמירת ערכי תזונה</button>',svMark(id,'mac')).replace('<div class="sab">',any&&!Dm?'<div class="saro">'+ro+(c.trainDays!=null&&c.trainDays!==''?'<div class="small muted" style="margin-top:6px">ימי אימון בשבוע: <span class="num">'+esc(c.trainDays)+'</span></div>':'')+'</div><div class="sab">':'<div class="sab">')}
+  h+='<button class="card sarow" data-cgo="'+esc(id)+'|train"><span class="sat">תוכנית אימונים</span><span class="svv">'+((c.days||[]).length?'<span class="num">'+(c.days||[]).length+'</span> ימים':'')+'</span><span class="chev" aria-hidden="true">‹</span></button>';
+  if(own())h+=FOOD.coachPick(id);
   if(!own())return h;
   h+='<div class="card"><div style="font-weight:600">הקישור האישי</div><div class="small muted" style="margin:2px 0 8px">המתאמן נכנס לאפליקציה רק דרך הקישור הזה.</div><div class="clink"><button class="btn" data-link="'+esc(id)+'">העתקת הקישור האישי של '+esc(c.name)+'</button><span class="url" data-url="'+esc(id)+'" hidden></span></div></div>';
   h+='<button class="btn" data-fill="'+esc(id)+'" style="width:100%;margin:8px 0 20px">תצוגת מתאמן</button>';
@@ -2801,6 +2876,7 @@ function cSettings(id,s){
     else h+='<button class="btn danger" data-endask="'+esc(id)+'" style="width:100%;margin:0 0 24px">סיום ליווי</button>'}
   return h;
 }
+
 // coach graphs: an exercise's progress for one client
 let cexArgs=null,csArgs=null;
 // one line about the latest workout of a type: date, length, finished or not; a tap opens the whole workout
@@ -2867,6 +2943,9 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
   if(b.dataset.tview){trainView=b.dataset.tview==='plan'?'plan':'done';snap();renderCoach();return true}
   if(b.dataset.csub){S.coachSub=b.dataset.csub;coachDay=null;pdelArm=null;snap();renderCoach();scrollTo(0,0);return true}
   if(b.dataset.clogn){coachLogN=+b.dataset.clogn;keepScroll(renderCoach);return true}
+  if(b.dataset.macx){delete MACD[b.dataset.macx];macdSave();SACC.delete('mac');keepScroll(renderCoach);return true}
+  if(b.dataset.sacc){if(b.closest('.sab')){b.closest('.sab').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue});const sk=b.dataset.sacc;if(sk==='stgt')csdDrop(S.coachCid,['stgt']);if(sk==='ph'){csdDrop(S.coachCid,['phn','phfrom']);phPick=null}if(sk!=='mac'){SACC.delete(sk);keepScroll(renderCoach);return true}} /* ביטול: what was typed goes */if(b.dataset.sacc==='mac'&&MACD[S.coachCid]&&SACC.has('mac')){toast('יש ערכי תזונה שלא נשמרו: אפשר לשמור או לבטל אותם');return true}const k=b.dataset.sacc;SACC.has(k)?SACC.delete(k):SACC.add(k);keepScroll(renderCoach);if(SACC.has(k))setTimeout(()=>{const f=document.querySelector('[data-sk="'+k+'"] .sab input:not([type=date])');if(f&&k==='stgt')f.focus()},60);return true}
+  if(b.dataset.tmx){const k=b.dataset.tmx;TMX.has(k)?TMX.delete(k):TMX.add(k);keepScroll(renderCoach);return true}
   if(b.dataset.cday!=null){coachDay=b.dataset.cday||null;keepScroll(renderCoach);if(coachDay)$('#cdaycard')?.scrollIntoView({block:'center'});return true}
   if(b.dataset.csess){const [dk,sid]=b.dataset.csess.split('|').map(decodeURIComponent);showCoachSess(S.coachCid,dk,sid);return true}
   if(b.dataset.cexn){const [dk,n]=b.dataset.cexn.split('|').map(decodeURIComponent);shAll=false;showCoachEx(S.coachCid,dk,n);return true}
@@ -2891,7 +2970,7 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
     for(const tt of['train','rest']){delete out[tt].kcal;const k=macKcal(out[tt]);if(k!=null)out[tt].kcal=k}
     const t=today(),cur=macOn(S.clients[id],t),same=cur&&JSON.stringify({a:cur.train||{},b:cur.rest||{}})===JSON.stringify({a:out.train,b:out.rest});
     let hist=macHist(S.clients[id]);if(!same){hist=hist.filter(x=>x.from!==t);hist.push({from:t,train:out.train,rest:out.rest})} // the average restarts only when the targets themselves change
-    b.disabled=true;try{await S.db.doc('clients/'+id).update({macros:out,macrosAt:Date.now(),macroHist:hist,trainDays:td});S.clients[id].macros=out;S.clients[id].trainDays=td;S.clients[id].macroHist=hist;toast('ערכי התזונה נשמרו ✓');keepScroll(renderCoach)}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}b.disabled=false;return true}
+    b.disabled=true;try{await S.db.doc('clients/'+id).update({macros:out,macrosAt:Date.now(),macroHist:hist,trainDays:td});S.clients[id].macros=out;S.clients[id].trainDays=td;S.clients[id].macroHist=hist;toast('ערכי התזונה נשמרו ✓');CSV[id+'|mac']=Date.now();SACC.delete('mac');delete MACD[id];macdSave();sabClean('mac');keepScroll(renderCoach)}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}b.disabled=false;return true}
   if(b.dataset.bugall){bugShowDone=!bugShowDone;keepScroll(renderCoach);return true}
   // new client
   if(b.dataset.ncl){pickOpen=false;if(pdDirty()){toast('יש שינויים בתוכנית שלא נשמרו. אפשר לשמור או לבטל אותם קודם');return true}teamOpen=false;newCl={name:'',from:''};keepScroll(renderCoach);setTimeout(()=>$('[data-nc=name]')?.focus(),50);return true}
@@ -2931,19 +3010,19 @@ function bugItem(x){const dt=new Date(x.at||0),hm=pad(dt.getHours())+':'+pad(dt.
 async function coachClick(b){
   if(await coachClick2(b))return;
   if(b.dataset.ciday){const id=S.coachCid,v=+b.dataset.ciday,cur=S.clients[id].ciDay,nv=(cur!=null&&+cur===v)?null:v;
-    try{await S.db.doc('clients/'+id).update({ciDay:nv});S.clients[id].ciDay=nv;toast(nv==null?"יום הצ'ק-אין בוטל":"יום הצ'ק-אין: יום "+DAYS[nv]);renderCoach()}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}return}
+    try{await S.db.doc('clients/'+id).update({ciDay:nv});S.clients[id].ciDay=nv;toast(nv==null?"יום הצ'ק-אין בוטל":"יום הצ'ק-אין: יום "+DAYS[nv]);CSV[id+'|ci']=Date.now();SACC.delete('ci');renderCoach()}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}return}
   if(b.dataset.bugdone){const [cid,bid]=b.dataset.bugdone.split('|');b.disabled=true;
     try{await S.db.doc('clients/'+cid+'/bugs/'+bid).update({handled:true,handledAt:Date.now()})}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב');b.disabled=false}return}
-  if(b.dataset.phn){phPick=b.dataset.phn;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(b.dataset.phn){phPick=b.dataset.phn;csdSet(S.coachCid,'phn',phPick);b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
   if(b.dataset.phsave){const id=b.dataset.phsave,name=phPick,from=$('#phfrom').value;
     if(!name){toast('צריך לבחור שלב: מסה, חיטוב או ריקומפוזיציה');return}if(!/^20\d\d-\d{2}-\d{2}$/.test(from)){toast('צריך לבחור תאריך התחלה');return}
     const arr=phases(id).filter(x=>x.from!==from);arr.push({from,name});arr.sort((a,b)=>a.from.localeCompare(b.from));
-    b.disabled=true;try{await S.db.doc('clients/'+id).update({phases:arr});S.clients[id].phases=arr;phPick=null;toast('השלב נשמר: '+name+' מ-'+heDate(from));renderCoach()}
+    b.disabled=true;try{await S.db.doc('clients/'+id).update({phases:arr});S.clients[id].phases=arr;phPick=null;toast('השלב נשמר: '+name+' מ-'+heDate(from));CSV[id+'|ph']=Date.now();SACC.delete('ph');csdDrop(id,['phn','phfrom']);sabClean('ph');renderCoach()}
     catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}b.disabled=false;return}
   if(b.dataset.stgt){const id=b.dataset.stgt,v=Math.round(stepsN($('#stgt').value)||0); // 8000-10000 is not 800,010,000
     if(!(v>0)){toast('צריך לרשום מספר צעדים');return}
     const t=today(),arr=stepTargets(id).filter(x=>x.from!==t);arr.push({from:t,v});
-    b.disabled=true;try{await S.db.doc('clients/'+id).update({stepTargets:arr});S.clients[id].stepTargets=arr;toast('היעד נשמר: '+fmtN(v)+' צעדים');renderCoach()}
+    b.disabled=true;try{await S.db.doc('clients/'+id).update({stepTargets:arr});S.clients[id].stepTargets=arr;toast('היעד נשמר: '+fmtN(v)+' צעדים');CSV[id+'|stgt']=Date.now();SACC.delete('stgt');csdDrop(id,['stgt']);sabClean('stgt');renderCoach()}
     catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}b.disabled=false;return}
   if(b.dataset.cc){pickOpen=false;teamOpen=false;if(pdDirty()&&S.planDraft.cid!==b.dataset.cc){toast('יש שינויים בתוכנית של '+(S.clients[S.planDraft.cid]?.name||'')+' שלא נשמרו. אפשר לשמור או לבטל אותם קודם');return}
     phPick=null;newCl=null;S.coachCid=b.dataset.cc;store.set('coachCid',S.coachCid);if(S.coachCid!==S.cid)selectClient(S.coachCid);/* the other tabs then show the same client */coachDay=null;ciA=ciB=null;pdelArm=null;snap();renderCoach();return} // keeps the open tab, so the same view can be compared between clients
@@ -3113,6 +3192,259 @@ FOOD.init({S,$,esc,num,fmtN,today,addDays,parseYmd,ymd,heDay,heDate,weekStart,DA
 const H=window.claude?.hot;
 H?.ready?H.ready(d=>start(d)):start(H?.data??{});
 }
+</script>
+<style>
+/* Dec 31 screens: the password change, sign-out and light/dark switch move from the top bar into one "⋯" menu */
+/* Dec 31 screens, workout: last time's numbers are a light hint, typed ones dark; column names once; history, video and note as one row of small links */
+html{--hint:#66777c}
+html[data-mode=dark]{--hint:#8590ab}
+html .set input::placeholder,html[data-look] .set input::placeholder{color:var(--hint)!important;opacity:1!important;font-weight:400!important}
+html .set input,html[data-look] .set input{color:var(--ink);font-weight:700}
+html .shead{display:grid;grid-template-columns:40px minmax(0,1fr) 14px minmax(0,1fr) 46px;gap:4px;padding:0 0 2px;font-size:12px;color:var(--mut);text-align:center}
+html .hintline{color:var(--mut);margin:6px 2px 0}
+html .exfoot{gap:2px 14px;margin-top:6px;align-items:center}
+html .exfoot .btn.lk,html .exfoot label.vup{background:none!important;border:0!important;box-shadow:none!important;padding:0 2px!important;min-height:44px;height:auto;color:var(--acc)!important;font:500 14px var(--f);display:inline-flex;align-items:center;gap:6px;width:auto}
+html .exfoot label.vup .vmax{color:var(--mut);font-size:12px}
+html textarea.note[hidden]{display:none}
+/* Dec 31 screens, daily log: the averages as one card with four aligned numbers */
+html .dsum{padding:14px 12px 4px}
+html .dsum .dcap{font-size:13px;color:var(--mut);margin:0 2px 8px}
+html .dsum .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+html .dsum .dgrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+html .dsum .dc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 6px 8px;background:none!important;border:0!important;border-inline-start:1px solid var(--line)!important;border-radius:0!important;text-align:start;color:inherit;font:inherit;min-width:0;min-height:44px}
+html .dsum .dc:first-child{border-inline-start:0!important}
+html .dsum .dc .k{font-size:12px;color:var(--mut);white-space:nowrap}
+html .dsum .dc .v{font-size:22px;font-weight:600;line-height:1.15;color:var(--ink)}
+html .dsum .dc .d{font-size:11.5px;color:var(--mut);line-height:1.3}
+html .dsum .dlinks{display:flex;flex-wrap:wrap;gap:0 14px;border-top:1px solid var(--line);margin-top:4px}
+html .dsum .dlinks .lnk{min-height:44px;padding:0 2px;background:none;border:0;color:var(--acc);font:500 14px var(--f);cursor:pointer}
+/* Dec 31 screens, daily log questions: a number question is one row, its name on the right and a short field on the left */
+html .q.qn{display:grid;grid-template-columns:minmax(0,1fr) 132px;align-items:center;column-gap:12px}
+html .q.qn>label{margin:0}
+html .q .qh{display:block;font-size:12.5px;font-weight:400;color:var(--mut);margin-top:2px}
+html .q.miss .qh{color:var(--mut)}
+html .q.qn>input{grid-column:2;width:100%}
+html .q.qn>:not(label):not(input){grid-column:1/-1}
+html .svd{font-size:13px;font-weight:500;color:var(--up);margin-inline-start:8px;white-space:nowrap}
+html .dwait .drow .t{font-size:18px;font-weight:600}
+html #main .bugl{background:none!important;border:0!important;box-shadow:none!important;min-height:44px;color:var(--acc)!important;font:500 15px var(--f)}
+/* during a rest the diary's add bar sits above the rest bar, as the daily log's save bar does */
+html body:has(#rest.on) .cfab{bottom:calc(var(--navh,76px) + env(safe-area-inset-bottom) + 84px)!important}
+html body:has(#rest.on) main:has(.cfab){padding-bottom:274px!important}
+/* Dec 31 screens, home: a shorter photo that runs under a clear top bar; the daily log first; today's nutrition in one card */
+html body.homeph #main>.hero:first-child,html[data-look] body.homeph #main>.hero:first-child{min-height:calc(var(--hh,58px) + 250px);margin:calc(-12px - var(--hh,58px)) -12px -34px!important;padding:0 20px 58px}
+html body.homeph #main>.hero:first-child::before{background-position:50% 12%}
+html header.hclear{background:transparent!important;box-shadow:none!important;border-color:transparent!important;transition:background .25s}
+html body:not(:has(#asc:not([hidden]))) header.hclear .who{visibility:hidden}
+html body.homeph header:not(.hclear){transition:background .25s}
+html .dtag{display:inline-block;font-size:13px;font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:999px!important;padding:3px 12px;margin-bottom:8px}
+html .dwait .drow .t{font-size:20px;font-weight:600;text-align:start}
+html .dwait .drow{text-align:start}
+html .dwait .drow .cbx{display:none}
+html .dwait .btn.pri{min-height:50px;border-radius:999px!important;font-size:17px}
+html .maccard .macbtn{display:block;width:100%;background:none;border:0;padding:0;text-align:start;color:inherit;font:inherit;cursor:pointer}
+html .maccard .mhd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+html .maccard .mhd .t{font-weight:600;font-size:17px}
+html .maccard .mty{font-size:12px;font-weight:500;color:var(--mut);margin-inline-start:6px}
+html .maccard .mk{color:var(--mut);font-size:14px;white-space:nowrap}
+html .maccard .mk b{color:var(--acc);font-size:18px;font-weight:600}
+html .maccard .m3{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0 10px}
+html .maccard .m3>span{display:flex;flex-direction:column;align-items:center;gap:2px;border-inline-start:1px solid var(--line)}
+html .maccard .m3>span:first-child{border-inline-start:0}
+html .maccard .m3 b{font-size:28px;font-weight:600;color:var(--ink);line-height:1.1}
+html .maccard .m3 small{font-size:13px;color:var(--mut)}
+html .maccard .mo{display:block;border-top:1px solid var(--line);padding-top:10px;font-size:14px;color:var(--mut);min-height:24px}
+html .maccard table.mac{margin-top:10px}
+/* Dec 31 screens, workout as drawn: title in the top bar, a progress line with the rest time, one lined-up table per exercise */
+html .wprog{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 4px 8px;font-size:15px;color:var(--mut)}
+html .wprog b{color:var(--ink);font-weight:700}
+html .wprog .restpick{margin:0;font-size:14px}
+html .wbar{height:6px;border-radius:3px;background:var(--line);margin:0 4px 16px;overflow:hidden}
+html .wbar i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .3s}
+html #main:has(.wprog)>.hero>div+div{display:none}
+html #main{counter-reset:ex}
+html section.ex{counter-increment:ex}
+html section.ex h3::before{content:counter(ex) " · "}
+html section.ex .idx{display:none}
+html .shead,html .set,html[data-look] .set{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 66px 46px!important;column-gap:8px!important}
+html .shead{border-bottom:1px solid var(--line);padding:6px 0 8px;margin-top:10px;font-size:13px;text-align:center}
+html .shead>span:first-child{text-align:start}
+html .set,html[data-look] .set{background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:8px 0!important;row-gap:4px}
+html .set .x{display:none}
+html .set .sn{font-size:18px;font-weight:600;color:var(--ink);text-align:start}
+html .set .pv{background:none;border:0;padding:0;min-height:44px;color:var(--mut);font:400 15px var(--f);cursor:pointer}
+html .set .prev{display:none;grid-column:1/-1}
+html .set.open .prev,html .set .prev:has(.pr){display:flex}
+html .set.open .pv{color:var(--acc)}
+html .set .sbad{grid-column:1/-1}
+html .exfoot{border-top:1px solid var(--line);margin-top:10px;padding-top:2px;gap:2px 22px}
+html .exfoot svg{width:18px;height:18px;flex:none}
+html .exfoot label.vup .vmax{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* Dec 31 screens: every client screen's title block runs under the clear top bar, so the bar and the title read as one (date under the title) */
+html[data-look] body:not(.homeph) #main>.hero:first-child{margin-top:calc(-12px - var(--hh,58px))!important;padding-top:calc(var(--hh,58px) + 14px)!important;padding-bottom:22px!important}
+html body:not(.homeph) #main>.hero:first-child>div:first-child{display:flex;flex-direction:column}
+html body:not(.homeph) #main>.hero:first-child h1{order:-1;font-size:34px}
+html body:not(.homeph) #main>.hero:first-child>div:first-child>.sub[aria-hidden]{display:none}
+/* the workout clock is quiet, part of the bar */
+html #hclock,html[data-mode=dark] #hclock{background:transparent!important;color:#fff!important;border:1px solid rgb(255 255 255/.35)!important;border-radius:999px!important;padding:3px 10px!important;font:500 16px var(--f)!important;min-width:0!important}
+html #hclock svg{width:14px;height:14px}
+/* outside the workout screen a rest is one slim line */
+html body:not(:has(#main .wprog)) #rest .in{padding:4px 6px 4px 12px;min-height:44px;border-radius:12px!important;gap:8px}
+html body:not(:has(#main .wprog)) #rest .t{font:500 20px var(--f);min-width:52px}
+html body:not(:has(#main .wprog)) #rest .lb{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body:not(:has(#main .wprog)) #rest .lb br{display:none}
+html body:not(:has(#main .wprog)) #rest button{min-width:44px;min-height:36px;border:0!important}
+html body:has(#rest.on):not(:has(#main .wprog)) #main .savebar.dbar{bottom:calc(var(--navh,64px) + 58px)}
+html body:has(#rest.on):not(:has(#main .wprog)) .cfab{bottom:calc(var(--navh,76px) + env(safe-area-inset-bottom) + 58px)!important}
+html body:has(#rest.on):not(:has(#main .wprog)) main:has(.cfab){padding-bottom:248px!important}
+/* the heading switch */
+html.hdark .sec.cisec,html.hdark .dgroup .dgh{color:var(--ink)!important}
+/* Dec 31 screens, daily log and check-in as drawn: centred title with arrows, numbers above their names, the day of the month in the 7-day row, headings inside the cards */
+html #main>.hero:has(.harr){position:relative;justify-content:center;text-align:center}
+html #main>.hero:has(.harr)>div:first-child{align-items:center}
+html #main>.hero:has(.harr) h1{font-size:28px!important}
+html .harr{position:absolute;bottom:22px;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:#fff;border-radius:50%!important;cursor:pointer}
+html .harr svg{width:22px;height:22px}
+html .harr.hprev{inset-inline-start:6px}
+html .harr.hnext{inset-inline-end:6px}
+html .harr:disabled{opacity:.3;cursor:default}
+html .dsum .dcap{text-align:center}
+html .dsum .dc{align-items:center;text-align:center}
+html .dsum .dc .v{order:-1;font-size:24px}
+html .dsum .dc .k{white-space:normal;text-align:center}
+html .dsum .dlinks{justify-content:center}
+html .dsum .dlinks .lnk,html .dsum .dlinks .lnk:hover{text-decoration:none!important}
+html .fill7cap{display:none}
+html .fill7 button .num,html .fill7 button .o{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+html .fill7 button .dn{display:block;font-size:20px;font-weight:600;color:var(--ink);line-height:1.1}
+html .fill7 button.on::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin:4px auto 0}
+html .fill7 button.on.part::after{background:none;border:1.5px solid var(--acc);width:4px;height:4px}
+html .fill7 button{background:none!important;border:1.5px solid transparent!important;box-shadow:none!important}
+html .fill7 button[aria-current]{border-color:var(--acc)!important;border-radius:14px!important}
+html .ciweeks{display:none!important}
+html .ciwk .cin{display:grid;grid-template-columns:repeat(3,1fr)}
+html .ciwk .cin>span{display:flex;flex-direction:column;align-items:center;gap:2px;border-inline-start:1px solid var(--line)}
+html .ciwk .cin>span:first-child{border-inline-start:0}
+html .ciwk .cin b{font-size:26px;font-weight:600;color:var(--ink)}
+html .ciwk .cin small{font-size:13px;color:var(--mut)}
+html .ciwk .cinl{text-align:center;margin-top:8px}
+html .cicard .chd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+html .cicard .chd .sec{margin:0;font-size:17px;font-weight:600}
+html .cicard .photos{gap:8px!important;background:none!important}
+html .cicard .photos .ph{background:var(--field)!important;border-radius:14px!important}
+html .cicard .photos .ph+.ph::after{display:none}
+html .cicard .civup{display:flex!important;width:100%;justify-content:space-between;background:none!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;min-height:52px;padding:0!important;color:var(--ink)!important;font:500 16px var(--f)}
+html .cicard .civup .vmax{display:block;font-size:12.5px;color:var(--mut)}
+html .cicard .civup .chev{color:var(--mut);font-size:20px}
+html #main:has(.wprog) .chips:not(.ciweeks){border-bottom:0!important;gap:6px!important;padding-bottom:4px!important}
+html #main:has(.wprog) .chips:not(.ciweeks)>.tmark{display:none!important}
+html #main:has(.wprog) .chips:not(.ciweeks) .chip{background:var(--card)!important;border:0!important;border-radius:999px!important;min-height:40px;padding:6px 16px!important;color:var(--ink)!important;box-shadow:0 1px 2px rgb(0 0 0/.06)}
+html #main:has(.wprog) .chips:not(.ciweeks) .chip[aria-pressed=true]{background:var(--acc)!important;color:var(--onacc,#fff)!important}
+html[data-mode=dark] #main:has(.wprog) .chips:not(.ciweeks) .chip[aria-pressed=true]{color:#1a1206!important}
+html .fill7 button .dn{font-variant-numeric:tabular-nums}
+/* Dec 31 screens, coach: the client's name, the line and the tabs inside the top block; team and new client as two small buttons there; settings as rows; trends as rows */
+html body:has(.chead) header{box-shadow:none!important;border:0!important}
+html body:has(.chead .ctabs) header .who{visibility:hidden}
+html .chead{background:linear-gradient(120deg,var(--g1,var(--acc)),var(--g2,var(--acc)))!important;border-radius:0 0 26px 26px!important;margin:-12px -12px 14px!important;padding:2px 14px 0!important;box-shadow:none!important;color:#fff}
+html .chead .cbar{background:none!important;border:0!important;padding:0!important;margin:0 0 4px!important;box-shadow:none!important;display:flex;align-items:center;gap:6px}
+html .chead .cpick{background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;padding:0 4px!important;min-height:44px;font:600 26px var(--f)!important;gap:8px!important}
+html .chead .cpick>.small.muted{display:none}
+html .chead .cpick .cpn{color:#fff!important;font:600 26px var(--f)!important}
+html .chead .cpick :is(svg,.chv){color:#fff!important}
+html .chead .cbar .chip{background:none!important;border:1px solid rgb(255 255 255/.4)!important;color:#fff!important;min-height:36px;padding:4px 12px!important;font-size:14px!important}
+html .chead .cbar .cbsep{display:none}html[data-look] .chead .cbar{background:none!important}
+html .chead .cline{color:rgb(255 255 255/.78)!important;padding:0 4px 4px}
+html .chead .ctabs{background:none!important;border:0!important;margin:0 -2px}
+html .chead .ctab{color:rgb(255 255 255/.75)!important;background:none!important;min-height:48px}
+html .chead .ctab[aria-selected=true]{color:#fff!important;font-weight:600}
+html .chead .ctabs>.tmark{background:var(--gold,#fff)!important}
+html[data-mode=dark] .chead .ctabs>.tmark{background:var(--acc)!important}
+html .chead .cplist{color:var(--ink)}
+html .sacc{padding:0!important;overflow:hidden}
+html .sacc .sah,html .sarow{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:0 16px;background:none;border:0;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+html .sarow{border-radius:20px}
+html .sacc .sat,html .sarow .sat{flex:1;font-weight:600;font-size:16px}
+html .sacc .sav,html .sarow .svv{color:var(--mut);font-size:15px;display:flex;align-items:center;gap:8px}
+html .sacc .svd{margin:0}
+html .sacc .chev,html .sarow .chev{color:var(--mut);font-size:20px;transition:transform .2s}
+html .sacc.open .chev{transform:rotate(-90deg)}
+html .sacc:not(.open) .sab{display:none}
+html .sacc .sab{padding:0 16px 16px;border-top:1px solid var(--line);padding-top:12px}
+html .sacc .saro{padding:0 16px 12px}
+html .sacc.open .saro{display:none}
+html table.macro{width:100%;font-size:14px}
+html table.macro th{font-weight:400;color:var(--mut);font-size:12.5px}
+html .cmiss{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:start;border:0;color:var(--ink);font:inherit;cursor:pointer}
+html .cmiss .mp{background:color-mix(in srgb,var(--miss) 14%,transparent)!important;color:var(--miss)!important;font-size:12.5px}
+html .cmiss b{font-size:18px;font-weight:600}
+html .c7 .c4{display:grid;grid-template-columns:repeat(4,1fr);margin-top:6px}
+html .c7 .c4>span{display:flex;flex-direction:column;align-items:center;gap:2px;border-inline-start:1px solid var(--line)}
+html .c7 .c4>span:first-child{border-inline-start:0}
+html .c7 .c4 b{font-size:22px;font-weight:600;color:var(--ink)}
+html .c7 .c4 small{font-size:12.5px;color:var(--mut)}
+html .c7 .c4l{text-align:center;margin-top:8px}
+html .ctr .ctrh{display:flex;justify-content:space-between;align-items:baseline}
+html .tline{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:58px;padding:6px 0;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+html .tline .tla{display:flex;flex-direction:column}
+html .tline .tml{font-weight:600}
+html .tline small{font-size:12.5px;color:var(--mut)}
+html .tline .tmsvg{width:100%}
+html .tline>b{font-size:20px;font-weight:600;min-width:58px;text-align:end}
+html .tline .tmempty{font-size:11px}
+html .cbody .cs{border:0!important;border-radius:22px!important;background:var(--card)!important;box-shadow:0 1px 2px rgb(0 0 0/.05)}
+html .tline .tmsvg{width:100%!important;min-width:90px;display:block}
+html .cbody .seg3{background:none!important;border:0!important;gap:8px;justify-content:flex-end;box-shadow:none!important}
+html .cbody .seg3 button{background:var(--card)!important;border:0!important;border-radius:999px!important;min-height:40px;padding:0 16px!important;box-shadow:0 1px 2px rgb(0 0 0/.06)}
+html .cbody .seg3 button[aria-pressed=true]{background:var(--acc)!important;color:var(--onacc,#fff)!important}
+html[data-mode=dark] .cbody .seg3 button[aria-pressed=true]{color:#1a1206!important}
+html .sacc .unsv{color:var(--miss);font-weight:600}
+html[data-look][data-mode=dark] .cbody .seg3 button[aria-pressed=true]{background:var(--acc)!important;border-color:var(--acc)!important;color:#1a1206!important}
+html #hmenu{flex:none;width:44px;height:44px;margin:0 -6px 0 0;padding:0;border:0;border-radius:50%!important;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
+html #hmenu svg{width:22px;height:22px}
+html #hmenu:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+html #hpanel{position:fixed;top:calc(var(--hh,58px) + 6px);inset-inline-end:10px;z-index:30;min-width:220px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px!important;box-shadow:0 10px 30px rgb(0 0 0/.18);padding:6px;display:flex;flex-direction:column}
+html #hpanel[hidden]{display:none}
+html #hpanel>button,html #hpanel .mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 12px;border:0;background:transparent;color:var(--ink)!important;font:500 16px var(--f);text-align:start;border-radius:10px!important;cursor:pointer;width:100%}
+html #hpanel>button:hover,html #hpanel .mrow:hover{background:var(--line)}
+html #hpanel>button{text-decoration:none!important}
+html #hpanel #logout{color:var(--miss,#c2121c)!important}
+html #hpanel #modesw{border-color:var(--mut);margin:0}
+html #hpanel #modesw .knob{background:var(--acc);color:#fff}
+html #hpanel #modesw::after{inset:-12px -160px -12px -12px}
+html header.two #hmenu{order:1}
+</style>
+<script>
+// Dec 31 screens: ONE switch for the section headings of the daily log and the check-in. true = the app's red (his Dec 25 choice, today); false = dark, as in the plain drawing.
+window.HEAD_RED=false;document.documentElement.classList.toggle('hdark',!window.HEAD_RED);
+(function(){const D='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  let b,pn,row;
+  function build(){const h=document.querySelector('header');if(!h||document.getElementById('hmenu'))return h;
+    b=document.createElement('button');b.id='hmenu';b.type='button';b.setAttribute('aria-label','תפריט');b.setAttribute('aria-haspopup','true');b.setAttribute('aria-expanded','false');b.innerHTML=D;h.appendChild(b);
+    pn=document.createElement('div');pn.id='hpanel';pn.hidden=true;pn.setAttribute('role','menu');document.body.appendChild(pn);
+    row=document.createElement('div');row.className='mrow';row.innerHTML='<span>מצב כהה</span>';
+    b.addEventListener('click',e=>{e.stopPropagation();pn.hidden?show():hide()});
+    row.addEventListener('click',e=>{if(e.target===row||e.target.tagName==='SPAN'){const m=document.getElementById('modesw');m&&m.click()}});
+    document.addEventListener('click',e=>{if(!pn.hidden&&!pn.contains(e.target)&&e.target!==b)hide()},true);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pn.hidden){hide();b.focus()}});
+    addEventListener('hashchange',hide);
+    return h}
+  function show(){move();pn.hidden=false;b.setAttribute('aria-expanded','true')}
+  function hide(){if(!pn||pn.hidden)return;pn.hidden=true;b.setAttribute('aria-expanded','false')}
+  // the buttons are made by backend.js and design/motion.js into the header; they are moved into the menu whenever they appear
+  function move(){const h=build();if(!h)return;const m=document.getElementById('modesw'),c=document.getElementById('chpw'),l=document.getElementById('logout');
+    if(m&&m.parentNode!==row){row.appendChild(m)}if(m&&!m._mclose){m._mclose=1;m.addEventListener('click',()=>{clearTimeout(m._mt);m._mt=setTimeout(hide,700)})}if(m&&row.parentNode!==pn)pn.insertBefore(row,pn.firstChild);if(!m&&row.parentNode)row.remove();
+    if(c&&c.parentNode!==pn)pn.appendChild(c);if(l&&l.parentNode!==pn)pn.appendChild(l);
+    for(const x of [c,l])if(x&&!x._mclose){x._mclose=1;x.addEventListener('click',()=>setTimeout(hide,0))}
+    b.hidden=!pn.querySelector('button');if(b.hidden)hide()}
+  function go(){const h=build();if(!h)return setTimeout(go,50);move();new MutationObserver(move).observe(h,{childList:true,subtree:false})}
+  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go();
+})();
+</script>
+<script>
+(function(){let raf=0;function clr(){raf=0;const h=document.querySelector('header');if(!h)return;const hero=!document.querySelector('.cbar')&&document.querySelector('#main>.hero:first-child');
+  const want=!!hero&&scrollY<Math.max(0,hero.offsetHeight-(h.offsetHeight||58)-20);if(h.classList.contains('hclear')!==want)h.classList.toggle('hclear',want)}
+  const q=()=>{if(!raf)raf=requestAnimationFrame(clr)};addEventListener('scroll',q,{passive:true});addEventListener('resize',q);
+  new MutationObserver(q).observe(document.body,{attributes:true,attributeFilter:['class']});document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>{q();new MutationObserver(q).observe(document.getElementById('main'),{childList:true})}):(q(),new MutationObserver(q).observe(document.getElementById('main'),{childList:true}))})();
 </script>
 </body>
 </html>
