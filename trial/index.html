@@ -76,7 +76,7 @@ header .who{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
 nav[hidden]{display:none!important}
 .vmax{font-size:12px;opacity:.8;font-weight:400;margin-inline-start:4px}
 .btn.danger{background:#ff1f2d;border-color:#ff1f2d;color:#fff;font-weight:700}.card.dz{border:1.5px solid #ff1f2d}.cparch{margin-top:6px;border-top:1px solid var(--line)}
-#asc{position:fixed;top:calc(var(--hh,58px) + 8px);inset-inline-end:12px;z-index:6;background:var(--acc);color:var(--onacc,#fff);border:0;border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700;box-shadow:0 4px 14px #0008}#asc[hidden]{display:none}
+body>#asc,#asc[hidden]{display:none}
 #hclock svg{width:16px;height:16px;flex:none}
 header .logo{width:34px;height:34px;border-radius:10px;background:var(--acc);display:grid;place-items:center;color:#fff;font:800 18px "IBM Plex Sans Hebrew"}
 header select{background:transparent;border:0;font:700 18px "IBM Plex Sans Hebrew";padding:6px 2px;max-width:60vw;min-width:0}
@@ -916,7 +916,7 @@ html .rothead{margin:16px 0 8px;padding-inline-start:12px;border-inline-start:3p
   <span id="hclock" hidden role="timer" aria-label="זמן מתחילת האימון"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5v3"/></svg><span class="t">0:00</span></span>
   <span id="sync" aria-live="polite"></span>
 </header>
-<button id="asc" hidden>‹ חזרה למאמן</button>
+<button id="asc" type="button" hidden>חזרה למאמן</button>
 <main id="main"><div class="empty" id="boot">טוען את האימון של היום…</div></main>
 
 <div id="rest" role="timer" aria-live="polite"><div class="in">
@@ -2426,7 +2426,7 @@ addEventListener('online',()=>{bugFlush()});
 // an uncaught error or a failed promise goes to the coach as a bug report, through the same queue. What it holds: the screen, the build, the kind of phone and
 // the error itself, cleaned (every number of 2 digits or more and every decimal becomes #, anything in quotes, mail and web addresses removed); never answers, weights, photos or food names. Each error once per
 // session, at most 5 in a session; it never shows the client anything, and a report that cannot go is retried a few times quietly and then dropped.
-window.APP_BUILD='food-barcodes-rotation-medals-surprise-dec31';
+window.APP_BUILD='food-barcodes-rotation-medals-surprise-profile-dec31';
 const CR={wait:(()=>{try{return JSON.parse(sessionStorage.getItem('crwait')||'[]').slice(0,5)}catch{return[]}})(),wt:0,tries:0,seen:new Set((()=>{try{return JSON.parse(sessionStorage.getItem('crseen')||'[]')}catch{return[]}})()),n:0,busy:false};
 function crDev(){const u=navigator.userAgent||'',a=/Android ([\d.]+)/.exec(u),i=/(iPhone|iPad|iPod).*? OS ([\d_]+)/.exec(u),c=/(?:Chrome|CriOS)\/(\d+)/.exec(u),f=/(?:Firefox|FxiOS)\/(\d+)/.exec(u),sa=!c&&!f&&/Version\/(\d+).*Safari/.exec(u);
   const home=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
@@ -3393,7 +3393,7 @@ function teamView(){const ids=Object.keys(S.clients).sort((a,b)=>(S.clients[a].o
   return h}
 function newKey(){const a=new Uint8Array(9);crypto.getRandomValues(a);return'k'+[...a].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('')}
 function navFood(){const fd=own()?FOOD.on('diary'):FOOD.has(client()),solo=!!client()?.solo&&!own();$('nav [data-tab=food]').hidden=!fd;$('nav [data-tab=checkin]').hidden=solo;$('nav [data-tab=mine]').hidden=!solo;$('nav').style.gridTemplateColumns='repeat('+[...document.querySelectorAll('nav button')].filter(b=>!b.hidden).length+',1fr)';if(!own()&&S.loaded.clients&&(S.tab==='food'&&!fd||S.tab==='checkin'&&solo||S.tab==='mine'&&!solo&&S.loaded.clients))S.tab='home'}
-function viewMode(){const nv=$('nav');nv.hidden=own();nv.dispatchEvent(new Event('navshow'));$('nav [data-tab=coach]').hidden=!own();navFood();$('#asc').hidden=S.me?!S.meCoach:!S.asClient;$('#asc').textContent=S.me&&S.meCoach?'‹ חזרה לאימונים שלי':'‹ חזרה למאמן';document.body.classList.toggle('asclient',S.asClient);fillPicker()}
+function viewMode(){const nv=$('nav');nv.hidden=own();nv.dispatchEvent(new Event('navshow'));$('nav [data-tab=coach]').hidden=!own();navFood();$('#asc').hidden=S.me?!S.meCoach:!S.asClient;$('#asc').textContent=S.me&&S.meCoach?'חזרה לאימונים שלי':'חזרה למאמן';document.body.classList.toggle('asclient',S.asClient);fillPicker()}
 function fillPicker(){
   $('#cl').hidden=!own();$('#clname').hidden=own();
   if(!own()){$('#clname').textContent=S.clients[S.cid]?.name||'';return}
@@ -4093,6 +4093,41 @@ window.BUGR={open,restore(id){try{const k=store.get('bugd',null);if(!k||k.cid!==
   let n=0;const go=()=>{if(S.cid!==id||!w.hidden)return;if(client()&&readyFor(S.tab))return open({draft:k});if(++n<40)setTimeout(go,300)};setTimeout(go,300)}catch{}}};
 })();
 // BUGREPORT end
+// PROFILE begin (Dec 31): how it joins: design-trial/tests/profile_patch.py
+// the coach's rows in the profile sheet, and its name line. Rows come from the settings tab itself (cSettings), so a setting added there shows here too.
+window.PROFILE=(()=>{let pid=null;
+const row=(k,l,v,un)=>'<button type="button" data-pf="'+esc(k)+'"><span class="pfl">'+esc(l)+'</span>'+(v?'<span class="pfv'+(un?' un':'')+'">'+esc(v)+'</span>':'')+'<span class="pfc" aria-hidden="true">‹</span></button>';
+function rows(id){const t=document.createElement('template');let h='';t.innerHTML=cSettings(id,cSum(id));
+  for(const e of t.content.children){const v=e.querySelector('.svv')?.textContent||'';
+    if(e.dataset.sk)h+=row('sk|'+e.dataset.sk,e.querySelector('.sat').textContent,v,!!e.querySelector('.unsv'));
+    else if(e.matches('.sarow'))h+=row('plan',e.querySelector('.sat').textContent,v);
+    else if(e.querySelector('[data-link]'))h+=row('link','העתקת הקישור האישי');
+    else if(e.matches('.mecard'))h+=row('at|.mecard','זה אני',e.querySelector('[data-meself]')?.getAttribute('aria-checked')==='true'?'כן':'');
+    else if(e.dataset.fill)h+=row('view','תצוגת מתאמן');
+    else if(e.matches('.card:not(.dz)')&&e.querySelector('b'))h+=row('b|'+e.querySelector('b').textContent,e.querySelector('b').textContent)}
+  return h}
+function fill(pn){const set=pn.querySelector('.pfset'),nm=pn.querySelector('.pfnm'),me=own(),c=S.clients[S.cid];let h='';pid=null;
+  if(me){const id=S.coachCid,k=S.clients[id];
+    if(k&&!k.archived&&canSee(id)){try{const r=rows(id);pid=id;h='<div class="pfcap">הגדרות של '+esc(k.name)+'</div>'+r}catch(e){console.warn(e)}}
+    }
+  set.innerHTML=h;pn.querySelector('.pfgen').innerHTML=me&&S.lead?row('team','צוות והגדרות'):'';
+  nm.innerHTML=esc(me?S.team?.name||'מאמן':c?.name||'פרופיל')+(S.asClient&&!S.me?'<small>תצוגת מתאמן</small>':'')}
+const press=d=>{const x=document.createElement('button');Object.assign(x.dataset,d);return coachClick(x)};
+async function act(k){const i=k.indexOf('|'),a=i<0?k:k.slice(0,i),z=i<0?'':k.slice(i+1),id=pid;if(!own())return;
+  if(a==='team')return press({team:'1'});
+  if(!id||!S.clients[id])return;
+  if(a==='view')return press({fill:id});
+  if(a==='link'){let ok=false;try{await navigator.clipboard.writeText(linkOf(id));ok=true}catch{}if(ok){toast('הקישור של '+S.clients[id].name+' הועתק');return}}
+  pickOpen=teamOpen=archOpen=false;newCl=null;delAsk=null;
+  if(a==='plan')return press({cgo:id+'|plan'});
+  if(a==='sk')SACC.add(z);
+  await press({cgo:id+'|settings'});
+  if(a==='link')await press({link:id}); // copying is not allowed here: the settings tab shows the link itself, to copy by hand
+  const x=a==='sk'?$('[data-sk="'+z+'"]'):a==='at'?$('#main '+z):a==='link'?$('#main [data-link]')?.closest('.card'):[...$$('#main .cbody>.card')].find(e=>e.querySelector('b')?.textContent===z);if(!x)return;
+  const hd=$('.chead'),st=hd&&getComputedStyle(hd).position==='sticky'?hd.offsetHeight+(parseFloat(getComputedStyle(hd).top)||0):0;
+  scrollTo(0,Math.max(0,x.getBoundingClientRect().top+scrollY-st-12))}
+return{fill,act}})();
+// PROFILE end
 }
 </script>
 <style>
@@ -4325,26 +4360,34 @@ html header #modesw{margin:0 4px}
 <script>
 // Dec 31 screens: ONE switch for the section headings of the daily log and the check-in. true = the app's red (his Dec 25 choice, today); false = dark, as in the plain drawing.
 window.HEAD_RED=false;document.documentElement.classList.toggle('hdark',!window.HEAD_RED);
-(function(){const D='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
-  let b,pn,row;
+(function(){const D='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c.6-4 3.7-6 8-6s7.4 2 8 6"/></svg>';
+  let b,pn,row,bk,asc,t0=0,ov='';
   function build(){const h=document.querySelector('header');if(!h||document.getElementById('hmenu'))return h;
-    b=document.createElement('button');b.id='hmenu';b.type='button';b.setAttribute('aria-label','תפריט');b.setAttribute('aria-haspopup','true');b.setAttribute('aria-expanded','false');b.innerHTML=D;h.appendChild(b);
-    pn=document.createElement('div');pn.id='hpanel';pn.hidden=true;pn.setAttribute('role','menu');document.body.appendChild(pn);
+    b=document.createElement('button');b.id='hmenu';b.type='button';b.setAttribute('aria-label','פרופיל');b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-expanded','false');b.innerHTML=D;h.appendChild(b);
+    pn=document.createElement('div');pn.id='hpanel';pn.hidden=true;pn.setAttribute('role','dialog');pn.setAttribute('aria-modal','true');pn.setAttribute('aria-label','פרופיל');pn.tabIndex=-1;
+    bk=document.createElement('div');bk.id='hback';bk.hidden=true;document.body.appendChild(bk);document.body.appendChild(pn);
+    pn.innerHTML='<div class="pfhd"><span class="pfav">'+D+'</span><div class="pfnm"></div><button type="button" class="pfx" aria-label="סגירה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
+    asc=document.getElementById('asc');if(asc){pn.appendChild(asc);asc.addEventListener('click',()=>setTimeout(hide,0));new MutationObserver(move).observe(asc,{attributes:true,attributeFilter:['hidden']})}
+    for(const k of ['pfset','pfgen']){const s=document.createElement('div');s.className=k;pn.appendChild(s)}
+    // the next taps of a fast double (or tenfold) tap land on the sheet that has just opened: they press nothing there and do not close it
+    for(const x of [pn,bk])x.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-t0<350){t0=Date.now();e.preventDefault();e.stopImmediatePropagation()}},true);
+    pn.addEventListener('click',e=>{if(e.target.closest('.pfx')){hide();b.focus({preventScroll:true});return}const r=e.target.closest('[data-pf]');if(r){hide();window.PROFILE?.act(r.dataset.pf)}});
+    pn.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const L=[...pn.querySelectorAll('button')].filter(x=>x.offsetParent),i=L.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===L.length-1){e.preventDefault();L[e.shiftKey?L.length-1:0].focus()}});
     row=document.createElement('div');row.className='mrow';row.innerHTML='<span>מצב כהה</span>';
     b.addEventListener('click',e=>{e.stopPropagation();pn.hidden?show():hide()});
     row.addEventListener('click',e=>{if(e.target===row||e.target.tagName==='SPAN'){const m=document.getElementById('modesw');m&&m.click()}});
-    document.addEventListener('click',e=>{if(!pn.hidden&&!pn.contains(e.target)&&e.target!==b)hide()},true);
+    document.addEventListener('click',e=>{if(!pn.hidden&&!pn.contains(e.target)&&!b.contains(e.target)&&!(e.isTrusted&&Date.now()-t0<350))hide()},true);
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pn.hidden){hide();b.focus()}});
     addEventListener('hashchange',hide);
     return h}
-  function show(){move();pn.hidden=false;b.setAttribute('aria-expanded','true')}
-  function hide(){if(!pn||pn.hidden)return;pn.hidden=true;b.setAttribute('aria-expanded','false')}
+  function show(){move();if(b.hidden)return;window.PROFILE?.fill(pn);t0=Date.now();ov=document.body.style.overflow;document.body.style.overflow='hidden';bk.hidden=pn.hidden=false;pn.scrollTop=0;pn.focus({preventScroll:true});b.setAttribute('aria-expanded','true')}
+  function hide(){if(!pn||pn.hidden)return;bk.hidden=pn.hidden=true;document.body.style.overflow=ov;b.setAttribute('aria-expanded','false')}
   // the buttons are made by backend.js and design/motion.js into the header; they are moved into the menu whenever they appear
   function move(){const h=build();if(!h)return;const m=document.getElementById('modesw'),c=document.getElementById('chpw'),l=document.getElementById('logout');
     if(m&&m.parentNode!==h){h.insertBefore(m,b)}if(row.parentNode)row.remove(); // Dec 31, his ask: the light/dark switch sits in the top bar, outside the menu
     if(c&&c.parentNode!==pn)pn.appendChild(c);if(l&&l.parentNode!==pn)pn.appendChild(l);
     for(const x of [c,l])if(x&&!x._mclose){x._mclose=1;x.addEventListener('click',()=>setTimeout(hide,0))}
-    b.hidden=!pn.querySelector('button');if(b.hidden)hide()}
+    b.hidden=!pn.querySelector('#chpw,#logout')&&(!asc||asc.hidden);if(b.hidden)hide()}
   function go(){const h=build();if(!h)return setTimeout(go,50);move();new MutationObserver(move).observe(h,{childList:true,subtree:false})}
   document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go();
 })();
@@ -4412,5 +4455,27 @@ html #brp button{min-height:44px;border:0;background:none;color:var(--acc);font:
 #dn .dfm{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:16px;color:var(--ink);margin:-6px 0 14px}#dn .dfm svg{width:46px;height:46px}
 .mds label{display:block;margin:10px 0 0;font-size:14px;color:var(--mut)}.mds select{display:block;width:100%;min-height:44px;margin-top:3px;border:1px solid var(--line);border-radius:12px!important;background:var(--field);color:var(--ink);padding:0 10px}
 </style>
+<!-- PROFILE style begin -->
+<style>
+html #hback{position:fixed;inset:0;z-index:48;background:#0008;touch-action:none}html #hback[hidden]{display:none}
+html #hpanel{position:fixed;top:auto;bottom:0;inset-inline:0;margin:0 auto;z-index:49;box-sizing:border-box;width:100%;max-width:560px;min-width:0;max-height:calc(100% - env(safe-area-inset-top) - 16px);overflow-y:auto;overscroll-behavior:contain;background:var(--card);color:var(--ink);border:0;border-radius:24px 24px 0 0!important;box-shadow:none;padding:0 8px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;outline:0}
+html #hpanel>*{flex:none}
+html #hpanel .pfhd{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;background:var(--card);padding:14px 12px 10px}
+html #hpanel .pfav{flex:none;width:44px;height:44px;border-radius:50%!important;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}html #hpanel .pfav svg{width:26px;height:26px}
+html #hpanel .pfnm{flex:1;min-width:0;font-size:20px;font-weight:600;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html #hpanel .pfnm small{display:block;font-size:13px;font-weight:400;color:var(--mut);margin-top:2px}
+html #hpanel .pfx{flex:none;width:44px;height:44px;margin-inline-end:-10px;padding:0;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}html #hpanel .pfx svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+html #hpanel :is(.pfset,.pfgen):empty{display:none}html #hpanel .pfset{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
+html #hpanel .pfcap{font-size:13px;color:var(--mut);padding:4px 12px;overflow-wrap:anywhere}
+html #hpanel>button,html #hpanel :is(.pfset,.pfgen) button{box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:48px;padding:6px 12px;border:0;border-radius:12px!important;background:transparent;box-shadow:none;color:var(--ink)!important;opacity:1;font:500 16px/1.3 var(--f);text-align:start;text-decoration:none!important;white-space:normal;cursor:pointer}
+html #hpanel>button[hidden]{display:none}
+html #hpanel>button:active,html #hpanel :is(.pfset,.pfgen) button:active{background:var(--field)}
+@media (hover:hover){html #hpanel>button:hover,html #hpanel :is(.pfset,.pfgen) button:hover{background:var(--field)}}
+html #hpanel :is(button,.pfx):focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+html #hpanel .pfl{flex:1;min-width:0}html #hpanel .pfv{flex:none;max-width:50%;font-size:14px;font-weight:400;color:var(--mut)}html #hpanel .pfv.un{color:var(--miss);font-weight:600}html #hpanel .pfc{color:var(--mut)}
+html #hpanel#hpanel>#asc{position:static;min-height:48px;padding:6px 12px;font-size:16px;border:0;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc)!important;font-weight:600;margin-bottom:6px}
+html #hpanel #logout{color:var(--miss,#c2121c)!important}
+</style>
+<!-- PROFILE style end -->
 </body>
 </html>
