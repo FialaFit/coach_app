@@ -35,7 +35,7 @@
 }catch(e){document.write('<p dir="rtl" style="font:18px sans-serif;padding:24px">עותק הניסיון לא יכול לפעול בדפדפן הזה בלי לגעת בנתונים של האפליקציה הרגילה, אז הוא נעצר.</p>');window.stop&&window.stop();throw e}})();
 </script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Deadset ניסיון">
@@ -63,7 +63,7 @@ const FILE_T='?t='+Math.floor(Date.now()/6e4);['config.js','backend.js'].forEach
 /* colours, corners and fonts: the design layer further down (design/design.css) */
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:66px}
-body{margin:0;padding-top:58px;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Hebrew","Segoe UI",Arial,sans-serif;overflow-x:clip;padding-bottom:calc(var(--navh,64px) + 90px)}
+body{margin:0;padding-top:58px;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Hebrew","Segoe UI",Arial,sans-serif;overflow-x:clip;padding-bottom:calc(var(--navh,64px) + 90px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:"IBM Plex Sans Hebrew","IBM Plex Sans Hebrew",sans-serif;margin:0;line-height:1.1}
 button{font:inherit;color:inherit;cursor:pointer}
 input,textarea,select{font:inherit;font-size:16px;color:var(--ink)}
@@ -254,7 +254,7 @@ table.wk tr.on td{background:var(--acc2)}table.wk tr.avg td{font-weight:700;bord
 .pl{display:block;font-size:13px;color:var(--mut);margin-top:8px}.pl input,.pl textarea,.pl select,.pex input,.pex textarea,.prow input{display:block;width:100%;margin-top:3px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:8px 10px;font-size:16px;color:var(--ink)}
 .pex{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.pex textarea{margin-top:6px}.prow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.prow label{font-size:12px;color:var(--mut)}
 .pbtns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.pday{border-width:2px}
-.psave{position:sticky;bottom:calc(var(--navh,64px) + 8px);z-index:3;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+.psave{position:sticky;bottom:calc(var(--navh,64px) + 8px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 4px 18px rgba(0,0,0,.12)}
 .daycue{margin:0 0 10px}
 .mac{width:100%;border-collapse:collapse}.mac th{font-size:12px;color:var(--mut);font-weight:600;text-align:center;padding:4px}.mac th:first-child{text-align:start}
 .mac td{padding:6px 4px;border-top:1px solid var(--line);text-align:center}.mac td:first-child{text-align:start}.mac td b{font:800 17px "IBM Plex Sans Hebrew"}
@@ -376,6 +376,11 @@ body.coachw main{max-width:1120px}
 .sugline .chip,.cwchips .chip{min-height:36px;padding:5px 12px;font-size:14px}
 .cwchips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}.cwchips .chip{max-width:100%;white-space:normal;text-align:start}
 .cwchips .chip,.sugline .chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px}
+/* Dec 31: clear of the notch in landscape and of the top inset if the phone gives one (viewport-fit=cover) */
+nav{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+@media (orientation:landscape){html header{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+@supports (padding-top:env(safe-area-inset-top)){header{padding-top:calc(8px + env(safe-area-inset-top));height:calc(58px + env(safe-area-inset-top))}body{padding-top:calc(58px + env(safe-area-inset-top))}}
 </style>
 <style id="brand">
 /* what the design layer still takes from the Dec 23 brand look (its colours, corners and fonts were all replaced) */
@@ -758,12 +763,12 @@ html #hw .row{display:flex;gap:8px;margin-top:12px}html #hw .row .btn{flex:1;min
 
 /* daily log save bar (Dec 29): fixed above the tabs while scrolling, thin, the count of answered required questions beside the one save button.
    While typing it goes back to its place at the end (the keyboard takes the room); above the rest bar while that shows */
-html #main .savebar.dbar{position:sticky;bottom:calc(var(--navh,64px));z-index:6;display:flex;align-items:center;gap:12px;margin:16px -12px 0;padding:6px 12px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 16px rgb(0 0 0/.06)}
+html #main .savebar.dbar{position:sticky;bottom:calc(var(--navh,64px) + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:12px;margin:16px -12px 0;padding:6px 12px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 16px rgb(0 0 0/.06)}
 html #main .dbar .dcnt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
 html #main .dbar #dcount{font:500 15px var(--f);color:var(--ink)}html #main .dbar #dcount .num{font-weight:700}
 html #main .dbar #ddirty{color:var(--mid);font-weight:600;font-size:13px}
 html #main .dbar #dsave{min-height:44px;padding:0 26px;font-size:16px;width:auto;flex:none}
-html body:has(#rest.on) #main .savebar.dbar{bottom:calc(var(--navh,64px) + 84px)}
+html body:has(#rest.on) #main .savebar.dbar{bottom:calc(var(--navh,64px) + 84px + env(safe-area-inset-bottom))}
 html body.ktyping #main .savebar.dbar{position:static;box-shadow:none}
 html body:has(#main .savebar.dbar) .uppill{bottom:calc(var(--navh,64px) + 66px + env(safe-area-inset-bottom))}
 html[data-mode=dark] #main .savebar.dbar{box-shadow:0 -6px 16px rgb(0 0 0/.35)}
@@ -895,7 +900,7 @@ html[data-look][data-mode=dark] .chead .cbar .chip[aria-pressed=true]{background
   <button data-tab="coach" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></svg>מאמן</button>
 </nav>
 
-<script>window.FOOD_V="?v=968e3a05";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
+<script>window.FOOD_V="?v=a3193fd4";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
 <script>/* The food diary is fetched only for a client who has it. Until then this small stand-in answers for it, so everyone else opens the app exactly as before. */
 (function(){var app,sid=null,st=0,T,busy={},ONE=window.FOOD_ONLY,css=0;
 // who has it: on the trial address one client, open unless switched off; otherwise whoever his coach switched on (clients/<id>.foodDiary), and someone without a coach
@@ -2241,7 +2246,7 @@ addEventListener('online',()=>{bugFlush()});
 // an uncaught error or a failed promise goes to the coach as a bug report, through the same queue. What it holds: the screen, the build, the kind of phone and
 // the error itself, cleaned (every number of 2 digits or more and every decimal becomes #, anything in quotes, mail and web addresses removed); never answers, weights, photos or food names. Each error once per
 // session, at most 5 in a session; it never shows the client anything, and a report that cannot go is retried a few times quietly and then dropped.
-window.APP_BUILD='screens-auto-food-flow2-crq-dec31';
+window.APP_BUILD='food-day-safearea-dec31';
 const CR={wait:(()=>{try{return JSON.parse(sessionStorage.getItem('crwait')||'[]').slice(0,5)}catch{return[]}})(),wt:0,tries:0,seen:new Set((()=>{try{return JSON.parse(sessionStorage.getItem('crseen')||'[]')}catch{return[]}})()),n:0,busy:false};
 function crDev(){const u=navigator.userAgent||'',a=/Android ([\d.]+)/.exec(u),i=/(iPhone|iPad|iPod).*? OS ([\d_]+)/.exec(u),c=/(?:Chrome|CriOS)\/(\d+)/.exec(u),f=/(?:Firefox|FxiOS)\/(\d+)/.exec(u),sa=!c&&!f&&/Version\/(\d+).*Safari/.exec(u);
   const home=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
@@ -3277,7 +3282,7 @@ async function start(prev){
   },e=>{clearTimeout(ct);$('#main').innerHTML='<div class="empty">הנתונים לא נטענים כרגע.</div>'});
 }
 // keep floating buttons right above the bottom bar, whatever its real height on the phone
-{const nv=document.querySelector('nav'),setH=()=>document.documentElement.style.setProperty('--navh',(nv.hidden?0:nv.offsetHeight||64)+'px');setH();nv.addEventListener('navshow',()=>setTimeout(setH,0));try{new ResizeObserver(setH).observe(nv)}catch{}addEventListener('resize',setH)}
+{const nv=document.querySelector('nav'),setH=()=>document.documentElement.style.setProperty('--navh',(nv.hidden?0:(nv.offsetHeight||64)-(parseFloat(getComputedStyle(nv).paddingBottom)||0))+'px');setH();nv.addEventListener('navshow',()=>setTimeout(setH,0));try{new ResizeObserver(setH).observe(nv)}catch{}addEventListener('resize',setH)}
 // what the food diary may use from here
 function tickTodo(name){const t=today(),it=todoList(S.cid,S.prefs).find(x=>String(x.t).trim()===name);if(!it)return false;const cur=S.todo[t]||{};if(cur.done?.[it.id])return false;const doc={...cur,date:t,done:{...(cur.done||{}),[it.id]:true},own:[...(cur.own||[])]};if(!S.loaded.todo||!S.db)return false;S.todo[t]=doc;todoPut(S.cid,t,cur,doc).catch(()=>{});return true}
 function useDiary(date){const v=S.dailyDraft,f=FOOD.forDaily(date);if(!v||!f||v._date!==date)return;['protein','carbs','fat'].forEach(k=>v[k]=f[k]);v._food={...f};v._edited=1;keepScroll(renderDaily);dMark()}
@@ -3530,7 +3535,7 @@ html body:not(:has(#main .wprog)) #rest .t{font:500 20px var(--f);min-width:52px
 html body:not(:has(#main .wprog)) #rest .lb{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html body:not(:has(#main .wprog)) #rest .lb br{display:none}
 html body:not(:has(#main .wprog)) #rest button{min-width:44px;min-height:36px;border:0!important}
-html body:has(#rest.on):not(:has(#main .wprog)) #main .savebar.dbar{bottom:calc(var(--navh,64px) + 58px)}
+html body:has(#rest.on):not(:has(#main .wprog)) #main .savebar.dbar{bottom:calc(var(--navh,64px) + 58px + env(safe-area-inset-bottom))}
 html body:has(#rest.on):not(:has(#main .wprog)) .cfab{bottom:calc(var(--navh,76px) + env(safe-area-inset-bottom) + 58px)!important}
 html body:has(#rest.on):not(:has(#main .wprog)) main:has(.cfab){padding-bottom:248px!important}
 /* the heading switch */
