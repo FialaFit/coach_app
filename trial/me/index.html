@@ -947,7 +947,7 @@ html .rothead{margin:16px 0 8px;padding-inline-start:12px;border-inline-start:3p
   <button data-tab="coach" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></svg>מאמן</button>
 </nav>
 
-<script>window.FOOD_V="?v=1fb076b0";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
+<script>window.FOOD_V="?v=d73c773d";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
 <script>/* The food diary is fetched only for a client who has it. Until then this small stand-in answers for it, so everyone else opens the app exactly as before. */
 (function(){var app,sid=null,st=0,T,busy={},ONE=window.FOOD_ONLY,css=0;
 // who has it: on the trial address one client, open unless switched off; otherwise whoever his coach switched on (clients/<id>.foodDiary), and someone without a coach
@@ -2423,7 +2423,7 @@ addEventListener('online',()=>{bugFlush()});
 // an uncaught error or a failed promise goes to the coach as a bug report, through the same queue. What it holds: the screen, the build, the kind of phone and
 // the error itself, cleaned (every number of 2 digits or more and every decimal becomes #, anything in quotes, mail and web addresses removed); never answers, weights, photos or food names. Each error once per
 // session, at most 5 in a session; it never shows the client anything, and a report that cannot go is retried a few times quietly and then dropped.
-window.APP_BUILD='home-ball-stops-bugreport-rotation-micro-dec31';
+window.APP_BUILD='food-barcodes-rotation-dec31';
 const CR={wait:(()=>{try{return JSON.parse(sessionStorage.getItem('crwait')||'[]').slice(0,5)}catch{return[]}})(),wt:0,tries:0,seen:new Set((()=>{try{return JSON.parse(sessionStorage.getItem('crseen')||'[]')}catch{return[]}})()),n:0,busy:false};
 function crDev(){const u=navigator.userAgent||'',a=/Android ([\d.]+)/.exec(u),i=/(iPhone|iPad|iPod).*? OS ([\d_]+)/.exec(u),c=/(?:Chrome|CriOS)\/(\d+)/.exec(u),f=/(?:Firefox|FxiOS)\/(\d+)/.exec(u),sa=!c&&!f&&/Version\/(\d+).*Safari/.exec(u);
   const home=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;

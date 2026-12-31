@@ -35,7 +35,7 @@ F.parse=txt=>{let q=null,u=null,size=null;const out=[];let s=' '+norm(String(txt
 const SYN={};[['מחמצת','שאור'],['זוקיני','קישוא','קישואימ'],['סגול','אדומ'],['חמוצ','כבוש'],['קופסא','קופסה','משומר'],['משומרת','קופסה','קופסא'],['שרימפס','חסילונימ'],['ארטיק','שלגונ'],['טוסט','קלוי'],['ציפס','טוגנימ'],['נוטלה','לוז'],['שאורמה','שוארמה'],['קשקבל','צהובה'],['פסטרמה','פסטרמת'],['עגבניה','עגבנייה']].forEach(g=>{const s=g.map(x=>norm(x));s.forEach(x=>SYN[x]=[...(SYN[x]||[]),...s.filter(y=>y!==x)])});
 F.idx=[];// {id,src,n,h,hw,nu,v,us,cm,vf,fl,b}
 F.mk=(o)=>{const nn=norm(o.n),all=norm([o.n,o.full,o.al,o.b].filter(Boolean).join(' '));o._n=nn;o._h=' '+all+' ';o._w=all.split(' ').map(stem);return o};
-F.score=(o,P,use)=>{let sc=0,size=null;
+F.score=(o,P,use)=>{if(o.hid&&!(use&&use[o.src+':'+o.id]))return null;let sc=o.src==='off'?-10:0,size=null; // the same product under another barcode shows once; a plain food comes before a packaged one
   const hit=t=>{const st=stem(t);return o._h.includes(' '+t+' ')?12:o._w.includes(st)?10:o._h.includes(' '+t)?7:o._w.some(w=>w.startsWith(st)&&st.length>1)?5:0};
   for(const t0 of P.w){const isSize=t0[0]==='~',t=isSize?t0.slice(1):t0,st=stem(t);
     if(SYN[t]&&!isSize){const a=Math.max(hit(t),...SYN[t].map(x=>hit(x)-1));if(a>0){sc+=a;continue}}
@@ -74,7 +74,7 @@ F.fq=q=>q==null?'':(Math.round(q*100)/100).toLocaleString('he-IL',{maximumFracti
 
 // ---------- dry or prepared: one product, two sets of values ----------
 F.ST={d:'יבש',p:'מוכן'};F.STO=s=>s==='d'?'p':'d';
-const DX=/^(?=.*מרק)(?!.*אבק)|רוטב|ממולא|חמין|קובה|מוקפ|פשטיד|קוגל|לביב|קציצ|נקניק|אפי+ה|סודה|קריאטין|יין |סושי|משקה|חלב(?!ון)|יוגורט|דייסה|דייסת|פריכ|קרקר|עוגי|עוגת|חטיף|לחם|לחמ|פיתה|פיתות|ממרח|סלט|שימורים|משומר|קפוא|(^|[ ,])טרי(ה|ים|ות)?(?=$|[ ,])|מבושל|מוכן|מוכנ|גרנולה|מוזלי|קמח|ירוקה|\b(milk|drink|beverage|cakes?|crackers?|cookies?|bread|bars?|canned|cooked|fresh|frozen|granola|muesli|flour|green|yogh?urt)\b/;
+const DX=/^(?=.*מרק)(?!.*אבק)|רוטב|ממולא|חמין|קובה|מוקפ|פשטיד|קוגל|לביב|קציצ|נקניק|אפי+ה|סודה|קריאטין|יין |סושי|משקה|חלב(?!ון)|יוגורט|דייסה|דייסת|פריכ|קרקר|עוגי|עוגת|חטיף|לחם|לחמ|פיתה|פיתות|ממרח|סלט|שימורים|משומר|קפוא|(^|[ ,])טרי(ה|ים|ות)?(?=$|[ ,])|מבושל|מוכן|מוכנ|גרנולה|מוזלי|קמח|ירוקה|\b(milk|drink|beverage|cakes?|crackers?|cookies?|bread|bars?|canned|cooked|fresh|frozen|granola|muesli|flour|green|yogh?urt|sauces?|vinegar|soups?|konjac|potato(es)?|drained)\b/;
 const DK=[[/שיבולת|שיבולי|קוואקר|\b(oats?|oatmeal|porridge)\b/,330],[/אורז|\b(rice|basmati|jasmine?)\b/,320],[/פסטה|ספגטי|פנה|פוסילי|אטריות|נודלס|פתיתים|קוסקוס|מקרוני|ריגטוני|לזניה|\b(pasta|spaghetti|penne|fusilli|noodles?|macaroni|couscous|lasagn[ae])\b/,320],[/בורגול|קינואה|כוסמת|גריסים|גריסי|פריקה|דוחן|סולת|פולנטה|\b(bulgh?ur|quinoa|buckwheat|semolina|polenta|millet)\b/,300],[/עדשים|שעועית|גרגרי חומוס|חומוס יבש|אפונה יבשה|פול יבש|מאש|\b(lentils?|beans?|chickpeas?)\b/,270],[/אבקת|אבקה|פירה|פודינג|\b(powder|instant|pudding|mashed)\b/,200]];
 F.dryK=n=>{const q=String(n||'').toLowerCase();if(DX.test(q))return 0;for(const[re,t]of DK)if(re.test(q))return t;return 0};
 // 'd' or 'p' when the calories say so, '?' when they do not, null when it is no such food
@@ -432,8 +432,10 @@ F.use=()=>{if(F._use)return F._use;const u={},r=[],last={};Object.keys(D.days).s
 const mk=(src,id,p)=>F.mk({id,src,n:p.n||'ללא שם',b:p.b||'',v:p.v||{},us:(Array.isArray(p.us)?p.us:[]).filter(u=>Array.isArray(u)&&+u[1]>0),ml:p.ml?1:0,code:p.code||null,st:p.st});
 // a product with a dry and a prepared column stands in the lists twice, id and id~2: a line in the diary, a favourite or a menu keeps the state it was chosen in
 const two=(src,id,p)=>{const g=p.s?null:F.stOf(p.n,p.v?.k),s=p.s||(g==='?'?null:g),x=P().uw?.[id],us=Array.isArray(x)&&+x[1]>0?[x,...(Array.isArray(p.us)?p.us:[]).filter(u=>Array.isArray(u)&&u[0]!==x[0])]:p.us,z={n0:p.n||'ללא שם',pid:id,dk:p.s||p.v2||g?1:0,sg:p.s?0:1},o=F.STO(s||'d'),A1=Object.assign(mk(src,id,{...p,us,n:F.stN(p.n,p.s||(p.v2?s:s==='p'?'p':null))}),z,{s,lo:p.lo||null});if(!p.v2)return[A1];A1.sb=id+'~2';return[A1,Object.assign(mk(src,id+'~2',{...p,us,v:p.v2,n:F.stN(p.n,o)}),z,{s:o,sb:id,lo:p.lo2||null})]};
+// the Israeli barcode products (off_il.json) are made into rows once. A product the person or the coach has for the same barcode, or gave a unit weight to, is taken from there or made again
+const barL=()=>{const L=F._barL||(F._barL=F.BAR.flatMap(barR)),uw=P().uw||{},of=new Set((F.OFF||[]).map(p=>p.code)),skip=c=>D.prod[c]||D.mine[c]||of.has(c),w=new Set(Object.keys(uw).filter(c=>F.BARC.has(c)));if(!w.size&&!L.some(x=>skip(x.pid)))return L;return L.filter(x=>!skip(x.pid)&&!w.has(x.pid)).concat([...w].filter(c=>!skip(c)).flatMap(c=>barR(F.BARC.get(c))))},barR=p=>{const z=two('off',p.code,p);if(p.dup)z.forEach(o=>o.hid=1);return z};
 F.lists=()=>{if(F._lists)return F._lists;const o=[];if(on('mine')||on('label'))o.push(Object.entries(D.mine).filter(([,p])=>p&&p.v).flatMap(([id,p])=>two('own',id,p)));o.push(Object.entries(D.prod).filter(([id,p])=>p&&!D.mine[id]).flatMap(([id,p])=>two('prod',id,p)));
-  if(on('recipe'))o.push(Object.entries(D.meals).filter(([,m])=>m&&m.kind==='recipe').map(([id,m])=>F.recFood(id,m)));if(F.OFF)o.push(F.OFF.filter(p=>!D.prod[p.code]&&!D.mine[p.code]).flatMap(p=>two('off',p.code,p)));if(F.moh)o.push(F.moh);return F._lists=o};
+  if(on('recipe'))o.push(Object.entries(D.meals).filter(([,m])=>m&&m.kind==='recipe').map(([id,m])=>F.recFood(id,m)));if(F.OFF)o.push(F.OFF.filter(p=>!D.prod[p.code]&&!D.mine[p.code]).flatMap(p=>two('off',p.code,p)));if(F.BAR)o.push(barL());if(F.moh)o.push(F.moh);return F._lists=o};
 F.recFood=(id,m)=>{const t=F.tot(m.items||[]),g=(m.items||[]).reduce((s,i)=>s+(+i.g||0),0)||100,v={};for(const k of F.NK)if(t[k]!=null)v[k]=F.r(t[k]/g*100,2);const s=+m.serv||1;return F.mk({id,src:'rec',n:m.n,b:'מתכון שלי',v,us:[['מנה',F.r(g/s,1)]]})};
 F.food=(src,id)=>{for(const L of F.lists())for(const o of L)if(o.src===src&&o.id===id)return o;return null};
 const SRC={moh:'משרד הבריאות',own:'מוצר שהוספת',prod:'מוצר שנבדק',off:'Open Food Facts',rec:'מתכון שלי',quick:'הוספה מהירה',ai:'הערכה מתמונה'};F.SRC=SRC;
@@ -723,11 +725,12 @@ IN.pic=async(v,id,el)=>{const f=el.files&&el.files[0];el.value='';if(!f)return;c
 X['bc.go']=()=>{const o=top(),c=F.code(o.code);if(c.e){o.st=c.e;draw();return}gotCode(c.s,c.shop)};
 X.code=s=>{const c=F.code(s);if(c.e){A.toast(c.e);return}gotCode(c.s,c.shop)};
 F.byCode=c=>{for(const L of F.lists())for(const o of L)if((o.code||'')===c||(['own','prod','off'].includes(o.src)&&o.id===c))return o;return null};
-function gotCode(c,shop){const s=F.srch(),o=top(),m=o?.m||s?.m;const f=F.byCode(c);if(o?.v==='scan'){o.bye&&o.bye();D.stack.pop();}
+function gotCode(c,shop){if(F.BAR||F.byCode(c))return gotCode1(c,shop);const at=top(),t=setTimeout(()=>A.toast('מחפש את המוצר…'),400);let done=0;const go=()=>{if(done)return;done=1;clearTimeout(t);if(top()===at)gotCode1(c,shop)};F.loadBar().then(go,go);setTimeout(go,6000)} // the list of products is still on its way: the scan waits for it, six seconds at most
+function gotCode1(c,shop){const s=F.srch(),o=top(),m=o?.m||s?.m;const f=F.byCode(c);if(o?.v==='scan'){o.bye&&o.bye();D.stack.pop();}
   if(top()?.v==='label'){const l=top();l.code=c;draw();A.toast(f&&f.pid!==l.ed?'הברקוד נשמר. מעכשיו הסריקה תפתח אצלך את המוצר הזה, ולא את '+(f.n0||f.n):'הברקוד נשמר עם המוצר');return}
   if(f){F.openScan(f,{m,pick:s?.pick});return}
   if(shop||c[0]==='2'&&c.length===13){F.open('miss',{c,m,shop:1});return}
-  if(window.APP_OFF_LIVE)return offLive(c,m,s);F.open('miss',{c,m})}
+  if(window.APP_OFF_LIVE&&!F.BARX?.has(c))return offLive(c,m,s);F.open('miss',{c,m})}
 F.gotCode=gotCode;
 V.miss=o=>['הברקוד לא במאגר',o.shop?'<div class="warn">הברקוד '+N1n(o.c)+' הוא של מוצר שנשקל בסופר, אז אין לו ערכים קבועים. אפשר לחפש אותו לפי שם.</div>'+btn('add|'+encodeURIComponent(o.m||''),'חיפוש לפי שם','btn pri fw'):'<div class="ffn">עוד אין לנו את המוצר הזה</div><div class="src">ברקוד '+N1n(o.c)+'</div><p>'+(on('labelai')&&on('label')?'אפשר להוסיף אותו בשני צילומים. תוכל להשתמש בו מיד, ואחרי בדיקה אוטומטית הוא ייכנס למאגר לכולם.':'אפשר להעתיק את המספרים מהתווית, ולהשתמש בו מיד. בפעם הבאה הסריקה תמצא אותו.')+'</p>'+(on('label')?btn('lab|'+o.c,on('labelai')?'צילום המוצר':'הקלדה מהתווית','btn pri fw'):'')+(on('mine')&&(on('labelai')||!on('label'))?btn('mine.new||'+o.c,'הקלדת הערכים ביד','btn fw'):'')+btn('add|'+encodeURIComponent(o.m||''),'חיפוש לפי שם','btn fw')];
 const N1n=c=>'<span class="num">'+esc(c)+'</span>';
@@ -742,6 +745,9 @@ F.offMap=(c,p)=>{if(!p)return null;const n=p.nutriments||{},K=[['k','energy-kcal
   if(v&&q){const a=F.stOf(nm.n,v.k),b=F.stOf(nm.n,q.k);if(a==='p'&&b==='d')[v,q]=[q,v];s='d'}else if(!v){v=q;q=null;s='p'}
   const sv=F.n(p.serving_quantity);return{n:nm.n,b:nm.b,v,...(q?{v2:q}:{}),...(s?{s}:{}),us:sv>0&&sv<2000&&sv!==100?[['מנה',sv]]:[],ml:/ml|l/.test(p.product_quantity_unit||'')?1:0,code:c}};
 F.M4=['k','p','c','f'];
+// Israeli products with a barcode, from Open Food Facts after our checks: their own file, not in foods.json (licence), and downloaded only from the food screen or a scan. x = barcodes whose numbers there are wrong: not asked for again on the live site, so the person adds the label
+F.loadBar=()=>F._bar||(F._bar=fetch((F.root||'')+'off_il.json'+(window.FOOD_V||'')).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{const K=['k','p','c','f','su','sf','fi','na'],V=a=>{const v={};K.forEach((k,i)=>{if(a[i]!=null)v[k]=a[i]});return v};
+  F.BAR=d.p.map(r=>({code:r[0],n:r[1],b:d.b[r[2]]||'',v:V(r[3]),us:(r[4]||[]).map(([u,g])=>[d.u[u],g]),ml:r[5]&1,...(r[5]&4?{dup:1}:{}),...(r[5]&2?{s:'p'}:{}),...(r[6]?{s:'d',v2:V(r[6])}:{})}));F.BARC=new Map(F.BAR.map(p=>[p.code,p]));F.BARX=new Set(d.x);F._barL=null;F._lists=null;F._use=null;F.redraw(true)}).catch(e=>{F._bar=null;throw e}));
 F.loadOff=()=>fetch((F.root||'')+'off_sample.json'+(window.FOOD_V||'')).then(r=>r.json()).then(d=>{F.OFF=d.p;F._lists=null}).catch(()=>{});
 
 // ---------- a product from its label ----------
@@ -1288,9 +1294,9 @@ X.cadd=()=>X.add(nextMeal(F.day(D.date)));X.cscan=()=>{X.scan(nextMeal(F.day(D.d
 const mrow=([k,l],t,g)=>{const v=t[k]||0,G0=g?.[k];return'<div class="cmr"><span>'+l+'</span>'+(G0!=null?'<i aria-hidden="true"><u style="width:'+(G0>0?Math.min(100,v/G0*100):0)+'%"></u></i>':'<i class="no"></i>')+'<b><span class="num">'+nf(v)+'</span>'+(G0!=null?'<small> / <span class="num">'+nf(G0)+'</span> ג׳</small>':'<small> ג׳</small>')+'</b></div>'};
 // where the values come from: a Hebrew row, then every English name whole on a row of its own (Dec 31: mixed in one sentence they jumped about)
 const EN=t=>'<bdi dir="ltr">'+t+'</bdi>',cred=()=>{const n=String(F.srcName||'משרד הבריאות').replace(/\.$/,''),k=/TempoLife/.test(n)&&/BLS 4\.0/.test(n)&&/26\.10\.2022/.test(n);
-  return'<div class="fcred"><span>בלי ברקוד: '+(k?'משרד הבריאות, מאגר התזונה הלאומי</span><span>'+EN('data.gov.il, 26.10.2022')+'</span><span>חלק מהמאכלים, הותאמו:</span><span>'+EN('USDA SR Legacy, TempoLife')+'</span><span>'+EN('tempolife.app, CC BY 4.0')+'</span><span>'+EN('BLS 4.0, Max Rubner-Institut')+'</span><span>'+EN('CC BY 4.0')+(/Matvaretabellen/.test(n)?'</span><span>גמבה כתומה:</span><span>'+EN('Matvaretabellen 2026, CC BY 4.0'):''):esc(n))+'</span><span>עם ברקוד: תווית המוצר, או</span><span>'+EN('Open Food Facts, ODbL')+'</span></div>'};
+  return'<div class="fcred"><span>בלי ברקוד: '+(k?'משרד הבריאות, מאגר התזונה הלאומי</span><span>'+EN('data.gov.il, 26.10.2022')+'</span><span>חלק מהמאכלים, הותאמו:</span><span>'+EN('USDA SR Legacy, TempoLife')+'</span><span>'+EN('tempolife.app, CC BY 4.0')+'</span><span>'+EN('BLS 4.0, Max Rubner-Institut')+'</span><span>'+EN('CC BY 4.0')+(/Matvaretabellen/.test(n)?'</span><span>גמבה כתומה:</span><span>'+EN('Matvaretabellen 2026, CC BY 4.0'):''):esc(n))+'</span><span>עם ברקוד: תווית המוצר, או</span><span>'+EN('<a href="https://world.openfoodfacts.org" target="_blank" rel="noopener" style="color:inherit">Open Food Facts</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener" style="color:inherit">ODbL</a>')+'</span></div>'};
 const old=F.render;
-F.render=()=>{const A=F.app(),c=A.client();if(!c||!F.has(c)||!D.ld.days)return old();const m=A.$('#main');if(!D.dayPicked)D.date=A.today();
+F.render=()=>{const A=F.app(),c=A.client();if(c&&F.has(c)&&!F.BAR)setTimeout(()=>F.loadBar().catch(()=>{}),0);if(!c||!F.has(c)||!D.ld.days)return old();const m=A.$('#main');if(!D.dayPicked)D.date=A.today();
   const dt=D.date,T=A.today(),d=F.day(dt),t=F.tot(d.items),g=F.goal(dt),K=Math.round(t.k||0),far=dt<A.addDays(T,-1)||dt>A.addDays(T,1),rel=dt===T?'היום':dt===A.addDays(T,-1)?'אתמול':dt===A.addDays(T,1)?'מחר':A.heDay(dt);
   let h='<div class="hero fhero cday"><div class="fdate"><button data-f="date|'+A.addDays(dt,-1)+'" aria-label="היום הקודם">›</button><h1><b>'+esc(rel)+'</b>'+(dt===T?'':'<span class="num">'+(A.parseYmd(dt).getDate()+'.'+(A.parseYmd(dt).getMonth()+1))+'</span>')+'</h1>'+(far?'<button class="cnow'+(dt>T?' r':'')+'" data-f="date|'+T+'" aria-label="חזרה להיום">להיום</button>':'')+(dt===T&&F.streakBtn?F.streakBtn():'')+'<button data-f="date|'+A.addDays(dt,1)+'" aria-label="היום הבא">‹</button></div></div>';
   h+='<div class="cnet" id="fnet" role="status" '+(F.netOff()?'':'hidden')+'>שמור בטלפון. יעלה לבד כשיהיה חיבור.</div>';
