@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl" data-look="petrol">
 <head>
+<script>window.__crq=[];addEventListener('error',function(e){if(window.__crq&&__crq.length<5)__crq.push(['error',(e.error&&e.error.message)||e.message,(e.error&&e.error.stack)||((e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0))])});addEventListener('unhandledrejection',function(e){var r=e&&e.reason;if(window.__crq&&__crq.length<5)__crq.push(['promise',r&&(r.message||(typeof r==='string'?r:''))||'',r&&r.stack])});</script>
 <meta charset="utf-8">
 <script>/* TRIAL COPY: everything this page keeps in the browser (sign-in, drafts, upload queue, choices) lives under its own names,
    apart from the live app on the same site, and the trial never touches the live app's phone notifications.
@@ -1010,7 +1011,7 @@ const TRAIN_ONLY=['tquality','mindset'];
 const didTrain=v=>v&&(v.trained==='מלא'||v.trained==='חלקי');
 // whether a question applies to this day: training-only after a workout, the two open questions only after a partial workout
 const PART_ONLY=['partWhat','partWhy'];
-const applies=(k,v)=>TRAIN_ONLY.includes(k)?didTrain(v):PART_ONLY.includes(k)?(v&&v.trained==='חלקי'):true;
+const applies=(k,v)=>k==='mindset'&&window.ATTN_MIND&&ATTN_MIND(v)?true:/* attn: asked every day, if the coach turned it on */TRAIN_ONLY.includes(k)?didTrain(v):PART_ONLY.includes(k)?(v&&v.trained==='חלקי'):true;
 // a saved day is full when every question that applies to it is answered (notes are optional; the cardio details only when cardio is yes)
 // required in the daily log: everything that applies that day except the notes; the cardio details only after cardio
 const dReq=(k,v)=>k!=='notes'&&applies(k,v)&&(k!=='cardioWhat'||v.cardio==='כן');
@@ -2054,7 +2055,7 @@ function renderHome(){
       (isToday&&!sent?'<button class="btn pri" data-go="checkin" style="width:100%;margin-top:10px">למילוי הצ\'ק-אין</button>':'')+(sent?bookBtn():'')+'</div>'}
   else if(own())h+='<div class="card small muted">יום הצ\'ק-אין של '+esc(c.name)+' עוד לא נקבע. אפשר לקבוע אותו במסך המאמן.</div>';
   h+=notifEntry();
-  if(Object.values(BQ).some(x=>x.cid===S.cid))h+='<div class="small muted" role="status" style="margin:4px 2px">הדיווח שלך שמור בטלפון ויישלח לבד כשיהיה חיבור.</div>';
+  if(Object.values(BQ).some(x=>x.cid===S.cid&&!x.auto))h+='<div class="small muted" role="status" style="margin:4px 2px">הדיווח שלך שמור בטלפון ויישלח לבד כשיהיה חיבור.</div>';
   if(!S.bugOpen)h+='<button class="btn ghost bugl" data-bug="1" style="width:100%;margin-top:4px">דיווח על באג</button>';
   else{const sc=S.bugScr||(S.prevTab&&SCR[S.prevTab]?S.prevTab:'home');
     h+='<div class="card"><label for="bugtxt" style="font-weight:600">דיווח על באג</label><div class="small muted" style="margin:2px 0 8px">מה קרה, ומה ציפית שיקרה? הדיווח מגיע למאמן.</div>'+
@@ -2192,11 +2193,38 @@ async function homeClick(b){
 let BQ=store.get('bugq',null)||{},bugBusy=null,bugT=null,bugWait=0;
 function bugKeep(){store.set('bugd',S.bugOpen&&S.bugTxt.trim()?{cid:S.cid,t:S.bugTxt,scr:S.bugScr}:null)}
 function bugFlush(){return bugBusy||(bugBusy=(async()=>{clearTimeout(bugT);let sent=0,bad=0;
-  for(const p of Object.keys(BQ)){if(!S.db||!S.clients[BQ[p].cid])continue;const d=S.db.doc(p);
-    try{if(BQ[p].again&&(await d.get()).exists){delete BQ[p]}else{const {again,...x}=BQ[p];BQ[p].again=1;store.set('bugq',BQ);await d.set(x);delete BQ[p]}store.set('bugq',BQ);sent++;bcAdd([p])}catch(e){bad++}}
+  const seen=new Set();for(let p;(p=Object.keys(BQ).find(k=>!seen.has(k)));){seen.add(p);if(!S.db||!S.clients[BQ[p].cid])continue;const d=S.db.doc(p); // also what joined the queue while an earlier report was on its way
+
+    const au=!!BQ[p].auto;try{if(BQ[p].again&&(await d.get()).exists){delete BQ[p]}else{const {again,tries,...x}=BQ[p];BQ[p].again=1;store.set('bugq',BQ);await d.set(x);delete BQ[p]}store.set('bugq',BQ);if(!au)sent++;bcAdd([p])}catch(e){if(au){BQ[p].tries=(BQ[p].tries||0)+1;if(BQ[p].tries>=6)delete BQ[p];store.set('bugq',BQ)}else bad++}}
   if(sent){toast('תודה, הדיווח נשלח למאמן');if(S.tab==='home')softRender()}
   bugWait=bad?Math.min(60000,(bugWait||2500)*2):0;if(bad)bugT=setTimeout(bugFlush,bugWait)})().finally(()=>{bugBusy=null}))}
 addEventListener('online',()=>{bugFlush()});
+// ---------- Dec 31: automatic crash reports ----------
+// an uncaught error or a failed promise goes to the coach as a bug report, through the same queue. What it holds: the screen, the build, the kind of phone and
+// the error itself, cleaned (every number of 2 digits or more and every decimal becomes #, anything in quotes, mail and web addresses removed); never answers, weights, photos or food names. Each error once per
+// session, at most 5 in a session; it never shows the client anything, and a report that cannot go is retried a few times quietly and then dropped.
+window.APP_BUILD='screens-crash-today-dec31';
+const CR={wait:(()=>{try{return JSON.parse(sessionStorage.getItem('crwait')||'[]').slice(0,5)}catch{return[]}})(),wt:0,tries:0,seen:new Set((()=>{try{return JSON.parse(sessionStorage.getItem('crseen')||'[]')}catch{return[]}})()),n:0,busy:false};
+function crDev(){const u=navigator.userAgent||'',a=/Android ([\d.]+)/.exec(u),i=/(iPhone|iPad|iPod).*? OS ([\d_]+)/.exec(u),c=/(?:Chrome|CriOS)\/(\d+)/.exec(u),f=/(?:Firefox|FxiOS)\/(\d+)/.exec(u),sa=!c&&!f&&/Version\/(\d+).*Safari/.exec(u);
+  const home=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  return[(a?'Android '+a[1].split('.')[0]:i?i[1]+' iOS '+i[2].split('_')[0]:/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':/Linux/.test(u)?'Linux':'אחר'),(c?'Chrome '+c[1]:f?'Firefox '+f[1]:sa?'Safari '+sa[1]:''),(home?'מסך הבית':'דפדפן'),innerWidth+'×'+innerHeight].filter(Boolean).join(', ')}
+const crClean=t=>String(t||'').replace(/https?:\/\/\S+/g,'[כתובת]').replace(/\S+@\S+/g,'[מייל]').replace(/(["'״“”«»`]).*?\1/g,'[…]').replace(/\d+(?:[.,]\d+)+/g,'#').replace(/\d{2,}/g,'#').replace(/\s+/g,' ').trim().slice(0,220);
+function crWhere(st){const m=/(?:at\s+)?([^\s()@]*?\/)?([\w.-]+\.(?:js|html))(?:\?[^:]*)?:(\d+):(\d+)/.exec(String(st||''));return m?m[2]+':'+m[3]:''}
+function crash(kind,msg,stack){try{
+    const text=crClean(msg);if(!text)return;
+    if(/^Script error\.?$|ResizeObserver loop|AbortError|The (operation|user) .*aborted|Failed to fetch|Load failed|NetworkError|network error|Importing a module script failed|chrome-extension|safari-extension/i.test(text+' '+(stack||'')))return; // noise, or the network, which the app already handles
+    const where=crWhere(stack),key=kind+'|'+text+'|'+where;if(CR.seen.has(key)||CR.n>=5)return;CR.seen.add(key);CR.n++;
+    try{sessionStorage.setItem('crseen',JSON.stringify([...CR.seen].slice(-20)))}catch{}
+    const cid=S&&S.cid;if(!cid||!S.clients||!S.clients[cid]){CR.seen.delete(key);CR.n--;if(CR.wait.length<5){CR.wait.push([kind,msg,stack]);try{sessionStorage.setItem('crwait',JSON.stringify(CR.wait))}catch{}}if(!CR.wt)CR.wt=setInterval(crRetry,5000);return} // not signed in yet: kept, and sent once someone is
+    const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),p='clients/'+cid+'/bugs/'+id;
+    BQ[p]={text:'קריסה אוטומטית: '+text+(where?' ('+where+')':''),screen:S.tab==='coach'?'coach':(S.tab||'home'),at:Date.now(),cid,handled:false,auto:1,kind,ver:window.APP_BUILD+(window.FOOD_V?' '+window.FOOD_V.replace(/^\?v=/,''):''),dev:crDev(),...(S.tab==='coach'?{coach:1}:{})};
+    try{store.set('bugq',BQ)}catch{}
+    setTimeout(()=>{try{bugFlush()}catch{}},800)}catch{}}
+function crRetry(){try{if(++CR.tries>24||!CR.wait.length){clearInterval(CR.wt);CR.wt=0;return}if(!(S&&S.cid&&S.clients&&S.clients[S.cid]))return;const w=CR.wait.splice(0);try{sessionStorage.removeItem('crwait')}catch{}clearInterval(CR.wt);CR.wt=0;w.forEach(a=>crash(...a))}catch{}}
+// the list kept before the app started
+try{(window.__crq||[]).forEach(a=>{if(CR.wait.length<5)CR.wait.push(a)});window.__crq=null;try{sessionStorage.setItem('crwait',JSON.stringify(CR.wait))}catch{}if(CR.wait.length&&!CR.wt)CR.wt=setInterval(crRetry,5000)}catch{}
+addEventListener('error',e=>{if(CR.busy)return;CR.busy=true;try{if(e&&e.error!==undefined||e&&e.message)crash('error',(e.error&&e.error.message)||e.message,(e.error&&e.error.stack)||((e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0)))}finally{CR.busy=false}});
+addEventListener('unhandledrejection',e=>{if(CR.busy)return;CR.busy=true;try{const r=e&&e.reason;crash('promise',r&&(r.message||(typeof r==='string'?r:''))||'Promise נדחתה בלי סיבה',r&&r.stack)}finally{CR.busy=false}});
 // ---------- every bug report also goes to a text file in the coach's Drive (Claude reads it there and starts fixing) ----------
 // Only after the report is saved for the coach screen. A copy that fails is tried again later; the Drive script skips a report it already has.
 // The client never sees this: no message, no error. Until the Drive script knows how, the list waits and the coach's phone copies what is missing.
@@ -3005,7 +3033,7 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
   return false;
 }
 function bugItem(x){const dt=new Date(x.at||0),hm=pad(dt.getHours())+':'+pad(dt.getMinutes());
-  return'<div class="bugitem'+(x.handled?' done':'')+'"><div class="small muted">'+esc(S.clients[x.cid]?.name||'')+' · '+esc(heDate(ymd(dt)))+' <span class="num">'+hm+'</span> · מסך: '+esc(SCR[x.screen]||x.screen||'')+(x.demoExample&&!window.APP_TRIAL?' · <span class="pill">דוגמה</span>':'')+'</div><div style="white-space:pre-wrap;margin:2px 0 6px">'+esc(x.text||'')+'</div>'+
+  return'<div class="bugitem'+(x.handled?' done':'')+'"><div class="small muted">'+esc(S.clients[x.cid]?.name||'')+' · '+esc(heDate(ymd(dt)))+' <span class="num">'+hm+'</span> · מסך: '+esc(SCR[x.screen]||x.screen||'')+(x.demoExample&&!window.APP_TRIAL?' · <span class="pill">דוגמה</span>':'')+'</div><div style="white-space:pre-wrap;margin:2px 0 6px">'+esc(x.text||'')+'</div>'+(x.auto?'<div class="small muted" style="margin:-2px 0 6px">דיווח אוטומטי מהאפליקציה'+(x.ver?' · גרסה '+esc(x.ver):'')+(x.dev?' · '+esc(x.dev):'')+(x.coach?' · במסך המאמן':'')+'</div>':'')+
     (x.handled?'<div class="small" style="color:var(--up)">טופל ✓</div>':'<button class="btn" data-bugdone="'+esc(x.cid+'|'+x.id)+'">סימון כטופל</button>')+'</div>'}
 async function coachClick(b){
   if(await coachClick2(b))return;
@@ -3189,6 +3217,149 @@ async function start(prev){
 function tickTodo(name){const t=today(),it=todoList(S.cid,S.prefs).find(x=>String(x.t).trim()===name);if(!it)return false;const cur=S.todo[t]||{};if(cur.done?.[it.id])return false;const doc={...cur,date:t,done:{...(cur.done||{}),[it.id]:true},own:[...(cur.own||[])]};if(!S.loaded.todo||!S.db)return false;S.todo[t]=doc;todoPut(S.cid,t,cur,doc).catch(()=>{});return true}
 function useDiary(date){const v=S.dailyDraft,f=FOOD.forDaily(date);if(!v||!f||v._date!==date)return;['protein','carbs','fat'].forEach(k=>v[k]=f[k]);v._food={...f};v._edited=1;keepScroll(renderDaily);dMark()}
 FOOD.init({S,$,esc,num,fmtN,today,addDays,parseYmd,ymd,heDay,heDate,weekStart,DAYS,store,toast,render,softRender,keepScroll,own,client,macHist,tickTodo,useDiary,navFood,mediaUrl,coachData:()=>coachData});
+// ===== attn: coach alerts and the day in points (coach-site/coach-alerts/attn.js, put here by build.py) =====
+// Coach alerts and the day in points. An add-on: build.py puts it at the end of the app's own script, before the app starts, and changes one more marked line in index.html.
+// The rules are one list (DEF), the same one the database holds in server/coach_alerts.sql (attn_defaults). config/app -> attn overrides both.
+(()=>{
+const DEF={mind:{max:2,quiet:3},sick:{},note:{},multi:{n:3,quiet:3},nut:{max:2,row:2,week:3,quiet:7},skip:{row:2,week:3,quiet:7},gap:{days:2},
+ mind3:{max:3,row:3,week:4,quiet:7},stress:{min:4,row:3,week:4,quiet:7},energy:{max:2,row:3,week:4,quiet:7},sleep:{hours:6,max:2,row:3,week:4,quiet:7},tq:{max:2,row:3,week:4,quiet:7},fat:{row:3,week:4,quiet:7},dig:{row:3,week:4,quiet:7}};
+const LBL={nut:'עמידה נמוכה בתזונה',skip:'לא היה אימון',mind3:'מוכנות מנטלית נמוכה',stress:'לחץ גבוה',energy:'אנרגיה נמוכה',sleep:'שינה לא טובה',tq:'איכות אימון נמוכה',fat:'עייפות שרירים גבוהה',dig:'עיכול גרוע'};
+const REP=Object.keys(LBL),MULTI=['mind','nut','skip','stress','energy','sleep','tq','fat','dig'];
+const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const cfg=()=>isO(S.cfg?.attn)?S.cfg.attn:{};
+const N=(r,f,c)=>{const v=isO(c.rules)&&isO(c.rules[r])?c.rules[r][f]:null;return Number.isInteger(v)&&v>=1&&v<=24?v:DEF[r][f]};
+const ON=(r,c)=>!(isO(c.rules)&&isO(c.rules[r])&&c.rules[r].on===false);
+// ---------- answers; anything that isn't a plain number counts as not answered ----------
+const nm=v=>(typeof v==='number'||typeof v==='string')&&/^ *\d{1,6}([.,]\d{1,3})? *$/.test(String(v))?+String(v).trim().replace(',','.'):null;
+const sc=v=>{const n=nm(v);return[1,2,3,4,5].includes(n)?n:null},hr=v=>{const n=nm(v);return n!=null&&n<=24?n:null};
+const wd=v=>typeof v==='string'&&v.replace(/^ +| +$/g,'')||null;
+const NONE=new Set(['','אין','לא','כלום','איןהערות','שוםדבר','no','none','nothing']);
+const noted=v=>typeof v==='string'&&!NONE.has(v.replace(/[ \t\r\n.,!?:;*\/_()'"׳״–—-]/g,'').toLowerCase());
+const le=(v,n)=>v==null?null:v<=n,is=(v,w)=>v==null?null:v===w;
+// one question on one day: true = a bad answer, false = a fine one, null = not asked or not answered
+const bad=(r,x,c)=>r==='mind'||r==='mind3'?le(sc(x.mindset),N(r,'max',c)):r==='nut'?le(sc(x.adherence),N(r,'max',c)):
+ r==='skip'?({'לא':true,'מלא':false,'חלקי':false}[wd(x.trained)]??null):r==='stress'?(sc(x.stress)==null?null:sc(x.stress)>=N(r,'min',c)):r==='energy'?le(sc(x.energy),N(r,'max',c)):
+ r==='sleep'?(hr(x.sleepH)==null&&sc(x.sleepQ)==null?null:hr(x.sleepH)!=null&&hr(x.sleepH)<N(r,'hours',c)||sc(x.sleepQ)!=null&&sc(x.sleepQ)<=N(r,'max',c)):
+ r==='tq'?(['מלא','חלקי'].includes(wd(x.trained))?le(sc(x.tquality),N(r,'max',c)):null):r==='fat'?is(wd(x.fatigue),'גבוהה'):r==='dig'?is(wd(x.digestion),'גרוע'):is(wd(x.sick),'כן');
+const say=(r,x,c)=>r==='mind'?'מוכנות מנטלית '+sc(x.mindset):r==='nut'?'תזונה '+sc(x.adherence):r==='stress'?'לחץ '+sc(x.stress):r==='energy'?'אנרגיה '+sc(x.energy):
+ r==='sleep'?(hr(x.sleepH)!=null&&hr(x.sleepH)<N(r,'hours',c)?'שינה '+hr(x.sleepH)+' שעות':'איכות שינה '+sc(x.sleepQ)):r==='tq'?'איכות אימון '+sc(x.tquality):LBL[r];
+const times=(n,t)=>(n===1?'פעם אחת':n===2?'פעמיים':n+' פעמים')+' '+t;
+// why this client needs attention on this day. The week is the 7 days that end on that day; "in a row" is the last answers in it, and a day the question wasn't asked or answered is skipped, not counted
+function reasons(daily,d,c){const x=daily[d];if(!isO(x))return[];const out=[],B=r=>ON(r,c)&&bad(r,x,c)===true;
+  const m=B('mind');if(m)out.push({key:'mind',txt:'מוכנות מנטלית '+sc(x.mindset)+' מתוך 5'});
+  if(B('sick')){let p=null;for(let i=1;i<=3&&p==null;i++){const y=daily[addDays(d,-i)];if(isO(y))p=bad('sick',y,c)}if(!p)out.push({key:'sick',txt:'סימני מחלה'})}
+  if(ON('note',c)&&noted(x.notes))out.push({key:'note',txt:'הערה ביומן'});
+  if(ON('multi',c)){const L=MULTI.filter(B);if(L.length>=N('multi','n',c))out.push({key:'multi',txt:'יום קשה: '+L.filter(r=>!(r==='mind'&&m)).map(r=>say(r,x,c)).join(', ')})}
+  for(const r of REP){if(!B(r)||r==='mind3'&&m)continue;const b=[];for(let i=0;i<7;i++){const y=daily[addDays(d,-i)];if(isO(y)){const v=bad(r,y,c);if(v!=null)b.push(v)}}
+    let n=0;while(b[n])n++;const w=b.filter(Boolean).length;
+    if(n>=N(r,'row',c))out.push({key:r,txt:LBL[r]+', '+times(n,'ברצף')});else if(w>=N(r,'week',c))out.push({key:r,txt:LBL[r]+', '+times(w,'ב-7 ימים')})}
+  return out}
+// empty days in a row before day d (d itself isn't over yet, so it doesn't count); null when nothing was ever filled in
+function gapOn(daily,d){const l=Object.keys(daily).filter(k=>k<=d).sort().pop();return l?{last:l,n:Math.round(dnum(d)-dnum(l))-1}:null}
+function why(id,d){const c=cfg(),daily=cdOf(id).daily,out=reasons(daily,d,c);
+  if(!daily[d]&&ON('gap',c)){const g=gapOn(daily,d);if(g&&g.n>=N('gap','days',c))out.push({key:'gap',txt:'אין יומן כבר '+(g.n===1?'יום':g.n===2?'יומיים':g.n+' ימים')+', מאז '+heDate(g.last)})}
+  return out}
+// asking mental readiness every day: off unless the coach turned it on; days before that stay as they were
+window.ATTN_MIND=v=>{const f=S.cfg?S.cfg.mindFrom:store.get('mindFrom',null),d=v&&(v._date||v.date);return isYmd(f)&&isYmd(d)&&d>=f};
+window.ATTN={DEF,reasons,why,gapOn};
+
+// ---------- the screen: every client's day in points ----------
+let open=false,day=null,rulesOpen=false,ready=null,busy=false;
+const waitFor=id=>(coachData[id]?._n||0)<COACH_COLS.length;
+// the day to open on: today, or yesterday as long as nobody has filled in today
+const autoDay=ids=>{const t=today(),y=addDays(t,-1);return ids.some(id=>cdOf(id).daily[t])||!ids.some(id=>cdOf(id).daily[y])?t:y};
+const ARW=r=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(r?'M9 5l7 7-7 7':'M15 5l-7 7 7 7')+'"/></svg>'; // the past is on the right
+const hot=(t,b)=>b?'<b class="atb">'+esc(t)+'</b>':esc(t);
+function points(id,d){const c=cfg(),x=cdOf(id).daily[d],P=[],B=r=>bad(r,x,c)===true,add=(l,a)=>{a=a.filter(Boolean);if(a.length)P.push([l,a.join(', ')])};
+  const tr=wd(x.trained),ss=(cdOf(id).sessions||[]).filter(s=>s.date===d&&sDone(s)).map(s=>s.dayName||s.day).filter(Boolean);
+  add('אימון',[tr&&hot(tr==='לא'?'לא היה':tr,B('skip')),ss.length&&esc([...new Set(ss)].join(' + ')),didTrain(x)&&sc(x.tquality)!=null&&hot('איכות '+sc(x.tquality)+' מתוך 5',B('tq'))]);
+  if(tr==='חלקי')add('לא בוצע',[wd(x.partWhat)&&esc(wd(x.partWhat)),wd(x.partWhy)&&'כי '+esc(wd(x.partWhy).replace(/^כי\s+/,''))]);
+  add('הרגשה',[sc(x.mindset)!=null&&hot('מוכנות מנטלית '+sc(x.mindset),B('mind')||B('mind3')),sc(x.stress)!=null&&hot('לחץ '+sc(x.stress),B('stress')),sc(x.energy)!=null&&hot('אנרגיה '+sc(x.energy),B('energy'))]);
+  add('שינה',[hr(x.sleepH)!=null&&hot(fmt(hr(x.sleepH))+' שעות',hr(x.sleepH)<N('sleep','hours',c)),sc(x.sleepQ)!=null&&hot('איכות '+sc(x.sleepQ)+' מתוך 5',sc(x.sleepQ)<=N('sleep','max',c))]);
+  const k=dayKcal(x),kt=calInfo(S.clients[id],cdOf(id).daily,d)?.tgt??null;
+  add('תזונה',[sc(x.adherence)!=null&&hot('עמידה '+sc(x.adherence)+' מתוך 5',B('nut')),k!=null&&fmtN(k)+' קל׳'+(kt!=null?' (יעד '+fmtN(kt)+')':'')]);
+  const st=stepsN(x.steps),tg=num(targetOn(id,d)?.v);
+  add('גוף',[wd(x.fatigue)&&hot('עייפות שרירים '+wd(x.fatigue),B('fat')),B('dig')&&hot('עיכול גרוע',1),B('sick')&&hot('סימני מחלה',1)]);
+  add('מספרים',[num(x.weight)!=null&&fmt(num(x.weight))+' ק״ג',st!=null&&st>=0&&fmtN(st)+' צעדים'+(tg!=null?' (יעד '+fmtN(tg)+')':'')]);
+  if(wd(x.notes))add('הערה',['<span class="atn">'+esc(wd(x.notes))+'</span>']);
+  return P}
+function dayView(ids){const t=today(),d=day||autoDay(ids),rows=ids.map(id=>({id,w:waitFor(id)?null:why(id,d),x:cdOf(id).daily[d]}));
+  rows.sort((a,b)=>(b.w?.length?1:0)-(a.w?.length?1:0)||(b.x?1:0)-(a.x?1:0));
+  const n=rows.filter(r=>r.w?.length).length,load=rows.some(r=>!r.w);
+  let h='<section class="atd"><div class="atnav"><button class="btn sm" data-atday="-1" aria-label="היום הקודם">'+ARW(1)+'</button><b>'+esc(d===t?'היום':d===addDays(t,-1)?'אתמול':heDay(d))+'<span class="small muted"> '+esc((d===t||d===addDays(t,-1)?heDay(d)+' ':'')+heDate(d))+'</span></b><button class="btn sm" data-atday="1" aria-label="היום הבא"'+(d>=t?' disabled':'')+'>'+ARW(0)+'</button></div>'+
+    '<p class="atsum" role="status">'+(load?'טוען…':n?(n===1?'מתאמן אחד צריך תשומת לב':n+' מתאמנים צריכים תשומת לב'):rows.some(r=>r.x)?'אף אחד לא צריך תשומת לב מיוחדת':'אף אחד עוד לא מילא את היומן')+'</p></section>';
+  h+=rows.map(({id,w,x})=>{const c=S.clients[id];if(!w)return'<section class="cs atc"><h2>'+esc(c.name)+'</h2><div class="small muted">טוען…</div></section>';
+    const miss=x?dMissing(x).length:0;
+    return'<section class="cs atc'+(w.length?' att':'')+'"><div class="hrow"><h2>'+esc(c.name)+'</h2><span class="small muted">'+(!x?(d===t?'עוד לא מולא':'לא מולא'):miss?'חסרות '+(miss===1?'תשובה אחת':miss+' תשובות'):'מולא')+'</span></div>'+
+      (w.length?'<ul class="atw">'+w.map(r=>'<li>'+esc(r.txt)+'</li>').join('')+'</ul>':'')+
+      (x?'<ul class="atp">'+points(id,d).map(([l,v])=>'<li><span class="atl">'+l+'</span><span class="atv">'+v+'</span></li>').join('')+'</ul><button class="lnk small atfull" data-atfull="'+esc(id+'|'+d)+'">ליומן המלא ‹</button>':'')+'</section>'}).join('');
+  return h+(S.lead?'<button class="btn ghost atset" data-atrules="1">על מה מתריעים</button>':'')}
+// ---------- the rules, in words, each with its switch ----------
+const RULES=[['מתריע מיד',[['mind',c=>'מוכנות מנטלית '+upto(N('mind','max',c))],['sick',()=>'סימני מחלה, ביום הראשון'],['note',()=>'הערה חופשית ביומן'],['multi',c=>N('multi','n',c)+' תשובות לא טובות או יותר באותו יום']]],
+ ['מתריע רק אם חוזר',[['nut',c=>'עמידה בתזונה '+upto(N('nut','max',c))+rep('nut',c)],['skip',c=>'אימון שלא בוצע'+rep('skip',c)],['gap',c=>'יומן ריק, '+(N('gap','days',c)===2?'יומיים':N('gap','days',c)+' ימים')+' ברצף'],
+  ['mind3',c=>'מוכנות מנטלית '+upto(N('mind3','max',c))+rep('mind3',c)],['stress',c=>'לחץ '+N('stress','min',c)+' ומעלה'+rep('stress',c)],['energy',c=>'אנרגיה '+upto(N('energy','max',c))+rep('energy',c)],
+  ['sleep',c=>'שינה מתחת ל-'+N('sleep','hours',c)+' שעות, או איכות '+upto(N('sleep','max',c))+rep('sleep',c)],['tq',c=>'איכות אימון '+upto(N('tq','max',c))+rep('tq',c)],['fat',c=>'עייפות שרירים גבוהה'+rep('fat',c)],['dig',c=>'עיכול גרוע'+rep('dig',c)]]]];
+const upto=n=>n===1?'1':n===2?'1 או 2':'1 עד '+n;
+const rep=(r,c)=>': '+(N(r,'row',c)===2?'פעמיים':N(r,'row',c)+' פעמים')+' ברצף, או '+N(r,'week',c)+' ב-7 ימים';
+const sw=(k,l,on,dis,sub)=>'<div class="nfrow"><span class="nl" id="at_'+k+'">'+esc(l)+(sub?'<span class="small muted atsub">'+esc(sub)+'</span>':'')+'</span><button type="button" class="nsw" role="switch" aria-checked="'+on+'" aria-labelledby="at_'+k+'" data-atsw="'+k+'"'+(dis||busy?' disabled':'')+'><i></i></button></div>';
+function rulesView(){const c=cfg(),st=nState(),on=c.on===true;if(ready==null)askReady();
+  const msg=ready===false?'ההתראה לטלפון עוד לא הופעלה בשרת.':st==='trial'?'בעותק הניסיון לא נשלחות התראות.':st==='home'?'באייפון ההתראות עובדות רק מהאייקון במסך הבית.':st==='denied'?nBlocked():on&&st==='off'?'ההתראות כבויות בטלפון הזה. כדי לקבל אותן כאן, צריך לכבות ולהדליק שוב.':'';
+  let h='<div class="nscr"><div class="nhead"><button class="lnk nback" data-atback="1" aria-label="חזרה לנקודות של היום">› חזרה</button><h1>על מה מתריעים</h1></div>'+
+    '<div class="card nlist">'+sw('on','התראה לטלפון שלי',on&&ready!==false,ready!==true||!on&&['trial','home','denied','unsupported','none','busy'].includes(st),'על אותו דבר לא מתריעים פעמיים. בין חצות ל-9:00 ההתראה מחכה לבוקר.')+'</div>'+(msg?'<p class="small muted nmsg" role="status">'+esc(msg)+'</p>':'');
+  for(const [t,L] of RULES)h+='<div class="sec">'+t+'</div><div class="card nlist">'+L.map(([k,f])=>sw(k,f(c),ON(k,c))).join('')+'</div>';
+  h+='<div class="card small muted">בלי התראה, רק בנקודות של היום: משקל, חלבון, פחמימות, שומן, תיאבון, אירובי, צעדים, ואימון חלקי.</div>'+
+    '<div class="sec">היומן של המתאמנים</div><div class="card nlist">'+sw('daily','לשאול על מוכנות מנטלית כל יום',isYmd(S.cfg?.mindFrom),false,'כרגע שואלים רק ביום אימון, אז ביום קשה בלי אימון אין התראה.')+'</div>';
+  return h+'</div>'}
+async function askReady(){if(ready!=null||askReady.b)return;askReady.b=1;try{ready=await S.db.rpc('attn_ready',{})===true}catch(e){ready=e&&e.code?false:null}setTimeout(()=>{askReady.b=0},15000);if(open&&rulesOpen&&ready!=null)keepScroll(renderCoach)}
+// only the changed part is written, on top of what is saved now
+async function put(f){if(busy||!S.lead)return;busy=true;keepScroll(renderCoach);
+  try{const g=await S.db.doc('config/app').get(),v=g.exists?g.data():{};f(v);await S.db.doc('config/app').set(v);S.cfg=v;toast('נשמר ✓')}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}
+  busy=false;keepScroll(renderCoach)}
+async function flip(k,want){const at=v=>v.attn=isO(v.attn)?v.attn:{};
+  if(k==='daily')return put(v=>{if(want)v.mindFrom=today();else delete v.mindFrom});
+  if(k!=='on')return put(v=>{const a=at(v);a.rules=isO(a.rules)?a.rules:{};a.rules[k]={...(isO(a.rules[k])?a.rules[k]:{}),on:want}});
+  if(want){const P=PUSH();if(!P)return;if(P.state()!=='on'&&await P.enable()!=='on'){toast('ההתראות לא אושרו בטלפון');keepScroll(renderCoach);return}} // straight from the tap: the phone asks for permission only then
+  return put(v=>{at(v).on=want})}
+
+// ---------- into the app's own coach screen ----------
+const render0=renderCoach0,switch0=coachSwitch,click0=coachClick;
+const show=()=>open&&S.owner&&!S.asClient&&S.loaded.clients&&coachIds().length>0;
+coachSwitch=function(ids){let h=switch0(ids);if(!ids.length)return h;
+  const t=today(),dot=!show()&&ids.some(id=>!waitFor(id)&&why(id,t).length);
+  h=h.replace('<div class="cbar">','<div class="cbar"><button class="chip" data-atopen="1" aria-pressed="'+show()+'">היום'+(dot?'<span class="dot" aria-label="מתאמן צריך תשומת לב"></span>':'')+'</button>');
+  return show()?h.replace(/<span class="cpn">[^<]*<\/span>/,'<span class="cpn">מתאמנים</span>').replace(/ aria-current="true"/g,''):h};
+renderCoach0=function(){if(!show())return render0();const ids=coachIds();
+  $('#main').innerHTML='<div class="chead">'+coachSwitch(ids)+'</div><div class="cbody">'+(rulesOpen&&S.lead?rulesView():dayView(ids))+'</div>'};
+const close=()=>{open=false;rulesOpen=false;day=null};
+function openDay(){pickOpen=false;teamOpen=false;archOpen=false;newCl=null;open=true;rulesOpen=false;day=null}
+coachClick=async function(b){const D=b.dataset;
+  if(D.atopen){if(open&&!rulesOpen)close();else openDay();renderCoach();scrollTo(0,0);return}
+  if(D.atday){const d=addDays(day||autoDay(coachIds()),+D.atday);if(d<=today()){day=d;renderCoach();scrollTo(0,0)}return}
+  if(D.atfull){const [id,d]=D.atfull.split('|');close();S.coachCid=id;store.set('coachCid',id);if(id!==S.cid)selectClient(id);S.coachSub='log';coachDay=d;snap();renderCoach();$('#cdaycard')?.scrollIntoView({block:'center'});return}
+  if(D.atrules){rulesOpen=true;renderCoach();scrollTo(0,0);return}
+  if(D.atback){rulesOpen=false;renderCoach();scrollTo(0,0);return}
+  if(D.atsw){if(!b.disabled&&!busy)await flip(D.atsw,b.getAttribute('aria-checked')!=='true');return}
+  if(D.cc||D.team||D.ncl||D.arch||D.cgo||D.csub||D.fill)close();
+  return click0(b)};
+// from the notification: straight to the day's points, on the day the alert was about
+function fromPush(){if(!S.owner)return false;if(S.asClient){S.asClient=false;viewMode()}openDay();if(S.tab!=='coach')go('coach');else{renderCoach();scrollTo(0,0)}return true}
+if(location.hash==='#attn'){history.replaceState(null,'',location.pathname+location.search);let i=0;const w=setInterval(()=>{if(S.owner&&S.loaded.clients?fromPush():++i>150)clearInterval(w)},200)}
+try{navigator.serviceWorker?.addEventListener('message',e=>{if(e.data&&e.data.attn)fromPush()})}catch{}
+{const r0=render;render=function(){if(S.cfg)store.set('mindFrom',isYmd(S.cfg.mindFrom)?S.cfg.mindFrom:null);return r0.apply(this,arguments)}}
+
+const st=document.createElement('style');st.textContent=`
+.chead .cbar>.chip[data-atopen]{padding-inline:12px}.cbar .chip{padding-inline:11px}
+.atnav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0}.atnav b{font-size:18px}.atnav b span{font-weight:400}.atnav .btn{min-width:46px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}.chead .cbar .cpick>.small{display:none}.atc .hrow+.atp li:first-child{border-top:0}.atnav .btn:disabled{opacity:.35}
+.atsum{margin:2px 0 12px;font-weight:600}.atc h2{margin:0}.atc.att{border-inline-start:4px solid var(--acc)}
+.atw,.atp{list-style:none;margin:0;padding:0}.atw{margin:0 0 10px}.atw li{font-weight:600;padding:3px 0;display:flex;gap:8px}.atw li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--dn);margin-top:.5em}
+.atp li{display:flex;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.atl{flex:none;width:64px;color:var(--mut)}.atv{flex:1;min-width:0;overflow-wrap:anywhere}.atb{color:var(--dn);font-weight:600}.atn{white-space:pre-wrap}
+.atfull{display:block;min-height:44px;margin-top:4px;padding:8px 0}.atset{width:100%;margin:4px 0 24px}.nfrow .atsub{display:block;margin-top:2px}.nfrow .nl{padding:10px 0;min-width:0}.cbody .nfrow .nl{font-size:16px}
+/* the new design (Dec 31): a dark bar with one name in big letters. Our button is one more pill in it, so the name is a little smaller, and the pressed pill is filled so it can be read in both modes */
+html .chead .cbar .chip[data-atopen]{position:relative;flex:none}html[data-look] .chead .cbar .chip[data-atopen][aria-pressed=true],html[data-look][data-mode=dark] .chead .cbar .chip[data-atopen][aria-pressed=true]{background:#fff!important;border-color:#fff!important;color:#0b3f4a!important}
+html[data-look] .chead .cbar .cpick,html[data-look] .chead .cbar .cpick .cpn{font-size:21px!important}`;
+document.head.appendChild(st);
+})();
+// ===== end of attn =====
 const H=window.claude?.hot;
 H?.ready?H.ready(d=>start(d)):start(H?.data??{});
 }

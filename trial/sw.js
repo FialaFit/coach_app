@@ -7,12 +7,13 @@ self.addEventListener('push',e=>{
   // (it beeps by itself), the notification is taken away again right after.
   e.waitUntil((async()=>{const tag=d.tag||'rest';
     let seen=false;if(tag==='rest'){try{seen=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).some(c=>c.visibilityState==='visible')}catch{}}
-    await self.registration.showNotification(d.title||'המנוחה נגמרה',{body:d.body||'',tag,renotify:true,icon:'icon.png',badge:'icons/badge-96.png',lang:'he',dir:'rtl',data:{url:'./'}});
+    await self.registration.showNotification(d.title||'המנוחה נגמרה',{body:d.body||'',tag,renotify:true,icon:'icon.png',badge:'icons/badge-96.png',lang:'he',dir:'rtl',data:{url:d.url==='./#attn'?d.url:'./'}});
     if(seen){try{(await self.registration.getNotifications({tag})).forEach(n=>n.close())}catch{}}})());
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
-    for(const c of list){if('focus' in c)return c.focus()}
-    return self.clients.openWindow?self.clients.openWindow('./'):null}));
+    const u=e.notification.data&&e.notification.data.url||'./';
+    for(const c of list){if('focus' in c){if(u!=='./')c.postMessage({attn:1});return c.focus()}}
+    return self.clients.openWindow?self.clients.openWindow(u):null}));
 });
