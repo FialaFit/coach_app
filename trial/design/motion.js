@@ -12,7 +12,7 @@
   const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 
   // ---------- 1. light / dark ----------
-  let want=R.dataset.mode==='dark'?'dark':'light',vt=null,busy=false,guard=0;const INK=1600; // ms, both directions
+  let want=R.dataset.mode==='dark'?'dark':'light',vt=null,busy=false,guard=0,pend=false;const INK=1600; // ms, both directions
   function apply(m){
     want=m;
     if(m==='dark')R.dataset.mode='dark';else delete R.dataset.mode;
@@ -35,9 +35,12 @@
   // change's picture after the browser dropped the change (screen resized, app sent to the background), crashed the test browser the
   // moment the next change started (reproduced: zz_resize, zz_two)
   function end(t){if(t&&vt!==t)return;busy=false;vt=null;clearTimeout(guard);if(ink){try{ink.cancel()}catch(e){}ink=null}
-    const sw=document.getElementById('modesw');if(sw)sw.removeAttribute('aria-busy')}
-  function flip(){
-    if(busy)return;
+    const sw=document.getElementById('modesw');if(sw)sw.removeAttribute('aria-busy');
+    if(pend){pend=false;requestAnimationFrame(()=>flip(true))}} // a tap made during the ink: the next change starts only after this one has fully ended
+  // Dec 31 (his ask: he likes tapping it again and again): a tap during the ink is no longer lost. It is kept (a second tap takes it back),
+  // and the running ink speeds up to finish in about 0.2 s; the next change then starts on its own. Still never two changes at once.
+  function flip(fast){
+    if(busy){pend=!pend;if(ink){try{ink.playbackRate=Math.max(ink.playbackRate||1,6)}catch(e){}}return}
     const to=shown()==='dark'?'light':'dark';
     if(!document.startViewTransition||reduce()||document.visibilityState!=='visible'){apply(to);return}
     const swb=document.getElementById('modesw'),b=swb.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
@@ -47,11 +50,11 @@
     busy=true;swb.setAttribute('aria-busy','true');
     let t;try{t=document.startViewTransition(()=>apply(to))}catch(e){end();apply(to);return}
     vt=t;guard=setTimeout(()=>{if(shown()!==to)apply(to);try{t.skipTransition()}catch(e){}end(t)},INK+2500); // a change the phone left hanging blocks every tap: end it too (Dec 27)
-    const fix=()=>{if(shown()!==to)apply(to)};   // the browser refused or dropped it: the new look still comes, plainly
+    const fix=()=>{if(vt===t&&shown()!==to)apply(to)};   // the browser refused or dropped it: the new look still comes, plainly (only while this change is still the current one: once it was ended, a later change may already be on screen)
     t.updateCallbackDone.catch(fix);
     t.finished.then(()=>{fix();end(t)},()=>{fix();end(t)});
     t.ready.then(()=>{if(vt!==t)return;const K=12,F=[];for(let k=0;k<=K;k++){const o=k/K,f=Math.pow(o,.85); /* the covered area grows at a near-even pace */F.push({clipPath:blob(x,y,Math.max(1,far*f),k*.55,48),offset:o})}
-      try{ink=R.animate(F,{duration:INK,easing:'linear',pseudoElement:'::view-transition-new(root)'})}catch(e){ink=null}}).catch(fix);
+      try{ink=R.animate(F,{duration:INK,easing:'linear',pseudoElement:'::view-transition-new(root)'});if(fast||pend)ink.playbackRate=6}catch(e){ink=null}}).catch(fix);
   }
   // the app goes to the background or the page is left while the ink runs: drop the ink, keep the new look
   // (the browser drops the change by itself there; this only clears our side, it never cuts a change short itself)
@@ -60,7 +63,7 @@
   const SUN='<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
   const MOON='<svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
   function addSwitch(){const h=document.querySelector('header');if(!h||document.getElementById('modesw'))return;
-    const b=document.createElement('button');b.id='modesw';b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-label','מצב כהה');
+    const b=document.createElement('button');b.id='modesw';b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-label','החלפה בין בהיר לכהה');
     b.setAttribute('aria-checked',String(want==='dark'));b.innerHTML='<span class="knob">'+SUN+MOON+'</span>';
     b.addEventListener('click',ev=>{ev.stopPropagation();flip()});
     const before=document.getElementById('chpw')||document.getElementById('logout');before&&before.parentNode===h?h.insertBefore(b,before):h.appendChild(b)}
