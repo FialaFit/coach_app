@@ -2275,7 +2275,7 @@ function renderHome(){
   const t=today(),days=plan(),key=suggestDay(),d=days.find(x=>x.key===key);
   const nc0=nextCheckin(c,t),ciLine=nc0&&nc0!==t?'<div class="sub ciline">הצ\'ק-אין הבא: '+esc(heDay(nc0))+', <span class="num">'+esc(heDate(nc0))+'</span></div>':'<div class="sub" aria-hidden="true">&nbsp;</div>';
   let h='<div class="hero"><div><div class="sub">'+esc(heDay(t))+' · '+esc(heDate(t))+'</div><h1>שלום '+esc(c.demo&&!window.APP_TRIAL?c.name:(c.name||'').split(' ')[0])+'</h1>'+(b=>(b&&/aria-hidden/.test(ciLine)?'':ciLine)+b)(MED.home())+'</div></div>';
-  h+=upCard();
+  h+=upCard()+SLP.home();
   if(!d)h+='<div class="card muted">עוד אין תוכנית אימונים.</div>';
   const filled=!!S.daily[t],full=filled&&dayFull(S.daily[t]);
   h+='<div class="card'+(filled?'':' dwait')+'">'+(dayType(t)?'<span class="dtag">'+(dayType(t)==='rest'?'יום מנוחה':'יום אימון')+'</span>':'')+'<div class="drow"><span class="t">'+(filled?'יומן יומי':'היומן היומי מחכה לך')+'</span><span class="cbx'+(filled?full?' on':' on part':'')+'" role="img" aria-label="'+(filled?full?'היומן של היום מולא':'היומן של היום מולא חלקית':'היומן של היום עוד לא מולא')+'">'+(filled?CHK:'')+'</span></div>'+(filled?'':'<button class="btn pri" data-go="daily" style="width:100%;margin-top:10px">למילוי היומן</button>')+'</div>';
@@ -2432,7 +2432,7 @@ addEventListener('online',()=>{bugFlush()});
 // an uncaught error or a failed promise goes to the coach as a bug report, through the same queue. What it holds: the screen, the build, the kind of phone and
 // the error itself, cleaned (every number of 2 digits or more and every decimal becomes #, anything in quotes, mail and web addresses removed); never answers, weights, photos or food names. Each error once per
 // session, at most 5 in a session; it never shows the client anything, and a report that cannot go is retried a few times quietly and then dropped.
-window.APP_BUILD='food-drinks-caffeine-dec31';
+window.APP_BUILD='food-drinks-caffeine-sleep-dec31';
 const CR={wait:(()=>{try{return JSON.parse(sessionStorage.getItem('crwait')||'[]').slice(0,5)}catch{return[]}})(),wt:0,tries:0,seen:new Set((()=>{try{return JSON.parse(sessionStorage.getItem('crseen')||'[]')}catch{return[]}})()),n:0,busy:false};
 function crDev(){const u=navigator.userAgent||'',a=/Android ([\d.]+)/.exec(u),i=/(iPhone|iPad|iPod).*? OS ([\d_]+)/.exec(u),c=/(?:Chrome|CriOS)\/(\d+)/.exec(u),f=/(?:Firefox|FxiOS)\/(\d+)/.exec(u),sa=!c&&!f&&/Version\/(\d+).*Safari/.exec(u);
   const home=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
@@ -2494,7 +2494,7 @@ function renderDaily(){
   for(const q of QS){
     if(q[0]==='sec'){if(open)h+='</section>';h+='<section class="card dgroup" aria-label="'+esc(q[1])+'"><h2 class="dgh">'+esc(q[1])+'</h2>';open=true;continue}
     if(!applies(q[1],v))continue;
-    h+=qSug(q,v).replace('<div class="q">','<div class="q'+(q[0]==='num'?' qn':'')+(dReq(q[1],v)?' rq':'')+(saved&&dMissing(v).includes(q[1])?' miss':'')+'" data-q="'+q[1]+'">')+(q[1]==='fat'?foodLine:'')+(q[1]==='trained'?trainLine(v,saved,date):'')+(q[1]==='cardioWhat'?cardioChips(v,date):'');
+    h+=qSug(q,v).replace('<div class="q">','<div class="q'+(q[0]==='num'?' qn':'')+(dReq(q[1],v)?' rq':'')+(saved&&dMissing(v).includes(q[1])?' miss':'')+'" data-q="'+q[1]+'">')+(q[1]==='fat'?foodLine:'')+(q[1]==='trained'?trainLine(v,saved,date):'')+(q[1]==='cardioWhat'?cardioChips(v,date):'')+(q[1]==='sleepQ'?SLP.door():'');
   }
   if(open)h+='</section>';
   // the save button stays above the tabs, with how many required questions of the day are answered (Dec 29)
@@ -3981,6 +3981,134 @@ function draw(t){const a=t-T1,b=t-T2;let m=0;if(a>=0)m+=36*exp(-a*9);if(b>=0&&r.
   const q=a-.10;let z=1;if(q<.12)z=1+1.4*(1-cl(q/.12))**2;else if(q<1)z=1-.035*exp(-(q-.12)*9)*cos((q-.12)*34);h2.style.opacity=q<0?0:cl(q/.05);h2.style.transform='translate('+(dx*.6*sc).toFixed(1)+'px,'+(dy*.6*sc).toFixed(1)+'px) scale('+z.toFixed(3)+')';pp.style.opacity=cl((a-.26)/.14)}
 const M={tick,home,board,sacc:id=>{try{return sacc_(id)}catch(e){console.error(e);return''}},dnm,logged,_t:{S,calc,now,open:async R=>{await pic(R);open(R)},draw:t=>draw(t),TH,LV,body}};window.MEDALS=M;return M})();
 // ===== medals: end =====
+// ===== sleep: start =====
+const SLP=(()=>{'use strict';
+const KB=[["שעות ושגרה",[["fixed","שעות קבועות","לישון ולקום בערך באותה שעה כל יום, גם בסוף השבוע."],["hours","כמה שעות","לרוב המבוגרים מתאימות 7 שעות או יותר בלילה."],["routine","שגרה לפני השינה","אותם צעדים, באותו סדר, כל לילה. עדיף פשוט וקבוע ממושלם."]]],["אוכל ושתייה",[["caff","קפאין","הקפה האחרון בערך 9 שעות לפני השינה. אבקת קדם-אימון חזקה נשארת בגוף עוד יותר."],["meal","ארוחה אחרונה","ארוחה גדולה קרוב לשינה יכולה להחמיר צרבת, אז עדיף לסיים אותה כ-3 שעות לפני. רעב? משהו קטן זה בסדר. יש לך צרבת לעיתים קרובות? כדאי לדבר עם רופא."],["drink","שתייה","לשתות לאורך היום, ולהוריד קצת לקראת השינה כדי לא לקום לשירותים."],["alc","אלכוהול וחומרים אחרים","אלכוהול אולי מרדים, אבל השינה אחריו פחות טובה. גם קנאביס וחומרים אחרים יכולים לפגוע בה."],["milk","חלב חם","אוהבים חלב חם? הוא מתאים לשגרה. עיקר העזרה כנראה בהרגל."]]],["חדר, אור ומסכים",[["temp","חום החדר","חדר קריר אבל נעים. רוב ההמלצות הן עד 20 מעלות, ומעל 25 השינה נוטה להיפגע."],["dark","חושך","כמה שיותר חשוך. יש נורה קטנה שמפריעה? לכסות אותה."],["noise","שקט ורעש לבן","שקט עדיף. רעש לבן עוזר לחלק מהאנשים, אז אפשר לנסות בעוצמה נמוכה."],["sun","אור יום","לצאת לאור יום, עדיף כבר בבוקר."],["screen","מסכים","מסכים בצד לפחות חצי שעה לפני השינה. פילטר אור כחול לא מחליף את זה."]]],["אימון, מנוחה ולחץ",[["train","אימון","אימון קבוע עוזר לישון, וגם בערב זה בסדר לרוב האנשים. אחרי אימון קשה מאוד כדאי להשאיר כמה שעות."],["nap","שנת צהריים","תנומה? עד 20 דקות, ולפני 15:00."],["stress","לחץ","יום לחוץ? להשאיר שעה רגועה לפני השינה: ספר, מקלחת או מוזיקה שקטה."],["deficit","דיאטה","התחלת לישון רע בזמן דיאטה? זה הזמן לדבר עם המאמן, לא לחתוך עוד."],["shower","מקלחת חמה","מקלחת חמה של 10 דקות, שעה או שעתיים לפני השינה, עוזרת להירדם מהר יותר."]]]];
+const SUG=[['מסכים בצד',0],['ספר',20],['מקלחת',15],['חלב חם',10],['צחצוח שיניים',5],['מוזיקה',15],['מתיחות',10]],MIN=[0,5,10,15,20,25,30,40,45,50,60,75,90,120],MAX=12;
+const MOON='<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></i>',GRIP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>',V='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.6 4.6L19 7.5"/></svg>',DOWN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const n_=t=>'<span class="num">'+t+'</span>',HM=/^([01]\d|2[0-3]):([0-5]\d)$/,mn=s=>{const m=HM.exec(s||'');return m?+m[1]*60+ +m[2]:null},hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return pad(m/60|0)+':'+pad(m%60)},hmT=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const clamp=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):d},H1=h=>h===1?'שעה':h===2?'שעתיים':h===1.5?'שעה וחצי':h%1===.5?n_(h-.5)+' שעות וחצי':n_(h)+' שעות';
+// ---------- the routine: clients/<id>/prefs/sleep, saved once for every night ----------
+function norm(d){if(!d||typeof d!=='object'||mn(d.bed)==null||mn(d.wake)==null)return null;const ids=new Set();
+  return{bed:d.bed,wake:d.wake,cafH:clamp(d.cafH??9,4,14,9),mealH:clamp(d.mealH??3,1,6,3),since:d.since||'',at:d.at,steps:(Array.isArray(d.steps)?d.steps:[]).filter(x=>x&&x.id&&!ids.has(x.id)&&ids.add(x.id)&&String(x.t||'').trim()).slice(0,MAX).map(x=>({id:String(x.id),t:String(x.t).trim().slice(0,40),m:clamp(x.m,0,180,0),...(x.own?{own:1}:{})}))}}
+const rt=()=>norm(S.prefs?.sleep);
+// a night is named by the day it starts on: with 00:30 as bedtime, the night of Thursday starts on Friday at 00:30. Real dates, so a night when the clock changes comes out right
+const bedAt=(D,r)=>{const b=mn(r.bed),d=parseYmd(D);return+new Date(d.getFullYear(),d.getMonth(),d.getDate()+(b<720?1:0),0,b)},wakeAt=(D,r)=>{const b=new Date(bedAt(D,r)),w=mn(r.wake),q=i=>+new Date(b.getFullYear(),b.getMonth(),b.getDate()+i,0,w);return q(0)>+b?q(0):q(1)};
+const curN=r=>{const t=Date.now();for(let D=addDays(today(),-2);;D=addDays(D,1))if(t<wakeAt(D,r)||D>today())return D};
+const line=r=>{let t=mn(r.bed)-r.steps.reduce((s,x)=>s+x.m,0);return r.steps.map(x=>{const a=t;t+=x.m;return{...x,b:a}})}; // b = minutes on the clock, the chain ends at bedtime
+const cafT=r=>hm(mn(r.bed)-r.cafH*60),mealT=r=>hm(mn(r.bed)-r.mealH*60);
+const durT=(D,r)=>{const m=Math.round((wakeAt(D,r)-bedAt(D,r))/6e4),h=m/60|0;return m%60?n_(h+':'+pad(m%60))+' שעות':H1(h)};
+// ---------- the ticks: clients/<id>/prefs/sleepn {n:{night:{key:1}}}. A tick waits on the phone until the server has it; two phones ticking the same night are joined ----------
+let Q=store.get('slq',null)||{},busy=0,fail=0,rT=0,wait=0;if(typeof Q!=='object'||Array.isArray(Q))Q={};
+const putQ=()=>{for(const c in Q)if(!Object.keys(Q[c]).length)delete Q[c];store.set('slq',Q)};
+function ticks(D){const o={...(S.prefs?.sleepn?.n?.[D]||{})},q=Q[S.cid]||{};for(const k in q){const i=k.indexOf('|');if(k.slice(0,i)===D){if(q[k][0])o[k.slice(i+1)]=1;else delete o[k.slice(i+1)]}}return o}
+function mark(D,k){const on=!ticks(D)[k];(Q[S.cid]=Q[S.cid]||{})[D+'|'+k]=[on?1:0,Date.now()];putQ();flush();return on}
+const late=()=>Object.values(Q[S.cid]||{}).some(x=>fail||Date.now()-x[1]>4000); // a mark that is not on the server yet, long enough to say so
+const slow=(p,ms=12000)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('slow')),ms))]);
+async function flush(){clearTimeout(rT);const cid=S.cid;if(busy||!S.db||!cid||!Q[cid]||!S.loaded.prefs)return;busy=1;
+  try{const old=addDays(today(),-7);for(const k in Q[cid])if(k<old)delete Q[cid][k];const ref=S.db.doc('clients/'+cid+'/prefs/sleepn');let sv=S.prefs?.sleepn||null;
+    for(let i=0;Q[cid]&&Object.keys(Q[cid]).length&&i<8;i++){const sent={...Q[cid]},n=JSON.parse(JSON.stringify(sv?.n||{}));
+      for(const k in sent){const j=k.indexOf('|'),D=k.slice(0,j),x=k.slice(j+1);n[D]=n[D]||{};if(sent[k][0])n[D][x]=1;else delete n[D][x];if(!Object.keys(n[D]).length)delete n[D]}
+      Object.keys(n).sort().slice(0,-60).forEach(k=>delete n[k]);const out={n,at:Math.max(Date.now(),(+sv?.at||0)+1)};
+      try{await slow(sv?ref.swap(out,sv.at):ref.create(out));sv=out;i=0;if(S.cid===cid)S.prefs={...S.prefs,sleepn:out};for(const k in sent)if(Q[cid]?.[k]?.[1]===sent[k][1])delete Q[cid][k];putQ();fail=0;wait=0}
+      catch(e){if(e?.code!=='changed'&&e?.code!=='exists')throw e;sv=await slow(ref.get()).then(g=>g.exists?g.data():null)}}
+    if(Q[cid])throw new Error('busy')}
+  catch(e){fail=1;wait=Math.min(60000,(wait||2500)*2);rT=setTimeout(flush,wait)}finally{busy=0;draw(1)}}
+addEventListener('online',()=>{wait=0;flush()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();beat()}});
+// ---------- the last caffeine, from the food diary when this client has one ----------
+// only a drink or a food whose hour is known counts, and only of this night. null = no diary (or nothing written that day): the mark is by hand
+function caf(D,r){let c;try{c=client();if(!c||!FOOD.has(c))return null}catch{return null}if(FOOD.stub||FOOD.D.cid!==S.cid||!FOOD.D.ld.days)return null;
+  const P=addDays(D,-1),from=(bedAt(P,r)+wakeAt(P,r))/2,to=(bedAt(D,r)+wakeAt(D,r))/2,T=FOOD.D.days||{};let best=0,unk=0,any=0;
+  for(const d of[D,addDays(D,1)])for(const i of T[d]?.items||[]){if(d===D)any=1;if(!(+i.cf>0))continue;const t=+i.h||(ymd(new Date(+i.t||0))===d?+i.t:0);if(!t){if(d===D)unk=1;continue}if(t>=from&&t<to&&t>best)best=t}
+  if((T[D]?.wat||[]).length)any=1;return best?{t:best}:unk||!any?null:{none:1}}
+// the last meal, only where an hour of eating is written on the food itself
+function meal(D){try{const c=client();if(!c||!FOOD.has(c)||FOOD.stub||FOOD.D.cid!==S.cid||!FOOD.D.ld.days||!FOOD.on('time'))return'';return(FOOD.D.days?.[D]?.items||[]).filter(i=>i.m!=='dr'&&HM.test(i.at||'')).map(i=>i.at).sort().pop()||''}catch{return''}}
+// ---------- the screen ----------
+let el=null,view='',D0='',ed=null,ask='',sigT='',y0=0,back0=null,tapA='',tapT=0,saving=0,told='';
+const isOpen=()=>!!el&&!el.hidden,head=(t,bk)=>'<div class="sh"'+(bk?' style="padding-inline:88px"':'')+'>'+(bk?'<button type="button" class="sbk" data-a="back">› חזרה</button>':'')+'<h1 id="slt">'+t+'</h1><button type="button" class="sx" data-a="x" aria-label="סגירה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
+function make(){if(el)return;el=document.createElement('div');el.id='slp';el.hidden=true;el.tabIndex=-1;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','slt');document.body.appendChild(el);
+  el.addEventListener('click',click);el.addEventListener('change',change);el.addEventListener('input',e=>{const i=e.target.dataset?.nm;if(i&&ed){const x=ed.steps.find(s=>s.id===i);if(x){x.t=e.target.value.slice(0,40);keep()}}});dragOn();
+  addEventListener('keydown',e=>{if(!isOpen())return;if(e.key==='Escape'){leave('x');return}if(e.key!=='Tab')return;const a=[...el.querySelectorAll('button:not(:disabled),input,select,summary')].filter(x=>x.getClientRects().length),i=a.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===a.length-1||i<0){e.preventDefault();a[e.shiftKey?a.length-1:0]?.focus()}})}
+function open(){if(!client()||own())return;make();const r=rt();y0=scrollY;back0=document.activeElement;D0='';ask='';told='';ed=null;view=!S.loaded.prefs?'wait':r?'night':'edit';if(view==='edit')startEd();document.body.style.overflow='hidden';el.hidden=false;draw();el.scrollTop=0;el.focus({preventScroll:true});flush()}
+function shut(){if(!isOpen())return;el.hidden=true;ed=null;view='';document.body.style.overflow='';scrollTo(0,y0);if(S.tab==='home'||S.tab==='daily')softRender();setTimeout(()=>{const b=document.querySelector('[data-slp]');if(b&&!isOpen()&&document.activeElement===document.body)b.focus({preventScroll:true})},120)}
+const pick=(v)=>{view=v;ask='';draw();el.scrollTop=0;el.focus({preventScroll:true})};
+function leave(to){if(view==='edit'&&ed&&dirty()){ask=to;told='';foot();return}if(to==='x'){shut();return}ed=null;const r=rt();if(r)pick('night');else if(view==='know'){startEd();pick('edit')}else shut()}
+// which night is on the screen: tonight, or last night until three hours after waking up
+function night(r){const c=curN(r),p=addDays(c,-1),pv=!!r.since&&p>=r.since;if(!D0||D0<p||D0>c||(D0===p&&!night.by&&Date.now()>wakeAt(p,r)+108e5)){D0=pv&&Date.now()<wakeAt(p,r)+108e5?p:c;night.by=0}return{c,p,pv}}
+function row(k,time,name,sub,on,tick,now){const a='<span class="num">'+time+'</span><span>'+name+(sub?'<small>'+sub+'</small>':'')+'</span>';return tick?'<button type="button" class="st'+(now?' nw':'')+'" role="checkbox" aria-checked="'+!!on+'" data-k="'+esc(k)+'">'+a+'<em>'+(on?V:'')+'</em></button>':'<div class="st">'+a+'</div>'}
+function nightH(){const r=rt(),{c,p,pv}=night(r),D=D0,tk=ticks(D),cf=caf(D,r),ml=meal(D),L=line(r),d=S.daily?.[addDays(D,1)],sh=num(d?.sleepH),sq=num(d?.sleepQ),t=Date.now(),bd=bedAt(D,r),b0=mn(r.bed);let h=head('שינה')+'<main>';
+  if(pv)h+='<div class="sg" role="group" aria-label="איזה לילה">'+[[c,'הלילה'],[p,'אתמול בלילה']].map(x=>'<button type="button" data-a="n|'+x[0]+'" aria-pressed="'+(x[0]===D)+'">'+x[1]+'</button>').join('')+'</div>';
+  h+='<section><div class="bt"><div><small>לישון</small><b class="num">'+r.bed+'</b></div><i>'+durT(D,r)+'</i><div><small>לקום</small><b class="num">'+r.wake+'</b></div></div>'+(D===p&&(sh!=null||sq!=null)?'<div class="dy"><small>מהיומן: '+[sh!=null?'ישנת '+(sh===1||sh===2?H1(sh):n_(sh)+' שעות'):'',sq!=null?'איכות '+n_(sq)+' מתוך '+n_(5):''].filter(Boolean).join(', ')+'</small></div>':'')+'</section>';
+  h+='<section><div class="r"><h2>במהלך היום</h2></div>'+row('caf',cafT(r),'קפאין אחרון',cf?.t?'מהיומן: אחרון ב-'+n_(hmT(cf.t)):cf?.none?'מהיומן: בלי קפאין':'',tk.caf,!cf)+row('meal',mealT(r),'ארוחה גדולה אחרונה',ml?'מהיומן: אוכל אחרון ב-'+n_(ml):'',tk.meal,true)+'</section>';
+  h+='<section><div class="r"><h2>לפני השינה</h2><button type="button" class="lk" data-a="edit">סידור ‹</button></div>'+(L.length?L.map((x,i)=>{const a=bd-(b0-x.b)*6e4,z=i+1<L.length?bd-(b0-L[i+1].b)*6e4:bd;return row(x.id,hm(x.b),esc(x.t),x.m?n_(x.m)+' דקות':'',tk[x.id],true,D===c&&t>=a&&t<z)}).join('')+(D===c?'<p class="tp">הטלפון כבר בצד? את השאר מסמנים בבוקר.</p>':''):'<p class="tp">עוד אין כאן צעדים. מוסיפים אותם בסידור.</p>')+'</section>';
+  if(late())h+='<p class="dc" role="status" style="margin:0 6px 12px">הסימונים שמורים בטלפון ויישלחו כשיהיה חיבור.</p>';
+  return h+know()+'</main>'}
+const know=()=>'<button type="button" class="go" data-a="know"><span>מה עוזר לישון טוב</span><u aria-hidden="true">‹</u></button>';
+// ---------- arranging it ----------
+function startEd(){const r=rt(),k=store.get('sld',null);if(k&&k.cid===S.cid&&k.ed&&Array.isArray(k.ed.steps)&&mn(k.ed.bed)!=null&&mn(k.ed.wake)!=null&&(k.ed.base??null)===(r?.at??null)){ed=k.ed;return}if(k&&k.cid===S.cid)store.set('sld',null);
+  ed=r?{bed:r.bed,wake:r.wake,cafH:r.cafH,mealH:r.mealH,steps:r.steps.map(x=>({...x})),base:r.at??null}:{bed:'23:00',wake:'07:00',cafH:9,mealH:3,steps:[],base:null};ed.was=body(ed)}
+const body=e=>canon({bed:e.bed,wake:e.wake,cafH:e.cafH,mealH:e.mealH,steps:e.steps.filter(x=>String(x.t).trim()).map(x=>({id:x.id,t:String(x.t).trim(),m:x.m}))}),dirty=()=>!!ed&&body(ed)!==ed.was,keep=()=>{store.set('sld',dirty()?{cid:S.cid,ed}:null);told='';if(ask){ask='';foot()}};
+const two=(k,t,v)=>'<div><small id="sl_'+k+'">'+t+'</small><label class="tv"><span class="num" data-v="'+k+'">'+v+'</span><input type="time" data-t="'+k+'" value="'+v+'" aria-labelledby="sl_'+k+'"></label><div class="pm"><button type="button" data-a="t|'+k+'|-15" aria-label="'+t+', 15 דקות מוקדם יותר">−</button><button type="button" data-a="t|'+k+'|15" aria-label="'+t+', 15 דקות מאוחר יותר">+</button></div></div>',
+ lim=(k,t,v,s)=>'<div><small>'+t+'</small><div class="tv s"><span class="num" data-v="'+k+'">'+v+'</span></div><small data-v="'+k+'s">'+s+'</small><div class="pm"><button type="button" data-a="h|'+k+'|.5" aria-label="'+t+', חצי שעה מוקדם יותר">−</button><button type="button" data-a="h|'+k+'|-.5" aria-label="'+t+', חצי שעה מאוחר יותר">+</button></div></div>';
+const durE=()=>{let m=mn(ed.wake)-mn(ed.bed);if(m<=0)m+=1440;return m%60?n_((m/60|0)+':'+pad(m%60))+' שעות':H1(m/60)},before=h=>H1(h)+' לפני השינה';
+function edRows(){const L=line(ed);return ed.steps.map((x,i)=>'<div class="er" data-id="'+esc(x.id)+'"><button type="button" class="gr" aria-label="הזזה של '+esc(x.t||'הצעד')+', חץ למעלה או למטה">'+GRIP+'</button><div>'+(x.own?'<input data-nm="'+esc(x.id)+'" value="'+esc(x.t)+'" maxlength="40" placeholder="שם הצעד" aria-label="שם הצעד" enterkeyhint="done">':esc(x.t))+'<small>ב-<span class="num" data-b="'+esc(x.id)+'">'+hm(L[i].b)+'</span></small></div><select data-m="'+esc(x.id)+'" aria-label="כמה דקות, '+esc(x.t||'הצעד')+'">'+[...new Set([...MIN,x.m])].sort((a,b)=>a-b).map(m=>'<option value="'+m+'"'+(m===x.m?' selected':'')+'>'+m+' דק׳'+'</option>').join('')+'</select><button type="button" class="rx" data-a="rm|'+esc(x.id)+'" aria-label="הסרה של '+esc(x.t||'הצעד')+'">×</button></div>').join('')}
+function chips(){if(ed.steps.length>=MAX)return'<small style="padding:8px 0">אפשר עד '+n_(MAX)+' צעדים.</small>';return SUG.filter(s=>!ed.steps.some(x=>String(x.t).trim()===s[0])).map(s=>'<button type="button" data-a="add|'+s[0]+'">+ '+s[0]+'</button>').join('')+'<button type="button" data-a="own">+ משהו אחר</button>'}
+function editH(){return head(ed.base==null?'שגרת השינה שלי':'סידור השגרה',ed.base!=null)+'<main class="ed"><section style="padding:0 0 12px"><div class="tw">'+two('bed','לישון',ed.bed)+two('wake','לקום',ed.wake)+'</div><div class="ds" data-v="dur">'+durE()+'</div></section>'+
+  '<section><div class="r"><h2>לפני השינה</h2></div><div id="sler">'+edRows()+'</div><div class="slc" id="slcs">'+chips()+'</div></section>'+
+  '<section style="padding:0"><div class="tw">'+lim('cafH','קפאין אחרון',cafT(ed),before(ed.cafH))+lim('mealH','ארוחה גדולה אחרונה',mealT(ed),before(ed.mealH))+'</div></section>'+(ed.base==null?know():'')+'</main><div class="sv" id="slsv"></div>'}
+function foot(){const f=el.querySelector('#slsv');if(!f)return;f.innerHTML=(told?'<p role="alert">'+told+'</p>':ask?'<p role="alert">לשמור את השינויים?</p>':'')+'<div><button type="button" class="p" data-a="save"'+(saving?' disabled':'')+'>'+(saving?'שומר…':'שמירה')+'</button>'+(ask?'<button type="button" data-a="drop">בלי לשמור</button>':'')+'</div>'}
+function upd(){const s=(k,v)=>{const e=el.querySelector('[data-v="'+k+'"]');if(e&&e.innerHTML!==v)e.innerHTML=v};s('bed',ed.bed);s('wake',ed.wake);s('dur',durE());s('cafH',cafT(ed));s('mealH',mealT(ed));s('cafHs',before(ed.cafH));s('mealHs',before(ed.mealH));for(const k of['bed','wake']){const i=el.querySelector('[data-t="'+k+'"]');if(i&&i!==document.activeElement)i.value=ed[k]}for(const x of line(ed)){const e=el.querySelector('[data-b="'+CSS.escape(x.id)+'"]');if(e)e.textContent=hm(x.b)}}
+const rows=()=>{el.querySelector('#sler').innerHTML=edRows();el.querySelector('#slcs').innerHTML=chips();keep()},nid=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+async function save(){if(saving||!ed)return;const a=document.activeElement;if(a&&el.contains(a)&&a.tagName==='INPUT')a.blur();if(ed.base!=null&&!dirty()){ed=null;store.set('sld',null);if(ask==='x')shut();else pick('night');return}if(!S.db||navigator.onLine===false){told='אין חיבור. הכול נשאר כאן, אפשר לנסות שוב.';foot();return}
+  const cid=S.cid,e=ed,to=ask,r0=rt(),doc={...JSON.parse(body(e)),at:Math.max(Date.now(),(+e.base||0)+1)};doc.since=r0?.since||curN(doc);doc.steps.forEach(x=>{const o=e.steps.find(s=>s.id===x.id);if(o?.own)x.own=1});saving=1;told='';foot();let ok=0;
+  const ref=S.db.doc('clients/'+cid+'/prefs/sleep');
+  try{await slow(e.base==null&&!S.prefs?.sleep?ref.create(doc):ref.swap(doc,e.base));ok=doc}
+  catch(x){if(x?.code==='changed'||x?.code==='exists'){try{const g=await slow(ref.get()),v=g.exists?g.data():null;if(v&&norm(v)&&body(norm(v))===body(e))ok=v;else{e.base=v?.at??null;if(S.cid===cid&&v)S.prefs={...S.prefs,sleep:v};told='השגרה נשמרה בינתיים ממכשיר אחר. שמירה נוספת תחליף אותה.'}}catch{told='השמירה נכשלה. הכול נשאר כאן, אפשר לנסות שוב.'}}else told=refusedMsg(x)||'השמירה נכשלה. הכול נשאר כאן, אפשר לנסות שוב.'}
+  saving=0;if(ok){store.set('sld',null);if(S.cid===cid)S.prefs={...S.prefs,sleep:ok}}if(!isOpen()||ed!==e)return;if(!ok){foot();return}ed=null;toast('השגרה נשמרה ✓');D0='';if(to==='x')shut();else pick('night')}
+function change(e){const t=e.target;if(!ed)return;if(t.dataset.t){if(mn(t.value)!=null){ed[t.dataset.t]=t.value;upd();keep()}else t.value=ed[t.dataset.t];return}if(t.dataset.m){const x=ed.steps.find(s=>s.id===t.dataset.m);if(x){x.m=clamp(t.value,0,180,0);upd();keep()}}}
+function click(e){const ti=e.target.closest('input[type=time]');if(ti){try{ti.showPicker()}catch{}return}
+  const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+  if(k!=null){if(tapA===k&&Date.now()-tapT<350)return;tapA=k;tapT=Date.now();const on=mark(D0,k);b.setAttribute('aria-checked',on);b.querySelector('em').innerHTML=on?V:'';return} // the second tap of a double tap does not take the mark off
+  const[a,x,v]=(b.dataset.a||'').split('|');if(!a)return;
+  if(a==='x'||a==='back')leave(a);
+  else if(a==='n'){D0=x;night.by=1;draw()}
+  else if(a==='know')pick('know');
+  else if(a==='edit'){startEd();pick('edit')}
+  else if(a==='save')save();
+  else if(a==='drop'){const to=ask;store.set('sld',null);ed=null;ask='';if(to==='x'||!rt())shut();else pick('night')}
+  else if(!ed||saving)return;
+  else if(a==='t'){ed[x]=hm(mn(ed[x])+ +v);upd();keep()}
+  else if(a==='h'){ed[x]=x==='cafH'?clamp(ed[x]+ +v,4,14,9):clamp(ed[x]+ +v,1,6,3);upd();keep()}
+  else if(Date.now()-tapT<400&&tapA===a)return; // a double tap adds or removes one, not two
+  else{tapA=a;tapT=Date.now();
+    if(a==='rm'){ed.steps=ed.steps.filter(s=>s.id!==x);rows()}
+    else if(a==='add'){const s=SUG.find(s=>s[0]===x);if(s&&ed.steps.length<MAX&&!ed.steps.some(q=>q.t===x)){ed.steps.push({id:nid(),t:x,m:s[1]});rows()}}
+    else if(a==='own'&&ed.steps.length<MAX){const o=ed.steps.find(s=>s.own&&!String(s.t).trim())||(ed.steps.push({id:nid(),t:'',m:10,own:1}),ed.steps.at(-1));rows();el.querySelector('[data-nm="'+CSS.escape(o.id)+'"]')?.focus()}}}
+// the handle: the other rows move around the one that is held, so the finger never loses it. Arrows do the same from a keyboard
+function dragOn(){let g=null,id=0,ly=0,tm=0;const sync=()=>{const o=[...el.querySelectorAll('.er')].map(r=>r.dataset.id);ed.steps.sort((a,b)=>o.indexOf(a.id)-o.indexOf(b.id));upd()};
+  const mv=()=>{let p,m=0;while((p=g.previousElementSibling)&&ly<(q=>q.top+q.height/2)(p.getBoundingClientRect())){g.after(p);m=1}while((p=g.nextElementSibling)&&ly>(q=>q.top+q.height/2)(p.getBoundingClientRect())){g.before(p);m=1}if(m)sync()};
+  const end=()=>{if(!g)return;g.classList.remove('dg');g=null;clearInterval(tm);keep()};
+  el.addEventListener('pointerdown',e=>{const h=e.target.closest('.gr');if(!h||!ed||g||saving||e.button>0)return;e.preventDefault();g=h.closest('.er');id=e.pointerId;ly=e.clientY;g.classList.add('dg');try{h.setPointerCapture(id)}catch{}
+    tm=setInterval(()=>{const a=el.querySelector('.sh').getBoundingClientRect().bottom+30,z=innerHeight-120;if(!g||!g.isConnected){end();return}if(ly<a)el.scrollTop-=8;else if(ly>z)el.scrollTop+=8;else return;mv()},16)});
+  el.addEventListener('pointermove',e=>{if(!g||e.pointerId!==id)return;ly=e.clientY;mv()});for(const x of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(x,e=>{if(e.pointerId===id)end()});
+  el.addEventListener('keydown',e=>{const h=e.target.closest?.('.gr');if(!h||!ed||e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();const r=h.closest('.er'),o=e.key==='ArrowUp'?r.previousElementSibling:r.nextElementSibling;if(!o)return;if(e.key==='ArrowUp')r.after(o);else r.before(o);sync();keep();h.focus()})}
+// ---------- what helps ----------
+function knowH(){const r=rt();return head('מה עוזר לישון טוב',1)+'<main>'+KB.map(g=>'<details><summary><span>'+g[0]+'</span>'+DOWN+'</summary>'+g[1].map(x=>'<div class="kr"><b>'+x[1]+'</b><p>'+x[2]+'</p>'+(r&&(x[0]==='caff'||x[0]==='meal')?'<p class="me">בשגרה שלי: עד '+n_(x[0]==='caff'?cafT(r):mealT(r))+'</p>':'')+'</div>').join('')+'</details>').join('')+'<p class="dc">קשה לישון כבר כמה שבועות, או שזה פוגע ביום שלך? כדאי לדבר עם רופא.</p></main>'}
+const sig=()=>{const r=rt();return view==='night'&&r?canon([S.prefs.sleep,ticks(D0||today()),caf(D0||today(),r),meal(D0||today()),S.daily?.[addDays(D0||today(),1)]?.sleepH,S.daily?.[addDays(D0||today(),1)]?.sleepQ,Math.floor(Date.now()/6e4),late()]):view};
+const fit=()=>{const e=el.querySelector('.bt'),i=e?.querySelector('i');if(i&&(e.scrollWidth>e.clientWidth+1||i.scrollWidth>i.clientWidth+1||i.getClientRects()[0].width<70))e.classList.add('w')}; // no room between the two hours: under them
+function draw(soft){if(!isOpen())return;if(view==='wait'){if(S.loaded.prefs){view=rt()?'night':'edit';if(view==='edit')startEd()}else{el.innerHTML=head('שינה')+'<main><p class="dc">טוען…</p></main>';return}}else if(soft&&view!=='night')return;
+  if(view==='night'&&!rt()){startEd();view='edit'}if(soft&&(sig()===sigT||Date.now()-ptr<1500))return;
+  const y=el.scrollTop,a=document.activeElement,f=el.contains(a)&&(a.dataset?.k?'[data-k="'+CSS.escape(a.dataset.k)+'"]':a.dataset?.a?'[data-a="'+CSS.escape(a.dataset.a)+'"]':'');el.innerHTML=view==='night'?nightH():view==='edit'?editH():knowH();if(view==='edit')foot();else fit();sigT=sig();el.scrollTop=y;if(f)el.querySelector(f)?.focus({preventScroll:true})}
+// ---------- the way in: the log's line, and one line on the home page in the evening only ----------
+const btn=(t,s)=>'<button type="button" class="slpdo" data-slp="1">'+MOON+'<span>'+t+'<small>'+s+'</small></span><u aria-hidden="true">‹</u></button>';
+function door(){const r=rt();return btn('שגרת השינה שלי',r?'לישון ב-'+n_(r.bed):'מסדרים פעם אחת, לכל הלילות')}
+let hs='';function homeT(){const r=!own()&&S.loaded.prefs&&client()?rt():null;if(!r)return'';const D=curN(r),t=Date.now(),bd=bedAt(D,r),b0=mn(r.bed),L=line(r).map(x=>({...x,s:bd-(b0-x.b)*6e4}));if(t>=bd||t<(L.length?L[0].s:bd)-36e5)return'';
+  const tk=ticks(D),i=L.findIndex(x=>!tk[x.id]&&x.s+Math.max(x.m,10)*6e4>t),x=L[i];return x?btn((t<x.s?'עוד מעט ':'עכשיו ')+esc(x.t),n_(hm(x.b))+', לישון ב-'+n_(r.bed)):btn('לישון ב-'+n_(r.bed),durT(D,r)+', לקום ב-'+n_(r.wake))}
+function home(){let h='';try{h=homeT()}catch{}hs=h;return h?'<div class="card slph">'+h+'</div>':''}
+let c0=null;function beat(){if(document.hidden)return;if(c0!==S.cid){if(c0&&isOpen())shut();c0=S.cid;if(Q[c0]&&S.loaded.prefs)flush()}if(isOpen()){draw(1);return}if(S.tab==='home'&&!S.homeView&&!S.tdEdit&&client()&&$('#main .hero')){let h='';try{h=homeT()}catch{}if(h!==hs)softRender()}}
+setInterval(beat,1000);addEventListener('resize',()=>{if(isOpen()&&view==='night')draw()});document.addEventListener('click',e=>{if(e.target.closest?.('[data-slp]'))open()});
+return{door,home,open}})();
+// ===== sleep: end =====
 const H=window.claude?.hot;
 H?.ready?H.ready(d=>start(d)):start(H?.data??{});
 // BUGREPORT begin (Dec 31): styles are before </body>; how it joins: design-trial/tests/bugreport_patch.py
@@ -4492,5 +4620,63 @@ html #hpanel#hpanel>#asc{position:static;min-height:48px;padding:6px 12px;font-s
 html #hpanel #logout{color:var(--miss,#c2121c)!important}
 </style>
 <!-- PROFILE style end -->
+<style>
+#slp{position:fixed;inset:0;z-index:19;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;outline:0;-webkit-tap-highlight-color:transparent}
+#slp[hidden]{display:none}
+#slp button,#slp select,#slp summary{touch-action:manipulation}
+#slp .sh{position:sticky;top:0;z-index:3;background:linear-gradient(120deg,var(--g1),var(--g2));color:#fff;text-align:center;padding:calc(12px + env(safe-area-inset-top)) 62px 14px;border-radius:0 0 26px 26px!important}
+#slp .sh h1{font-size:23px;font-weight:700;margin:0;line-height:1.5;color:#fff}
+#slp .sx,#slp .sbk{position:absolute;top:calc(8px + env(safe-area-inset-top));height:44px;min-width:44px;padding:0;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#slp .sx{left:calc(8px + env(safe-area-inset-left))}#slp .sbk{right:calc(12px + env(safe-area-inset-right));font-size:16px;font-weight:500}
+#slp .sx::before{content:"";position:absolute;inset:7px;background:rgb(255 255 255/.18);border-radius:50%!important}
+#slp .sx svg{position:relative;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+#slp main{max-width:560px;margin:0 auto;padding:14px 14px calc(28px + env(safe-area-inset-bottom))}
+#slp main.ed{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+#slp section{background:var(--card);border-radius:20px!important;padding:12px 16px;margin:0 0 12px}
+#slp h2{font-size:18px;font-weight:700;margin:0;line-height:1.35;color:var(--ink)}
+#slp small{display:block;font-size:14.5px;line-height:1.35;color:var(--mut)}
+#slp .r{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+#slp .lk{border:0;background:none;color:var(--acc);font-weight:600;font-size:16px;min-height:44px;padding:0 4px;cursor:pointer;flex:none}
+#slp .sg{display:flex;gap:4px;margin:0 0 12px;padding:4px;background:var(--card);border-radius:22px!important}
+#slp .sg button{flex:1;min-height:44px;border:0;background:none;color:var(--mut);font-size:16px;font-weight:600;border-radius:18px!important;cursor:pointer}
+#slp .sg [aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+#slp .bt{display:flex;align-items:center;gap:12px;text-align:center;padding:4px 0}#slp .bt b{display:block;font-size:34px;font-weight:300;line-height:1.2;color:var(--ink)}
+#slp .bt i{flex:1;font-style:normal;color:var(--acc);font-weight:600;font-size:15px;padding-bottom:6px;margin-top:8px;border-bottom:2px solid var(--acc)}
+#slp .bt.w{flex-wrap:wrap;justify-content:space-around}#slp .bt.w i{order:3;flex:1 1 100%;border-top:2px solid var(--acc);border-bottom:0;padding:6px 0 0;margin:0}
+#slp .dy{border-top:1px solid var(--line);margin-top:8px;padding-top:9px;text-align:center}
+#slp .st{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:6px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:start;font-size:17px;cursor:pointer}
+#slp div.st{cursor:default}
+#slp .st>.num:first-child{min-width:50px;color:var(--mut);font-size:16px;flex:none}#slp .st>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500;line-height:1.3}
+#slp .st.nw>.num:first-child{color:var(--acc);font-weight:700}#slp .st.nw>span:nth-child(2){font-weight:700}
+#slp .st em{width:30px;height:30px;flex:none;border:1.5px solid var(--mut);border-radius:50%!important;display:grid;place-items:center;color:var(--onacc)}#slp .st em svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+#slp .st[aria-checked=true] em{background:var(--acc);border-color:var(--acc)}
+#slp .tp{border-top:1px solid var(--line);padding-top:10px;margin:2px 0 0;font-size:14.5px;line-height:1.4;color:var(--mut)}
+#slp .go{width:100%;border:0;background:var(--card);border-radius:20px!important;min-height:58px;padding:8px 16px;margin:0 0 12px;color:var(--ink);font-size:17px;font-weight:600;text-align:start;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer}#slp .go u{text-decoration:none;color:var(--acc);font-size:22px;line-height:1}
+#slp .tw{display:flex;text-align:center;padding:12px 0}#slp .tw>div{flex:1 1 0;min-width:0;padding:0 6px}#slp .tw>div+div{border-inline-start:1px solid var(--line)}
+#slp .tv{position:relative;display:block;font-size:36px;font-weight:300;line-height:1.25;min-height:46px;color:var(--ink);cursor:pointer}#slp .tv.s{font-size:26px;font-weight:500;min-height:36px;cursor:default}
+#slp .tv input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
+#slp .tv:focus-within{outline:2px solid var(--acc);outline-offset:2px;border-radius:12px!important}
+#slp .pm{display:flex;justify-content:center;gap:10px;margin-top:6px}#slp .pm button{width:56px;height:46px;border:0;border-radius:14px!important;background:var(--field);color:var(--acc);font-size:26px;line-height:1;cursor:pointer}
+#slp .ds{text-align:center;color:var(--acc);font-weight:600;font-size:15px;border-top:1px solid var(--line);margin:0 16px;padding-top:9px}
+#slp .er{display:flex;align-items:center;gap:8px;min-height:60px;border-top:1px solid var(--line);background:var(--card)}
+#slp .er>div{flex:1;min-width:0;font-size:17px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+#slp .er input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px!important;background:var(--field);color:var(--ink);padding:0 10px;font-size:16px;box-sizing:border-box;margin:7px 0 3px}
+#slp .er select{flex:none;width:5.4em;min-height:44px;border:1px solid var(--line);border-radius:12px!important;background:var(--field);color:var(--ink);padding:0 6px;font-size:16px;text-align:center}
+#slp .gr,#slp .rx{flex:none;width:44px;height:48px;padding:0;border:0;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer}#slp .gr{touch-action:none;cursor:grab;margin-inline-start:-10px}#slp .rx{font-size:24px;margin-inline-end:-10px}
+#slp .gr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#slp .er.dg{position:relative;z-index:2;box-shadow:0 6px 22px -6px rgb(0 0 0/.45);border-radius:14px!important;border-color:transparent}
+#slp .slc{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding:12px 0 4px}#slp .slc button{border:1px solid var(--line);border-radius:22px!important;min-height:44px;padding:6px 14px;background:none;color:var(--acc);font-weight:600;font-size:16px;cursor:pointer}
+#slp .sv{position:fixed;inset-inline:0;bottom:0;z-index:3;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom))}#slp .sv p{margin:0 0 8px;text-align:center;font-weight:600;font-size:16px}
+#slp .sv>div{display:flex;gap:10px;max-width:532px;margin:0 auto}#slp .sv button{flex:1;min-height:50px;border-radius:25px!important;border:1px solid var(--acc);background:none;color:var(--acc);font-size:17px;font-weight:600;cursor:pointer}#slp .sv .p{border:0;background:linear-gradient(120deg,var(--acc),var(--btn2));color:var(--onacc)}#slp .sv button:disabled{opacity:.6}
+#slp details{background:var(--card);border-radius:20px!important;margin:0 0 12px;padding:0 16px}#slp summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:58px;font-size:18px;font-weight:700;cursor:pointer;list-style:none;color:var(--ink)}#slp summary::-webkit-details-marker{display:none}#slp summary svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--acc);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}#slp details[open] summary svg{transform:rotate(180deg)}
+#slp .kr{border-top:1px solid var(--line);padding:11px 0 13px}#slp .kr b{display:block;font-size:17px;font-weight:600;line-height:1.35}#slp .kr p{margin:2px 0 0;font-size:16.5px;line-height:1.5;color:var(--ink)}#slp .kr p.me{color:var(--acc);font-weight:600;font-size:15.5px}
+#slp .dc{font-size:15px;line-height:1.5;color:var(--mut);margin:4px 6px 0}
+#slp button:focus-visible,#slp summary:focus-visible,#slp select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}#slp .sh button:focus-visible{outline-color:#fff;outline-offset:-2px}
+html .slpdo{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 0;border:0;background:none;color:var(--ink);text-align:start;font-size:16.5px;line-height:1.3;cursor:pointer}
+.slpdo>span{flex:1;min-width:0;font-weight:600}.slpdo small{display:block;font-size:15px;font-weight:400;color:var(--mut);margin-top:2px}.slpdo u{text-decoration:none;color:var(--acc);font-size:22px;line-height:1;flex:none}
+.slpdo i{width:42px;height:42px;flex:none;border-radius:50%!important;background:var(--field);color:var(--acc);display:grid;place-items:center}.slpdo i svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.card.slph{padding:2px 16px}.slph .slpdo>span{font-size:18px}
+@media (prefers-reduced-motion:reduce){#slp summary svg{transition:none}}
+</style>
 </body>
 </html>
