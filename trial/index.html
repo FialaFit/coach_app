@@ -1105,6 +1105,8 @@ function sessionFor(dayKey){
 // every change is kept on the phone (WQ: path -> workout) until the server confirms it: a dropped connection, another workout
 // picked right away, or the phone closing the app loses nothing, and it goes up by itself later
 let wqKept=true,saving=false,saveT,saveWait=0,WQ=store.get('wq',null)||{};
+const RW=new Map(); // Dec 31: workouts held back (out of range, or refused by the server) as they are now; any change to them lets them go again
+const wOut=d=>{if((d.ex||[]).length>200)return'ex';for(const e of d.ex||[]){if((e.sets||[]).length>200)return'sets';for(const s of e.sets||[]){const f=['kg','reps'].find(f=>sOut(f,s[f]));if(f)return f}}return null};
 const wPath=(cid,id)=>'clients/'+cid+'/sessions/'+id,wPend=(cid,id)=>!!WQ[wPath(cid,id)],wAny=()=>Object.keys(WQ).length>0;
 const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort((a,b)=>a[0]<b[0]?-1:1)):v); // the database returns fields in another order
 function putSession(cid,sid,data){if(cid!==S.cid)return;const x={id:sid,...JSON.parse(JSON.stringify(data))},i=S.sessions.findIndex(s=>s.id===sid);if(i<0)S.sessions.push(x);else S.sessions[i]=x}
@@ -1135,8 +1137,9 @@ function withPending(cid,list){for(const p of Object.keys(WQ)){const a=p.split('
 // leaving the app (switching apps, locking the phone) saves what's waiting at once, rather than after the short delay
 const flushWorkout=()=>{if(wAny())save()};addEventListener('online',()=>{saveWait=0;flushWorkout()});document.addEventListener('visibilitychange',()=>{if(document.hidden)flushWorkout()});addEventListener('pagehide',flushWorkout);
 async function save(){
-  clearTimeout(saveT);if(!S.db||saving)return;const p=Object.keys(WQ).find(k=>S.clients[k.split('/')[1]]);if(!p)return;
+  clearTimeout(saveT);if(!S.db||saving)return;const p=Object.keys(WQ).find(k=>S.clients[k.split('/')[1]]&&RW.get(k)!==WQ[k]);if(!p)return;
   saving=true;const d=WQ[p];let ok=false;
+  {const o=wOut(d);if(o){RW.set(p,d);saving=false;sync('לא נשמר: '+rLab(o)+' מחוץ לטווח');if(Object.keys(WQ).some(k=>S.clients[k.split('/')[1]]&&RW.get(k)!==WQ[k]))saveT=setTimeout(save,400);return}}
   try{const ref=S.db.doc(p);let m=null;
     for(let n=0;n<5&&!m;n++){const g=await ref.get();
       if(!g.exists){try{await ref.create(d);m=d}catch(e){if(e?.code!=='exists')throw e}continue} // another phone made this workout just now: read it and join
@@ -1146,6 +1149,7 @@ async function save(){
       if(m!==d){const [,cid,,sid]=p.split('/');putSession(cid,sid,m);if(S.cur&&S.cur.id===sid&&(S.cur._cid||S.cid)===cid){const c=JSON.parse(JSON.stringify({id:sid,...m}));c._cid=cid;S.cur=c;if(S.tab==='workout')softRender()}}} // show what the other phone added
     sync(wAny()?'שומר…':'נשמר ✓')}
   catch(e){if(WQ[p]===d){delete WQ[p];WQ[p]=d} // to the end of the line, so one refused workout doesn't hold up the others
+    if(e?.code==='23514'){RW.set(p,d);toast(refusedMsg(e));sync('לא נשמר: ערך מחוץ לטווח');saving=false;if(Object.keys(WQ).some(k=>S.clients[k.split('/')[1]]&&RW.get(k)!==WQ[k]))saveT=setTimeout(save,400);return} // the server won't take it as it is: kept here until the client changes it
     if(!saveWait)toast(e?.code==='quota_exceeded'?'אין מקום לשמור: '+e.message:!wqKept?'אין חיבור, ובטלפון אין מקום לשמור. כדאי להשאיר את האפליקציה פתוחה עד שהחיבור יחזור':'אין חיבור כרגע. האימון שמור בטלפון ויעלה לבד כשהחיבור יחזור');
     saveWait=Math.min(30000,(saveWait||1500)*2);sync(wqKept?'שמור בטלפון':'עוד לא נשמר')}
   saving=false;if(wAny())saveT=setTimeout(save,ok?400:saveWait);
@@ -1257,7 +1261,7 @@ function setRow(e,s,j,prev,pr){
 }
 // a set value that can't be read gets a line under the set with an example; it stays until the value is fixed (Dec 29, was a 2-second toast)
 const SB_EX={kg:'62.5',reps:'8'};
-const sbadLine=s=>{const f=setBad(s);return f?'<div class="nbad small sbad" role="alert">צריך מספר ב'+(f==='kg'?'ק״ג':'חזרות')+', למשל '+SB_EX[f]+'</div>':''};
+const sbadLine=s=>{const f=setBad(s);return !f?'':sOut(f,s[f])?'<div class="nbad small sbad" role="alert">'+(f==='kg'?'משקל':'חזרות')+' '+rTxt(RLIM['sessions.'+f])+'</div>':'<div class="nbad small sbad" role="alert">צריך מספר ב'+(f==='kg'?'ק״ג':'חזרות')+', למשל '+SB_EX[f]+'</div>'};
 function refreshSet(i,j){
   const e=S.cur.ex[i],prev=prevFor(e.n,S.cur.day,S.cur.id);
   const row=$('section[data-e="'+i+'"] .set[data-s="'+j+'"]');if(!row)return;requestAnimationFrame(()=>fitSets(row));
@@ -1548,7 +1552,7 @@ function pushRow(){const P=PUSH();if(!P)return'';const st=P.state();if(st==='on'
   return'<div class="pushrow card" id="pushrow"><div class="small">'+t+'</div><div class="pushbtns">'+(st==='off'?'<button class="btn pri" id="pushon">הפעלת התראה</button>':'')+
     (st!=='busy'?'<button class="lnk small" data-pushhide="'+st+'">'+(st==='off'?'לא עכשיו':'הבנתי')+'</button>':'')+'</div></div>'}
 // a set field that no history, record or graph could read ("80..5", "8-10"); minus is allowed only in the weight (an assisted machine)
-const setBad=s=>['kg','reps'].find(f=>String(s[f]??'').replace(NUMWS,'')!==''&&(num(s[f])==null||f==='reps'&&num(s[f])<0));
+const setBad=s=>['kg','reps'].find(f=>String(s[f]??'').replace(NUMWS,'')!==''&&(num(s[f])==null||f==='reps'&&num(s[f])<0||sOut(f,s[f])));
 $('#main').addEventListener('change',ev=>{const t=ev.target;if(S.tab==='daily'&&t.dataset&&t.dataset.k)dBadAt(t)});
 $('#main').addEventListener('change',ev=>{const t=ev.target;if(S.tab!=='workout'||!S.cur||!t.dataset.f)return;const i=+t.closest('[data-e]').dataset.e,j=+t.closest('[data-s]').dataset.s,s=S.cur.ex[i].sets[j];
   if(s.done&&setBad(s)){s.done=false;dirty();refreshSet(i,j)}}); // a done set changed into something unreadable
@@ -2083,7 +2087,7 @@ function todoEdit(){const D=S.tdDraft;
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset)return;if(t.dataset.tde!=null&&S.tdDraft){const x=S.tdDraft[+t.dataset.tde];if(x)x.t=t.value}else if(t.id==='tdnew')S.tdNewTxt=t.value});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t||t.id!=='tdnew')return;e.preventDefault();const b=document.querySelector('[data-tdadd]');if(b)b.click()});
 async function saveTodo(date,doc){if(!S.db){toast('אין חיבור לשמירה');return}const cid=S.cid,prev=S.todo[date]||{};S.todo[date]=doc;keepScroll(render);
-  try{await todoPut(cid,date,prev,doc)}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}}
+  try{await todoPut(cid,date,prev,doc)}catch(e){toast(refusedMsg(e)||'השמירה נכשלה, אפשר לנסות שוב')}}
 // Two phones ticking the day's tasks at the same moment (Dec 31): only what this phone changed (its ticks, its own list, the rest) is put on
 // the server's day, which is written only if nobody saved it since it was read (its 'at' unchanged); else read and join again.
 async function todoPut(cid,date,prev,doc){const ref=S.db.doc('clients/'+cid+'/todo/'+date),pd=prev.done||{},nd=doc.done||{};
@@ -2366,9 +2370,21 @@ $('#main').addEventListener('input',ev=>{
 // a number field that holds something else, or less than zero: said at the field, and nothing is saved. Every way to save goes through here
 const DB_EX={weight:'82.5',protein:'160',carbs:'250',fat:'70',steps:'9000',sleepH:'7.5'};
 const dBadLine=k=>'<div class="nbad small" role="alert" data-nb="'+k+'">צריך מספר, למשל '+(DB_EX[k]||'7')+'</div>';
-function dBadAt(t){const k=t.dataset.k,q=QS.find(x=>x[1]===k);if(!q||q[0]!=='num')return;const v=String(t.value||''),bad=v.replace(NUMWS,'')!==''&&noNum(v);const l=t.parentElement.querySelector('.nbad[data-nb="'+k+'"],.nbad');
-  if(bad&&!l){t.insertAdjacentHTML('afterend',dBadLine(k));t.setAttribute('aria-invalid','true')}else if(!bad&&l){l.remove();t.removeAttribute('aria-invalid')}}
-function dBad(){const v=S.dailyDraft,bads=QS.filter(q=>q[0]==='num'&&applies(q[1],v)&&v[q[1]]!=null&&String(v[q[1]]).replace(NUMWS,'')!==''&&noNum(v[q[1]]));if(!bads.length)return false;
+// Dec 31: the same limits as the server (supabase/checks_dec31.sql), checked on the phone before saving; a save the server refuses names the value and the range
+const RLIM={'daily.weight':[20,400,'ק״ג'],'daily.protein':[0,2000,'גרם'],'daily.carbs':[0,3000,'גרם'],'daily.fat':[0,1000,'גרם'],'daily.steps':[0,200000,''],'daily.sleepH':[0,24,'שעות'],'sessions.kg':[-500,2000,'ק״ג'],'sessions.reps':[0,10000,'']};
+const RLAB={kg:'המשקל בסט',reps:'מספר החזרות',ex:'מספר התרגילים',sets:'מספר הסטים'};
+const rLab=k=>RLAB[k]||((QS.find(q=>q[1]===k)||[])[2]||k).replace(/\s*\(.*\)$/,'');
+const rTxt=r=>'בין '+r[0].toLocaleString('en-US')+' ל-'+r[1].toLocaleString('en-US')+(r[2]?' '+r[2]:'');
+const dOut=(k,v)=>{const r=RLIM['daily.'+k];if(!r)return false;const n=k==='steps'?stepsN(v):num(v);return n!=null&&(n<r[0]||n>r[1])};
+const sOut=(f,v)=>{const r=RLIM['sessions.'+f];if(!r)return false;const n=num(v);return n!=null&&(n<r[0]||n>r[1])};
+const dRangeLine=k=>'<div class="nbad small" role="alert" data-nb="'+k+'">צריך מספר '+rTxt(RLIM['daily.'+k])+'</div>';
+function refusedMsg(e){if(!e||e.code!=='23514')return'';const m=/impossible value (\w+) (\w+)=(-?[\d.]+)/.exec(e.message||'');
+  if(m){const r=RLIM[m[1]+'.'+m[2]];return rLab(m[2])+' '+m[3]+' לא נשמר: '+(r?'צריך מספר '+rTxt(r):'הערך מחוץ לטווח האפשרי')+'. אפשר לתקן ולשמור שוב'}
+  return(e.hint||'הנתון לא נשמר')+'. אפשר לתקן ולשמור שוב'}
+function dBadAt(t){const k=t.dataset.k,q=QS.find(x=>x[1]===k);if(!q||q[0]!=='num')return;const v=String(t.value||''),nn=v.replace(NUMWS,'')!==''&&noNum(v),h=nn?dBadLine(k):dOut(k,v)?dRangeLine(k):'';let l=t.parentElement.querySelector('.nbad[data-nb="'+k+'"],.nbad');
+  if(h&&l&&l.outerHTML!==h){l.remove();l=null}
+  if(h&&!l){t.insertAdjacentHTML('afterend',h);t.setAttribute('aria-invalid','true')}else if(!h&&l){l.remove();t.removeAttribute('aria-invalid')}}
+function dBad(){const v=S.dailyDraft,bads=QS.filter(q=>q[0]==='num'&&applies(q[1],v)&&v[q[1]]!=null&&String(v[q[1]]).replace(NUMWS,'')!==''&&(noNum(v[q[1]])||dOut(q[1],v[q[1]])));if(!bads.length)return false;
   // each unreadable number keeps its own line (Dec 30: saving with two removed the second one's line); the page goes to the first
   bads.forEach(q=>{const f=document.querySelector('#main [data-k="'+q[1]+'"]');if(f)dBadAt(f)});
   const f=document.querySelector('#main [data-k="'+bads[0][1]+'"]');if(f){f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return true}
@@ -2411,7 +2427,7 @@ async function saveDaily(b,away){ // away: the page is about to leave the daily 
   S.daily[_date]=saved;if(away)toast('היומן נשמר ✓');
     if(S.dailyDraft&&S.dailyDraft._cid===_cid&&S.dailyDraft._date===_date&&JSON.stringify(S.dailyDraft)!==was){b.disabled=false;b.textContent='שמירה';dMark();if(!away)toast('היומן נשמר ✓');return true} // typed something more while it was saving: keep it, still marked as unsaved
     S.dSavedAt=Date.now();S.dSavedFor=_cid+'|'+_date;S.dailyDraft=null;{const ld=store.get('dd',null);if(ld&&ld.cid===_cid&&ld.date===_date)store.set('dd',null)}snap();if(S.tab==='daily')keepScroll(renderDaily);return true}
-  catch(e){toast('השמירה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שמירה';return false}
+  catch(e){toast(refusedMsg(e)||'השמירה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שמירה';if(e?.code==='23514'&&S.tab==='daily')setTimeout(dBad,0);return false}
 }
 
 // ---------- CHECK-IN ----------
@@ -2527,10 +2543,12 @@ async function saveCheckin(b){
   const mine=_base&&JSON.stringify(d.media||[])===JSON.stringify(_base.media||[])?prev.media||[]:d.media||[]; // photos not touched here: the ones that are saved now
   const media=mine.map(x=>x.q&&stopped.has(x.q)?((prev.media||[]).find(y=>y.kind===x.kind&&!y.q)||x):x);
   const out={week:_wk,savedAt:Date.now(),media,feedback:prev.feedback||''};CIQ.forEach(([k])=>{const v=(d[k]||'')===(_base?.[k]||'')?prev[k]:d[k];if(v)out[k]=v}); // an answer not touched here stays as it is saved now
+  if(prev.savedAt){const u={...(prev.upd||{})},ts=out.savedAt,mk=a=>JSON.stringify((a||[]).map(x=>(x.kind||'')+':'+(x.id||x.q||x.url||'')).sort()); // sent before: mark what this send changes
+    CIQ.forEach(([k])=>{if((out[k]||'')!==(prev[k]||''))u[k]=ts});if(mk(out.media)!==mk(prev.media))u.media=ts;if(Object.keys(u).length)out.upd=u}
   await S.db.doc('clients/'+_cid+'/checkins/'+_wk).set(out);S.checkins[_wk]=out;
     if(S.ciDraft&&S.ciDraft._cid===_cid&&S.ciDraft._wk===_wk&&JSON.stringify(S.ciDraft)!==was){b.disabled=false;b.textContent='שליחת הצ\'ק אין';toast('הצ\'ק אין נשלח ✓'+(ciSent[uk]&&CIQ.every(([k])=>(S.ciDraft[k]||'')===(out[k]||''))?'':' מה שנכתב אחרי הלחיצה עוד לא נשלח'));return}
     if(!ciUp[uk])delete UPS['ci|'+uk];S.ciDraft=null;ciForget(_cid,_wk);snap();setTimeout(ckSweep,500);toast('הצ\'ק אין נשלח ✓'+(ciUp[uk]?' הקובץ שעוד עולה יתווסף אליו לבד':''));keepScroll(renderCheckin)}
-  catch(e){delete ciSent[uk];toast('השליחה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שליחת הצ\'ק אין'}
+  catch(e){delete ciSent[uk];toast(refusedMsg(e)||'השליחה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שליחת הצ\'ק אין'}
 }
 
 // ---------- COACH ----------
@@ -2807,6 +2825,10 @@ function ciWeekStats(daily,sessions,wk){
   const to=addDays(wk,6),w=avgOf(dvals(daily,wk,to,'weight')),st=avgOf(dvals(daily,wk,to,'steps')),logs=[...Array(7)].filter((_,i)=>daily[addDays(wk,i)]).length,tr=sessions.filter(x=>x.date>=wk&&x.date<=to&&sDone(x)).length;
   return'<div class="small" style="margin-top:4px">משקל ממוצע <b class="num">'+(w!=null?fmt(w):'–')+'</b> · צעדים <b class="num">'+(st!=null?fmtN(st):'–')+'</b> · אימונים <b class="num">'+tr+'</b> · יומן <b class="num">'+logs+'/7</b></div>';
 }
+const updT=t=>{const d=new Date(t);return heDate(ymd(d))+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const updPill=t=>t?' <span class="pill mid upd">עודכן '+esc(updT(t))+'</span>':'';
+const updLast=ci=>Math.max(0,...Object.values(ci.upd||{}).map(Number).filter(isFinite)); // the client's last change after the first send
+const updAfter=ci=>{const u=updLast(ci);return u>0&&u>(typeof ci.handled==='number'?ci.handled:0)}; // changed after the coach handled it (or never handled)
 function cCi(id,s){
   const cis=Object.entries(s.cd.checkins).map(([k,x])=>({...x,week:isYmd(x.week)?x.week:k})).filter(x=>isYmd(x.week)&&ciHas(x)).sort((a,b)=>b.week.localeCompare(a.week));let h='';
   if(!cis.length)return'<div class="card muted">עוד אין צ\'ק אינים. כשהמתאמן ישלח, הם יופיעו כאן עם התמונות, התשובות ומקום למשוב שלך.</div>';
@@ -2819,10 +2841,11 @@ function cCi(id,s){
       [['front','מקדימה'],['side','מהצד'],['back','מאחור']].map(([k,l])=>'<div class="small muted" style="margin-top:8px">'+l+'</div><div class="cmp2"><div class="ph">'+img(A,k)+'</div><div class="ph">'+img(B,k)+'</div></div>').join('')+
       '<div class="cmp2 small muted" style="text-align:center"><span>שבוע '+heDate(ciA)+'</span><span>שבוע '+heDate(ciB)+'</span></div></div>';
   }
-  h=cis.map((ci,k)=>{const fb=ciDone(ci),open=k===0||!fb||ciOpen.has(ci.week);return'<details class="card cid" data-ciw="'+esc(ci.week)+'"'+(open?' open':'')+'><summary class="hrow"><b>השבוע שמתחיל ב-'+esc(heDate(ci.week))+'</b>'+(ciPart(ci)?'<span class="pill mid">חלקי</span>':'')+(fb?'<span class="pill up">טופל ✓</span>':'<span class="pill mid">מחכה לטיפול</span>')+'</summary>'+ciWeekStats(s.cd.daily,s.cd.sessions,ci.week)+
+  h=cis.map((ci,k)=>{const fb=ciDone(ci),open=k===0||!fb||ciOpen.has(ci.week);return'<details class="card cid" data-ciw="'+esc(ci.week)+'"'+(open?' open':'')+'><summary class="hrow"><b>השבוע שמתחיל ב-'+esc(heDate(ci.week))+'</b>'+(ciPart(ci)?'<span class="pill mid">חלקי</span>':'')+(fb?'<span class="pill up">טופל ✓</span>':'<span class="pill mid">מחכה לטיפול</span>')+(updAfter(ci)?'<span class="pill mid upd">עודכן</span>':'')+'</summary>'+ciWeekStats(s.cd.daily,s.cd.sessions,ci.week)+
+    (ci.upd?.media?'<div class="small muted" style="margin-top:8px">תמונות'+updPill(ci.upd.media)+'</div>':'')+
     ((ci.media||[]).filter(x=>x.kind!=='video').length?'<div class="photos" style="margin-top:8px">'+ci.media.filter(x=>x.kind!=='video').map(p=>'<div class="ph"><img alt="" src="'+esc(mediaUrl(p))+'"></div>').join('')+'</div>':'')+
     (ci.media||[]).filter(x=>x.kind==='video').map(x=>'<video controls playsinline preload="metadata" style="width:100%;margin-top:8px;border-radius:12px" src="'+esc(mediaUrl(x))+'"></video>').join('')+
-    CIQ.filter(([k])=>ci[k]).map(([k,l])=>'<div class="q"><div class="small muted">'+esc(l)+'</div><div style="white-space:pre-wrap">'+esc(ci[k])+'</div></div>').join('')+
+    CIQ.filter(([k])=>ci[k]||ci.upd?.[k]).map(([k,l])=>'<div class="q" data-cq="'+k+'"><div class="small muted">'+esc(l)+updPill(ci.upd?.[k])+'</div>'+(ci[k]?'<div style="white-space:pre-wrap">'+esc(ci[k])+'</div>':'<div class="muted">התשובה נמחקה</div>')+'</div>').join('')+
     '<div class="hrow" style="justify-content:flex-start;margin-top:12px">'+(fb?'<button class="btn sm" data-ciundo="'+esc(ci.week)+'">ביטול הסימון</button>':'<button class="btn pri" data-cidone="'+esc(ci.week)+'">טופל</button>')+'</div>'+
     '</details>'}).join('')+h;
   return h;
