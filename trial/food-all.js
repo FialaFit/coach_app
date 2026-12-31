@@ -12,14 +12,15 @@ F.kc=(p,c,f)=>p==null||c==null||f==null?null:Math.round(p*4+c*4+f*9);
 F.val=(it,k)=>{const v=n1(it.v&&it.v[k]);return v==null?null:v*(it.g||0)/100};
 // sum of a list: the total, and how many foods have no value for this nutrient
 F.sum=(items,k)=>{let s=0,miss=0,n=0;for(const it of items){const v=F.val(it,k);if(v==null)miss++;else{s+=v;n++}}return{s,miss,n}};
-F.tot=items=>{const o={};for(const k of F.NK){const x=F.sum(items,k);o[k]=x.n?x.s:(items.length?null:0);o['_'+k]=x.miss}return o};
+F.ate=d=>(d?.items||[]).some(i=>i.m!=='dr'); // food was logged that day: a cup of coffee alone does not keep the streak or fill the daily log
+F.tot=items=>{items=items.filter(i=>!i.nv);const o={};for(const k of F.NK){const x=F.sum(items,k);o[k]=x.n?x.s:(items.length?null:0);o['_'+k]=x.miss}return o};
 
 // ---------- Hebrew search ----------
 const FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
 const norm=F.norm=s=>String(s??'').toLowerCase().replace(/[\u0591-\u05C7]/g,'').replace(/["'׳״`´’‘”“]/g,'').replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/וו/g,'ו').replace(/יי/g,'י').replace(/[^0-9a-z\u05d0-\u05ea%.]+/g,' ').trim();
 const stem=w=>w.length>4?w.replace(/(ימ|ות|ה|ת)$/,''):w.length>3?w.replace(/[הת]$/,''):w;
 const SIZE={'מדיומ':'M','בינונית':'M','בינוני':'M','m':'M','גדולה':'L','גדול':'L','לארג':'L','l':'L','קטנה':'S','קטנ':'S','סמול':'S','s':'S','xl':'XL','ענקית':'XL'};
-const UW={'גרמ':'g','גר':'g','ג':'g','g':'g','קילו':'kg','קג':'kg','kg':'kg','מל':'g','ליטר':'kg','יחידה':'יחידה','יחידות':'יחידה','יח':'יחידה','כפ':'כף','כפות':'כף','כפית':'כפית','כפיות':'כפית','כוס':'כוס','כוסות':'כוס','פרוסה':'פרוסה','פרוסות':'פרוסה','פרוסת':'פרוסה','כוסת':'כוס','גביע':'גביע','גביעימ':'גביע'};
+const UW={'גרמ':'g','גר':'g','ג':'g','g':'g','קילו':'kg','קג':'kg','kg':'kg','מל':'ml','ml':'ml','מיליליטר':'ml','ליטר':'lt','ליטרימ':'lt','יחידה':'יחידה','יחידות':'יחידה','יח':'יחידה','כפ':'כף','כפות':'כף','כפית':'כפית','כפיות':'כפית','כוס':'כוס','כוסות':'כוס','פרוסה':'פרוסה','פרוסות':'פרוסה','פרוסת':'פרוסה','כוסת':'כוס','גביע':'גביע','גביעימ':'גביע'};
 const NUMW={'חצי':.5,'רבע':.25,'אחד':1,'אחת':1,'שני':2,'שתי':2,'שניימ':2,'שתימ':2,'שלוש':3,'שלושה':3,'ארבע':4,'ארבעה':4,'חמש':5,'חמישה':5,'שש':6};
 // "200 גרם אורז מבושל", "2 ביצים", "ביצה מדיום": the amount is taken out of the text, the rest is searched
 F.parse=txt=>{let q=null,u=null,size=null;const out=[];let s=' '+norm(String(txt??'').replace(/½/g,' 0.5 ').replace(/¼/g,' 0.25 ').replace(/(\d),(\d)/g,'$1.$2').replace(/(\d)([^\d.%\s])/g,'$1 $2'))+' ';
@@ -80,27 +81,27 @@ const LQ=[
   {r:/^(וודקה|ויסקי|וויסקי|רום(?= |,|$)|ג'ין(?= |,|$)(?! וטוניק)|ערק|עראק|טקילה(?! סאנ)|ברנדי|קוניאק)|\b(vodka|whisky|whiskey|rum|gin|tequila|brandy|arak)\b/i,d:n=>/ויסקי|ג'ין|whisk|\bgin\b/i.test(n)?.95:.96,z:[['כוסית',30]],lo:150,hi:350},
   {r:/^יין|^משקה אלכוהולי, יין|שמפניה|פרוסקו|קאווה|\bwine\b/i,d:n=>/מבעבע|מוגז|שמפניה|פרוסקו|קאווה|sparkling/i.test(n)?1:/קינוח/.test(n)?1.05:/saki|אורז/i.test(n)?.98:.99,z:[['כוס יין',150],['בקבוק',750]],lo:0,hi:200},
   {r:/^(קוקטייל(?! פירות)|מוחיטו|מרטיני|טקילה סאנ|ג'ין וטוניק|ערק|משקה אלכוהולי|סיידר)|\b(cocktail|cider|sangria)\b/i,d:1.03,a:1,z:[GL],lo:0,hi:260},
-  {r:/^(בירה שחורה|משקה מאלט|נשר מאלט|מאלט)|\bmalt\b/i,d:sw,a:1,z:SODA,lo:0,hi:80},
+  {bv:1,r:/^(בירה שחורה|משקה מאלט|נשר מאלט|מאלט)|\bmalt\b/i,d:sw,a:1,z:SODA,lo:0,hi:80},
   {r:/^בירה|\bbeer\b/i,d:1.01,z:BR,lo:0,hi:80},
-  {r:/^משקה.*אנרגיה|רד בול|מונסטר|\b(energy drink|red bull|monster|energy ultra|xl energy)\b/i,d:(n,k)=>k!=null&&k<=20||k==null&&ZERO.test(n)?1:1.07,z:EN,lo:0,hi:90,b:1},
+  {bv:1,r:/^משקה.*אנרגיה|רד בול|מונסטר|\b(energy drink|red bull|monster|energy ultra|xl energy)\b/i,d:(n,k)=>k!=null&&k<=20||k==null&&ZERO.test(n)?1:1.07,z:EN,lo:0,hi:90,b:1},
   {r:/^(משקה|שייק).*(יוגורט|פרוביוטי)| משקה יוגורט|^יוגורט.*(לשתי|לאסי|איירן|רוו?יון)|^(אקטימל|דנאקול|דנכול|איירן|לאסי|קפיר|רוו?יון|גיל(?= |,|$))|\b(ayran|kefir|lassi)\b|\bdrink(able|ing)? yog|\byogh?urt drink/i,d:1.04,a:1,z:[GL],lo:20,hi:160,w:1},
   {r:/^(יוגורט|לבן(?= *\d| *$| *,| בטעם))|\byogh?urt\b/i,d:1.04,z:[],lo:20,hi:200,w:1},
   {r:/^(\S+ )?(משקה|חלב|בריסטה) .*(שי?בולת|כוסמין)|\boat.*(milk|drink|barista)/i,d:1.03,z:[GL,LT],lo:0,hi:150},
   {r:/^(משקה|חלב|barista).*(שקדים|אגוזי|קשיו)|\balmond.*(milk|drink|breeze)/i,d:.99,a:n=>/שקדים|almond/i.test(n)?0:1,z:[GL,LT],lo:0,hi:150},
   {r:/^(משקה|חלב) אורז|\brice (milk|drink)\b|^\S+ משקה אורז/i,d:1.06,z:[GL,LT],lo:0,hi:150},
   {r:/^(משקה|חלב|בריסטה).*סויה|\bsoy.*(milk|drink)|^\S+ בריסטה סויה/i,d:1.04,z:[GL,LT],lo:0,hi:150},
-  {r:/^(מי|משקה) קוקוס|\bcoconut (water|drink)\b/i,d:1.01,z:[GL],lo:0,hi:80},
+  {bv:1,r:/^(מי|משקה) קוקוס|\bcoconut (water|drink)\b/i,d:1.01,z:[GL],lo:0,hi:80},
   {r:/^חלב קוקוס|\bcoconut milk\b/i,d:1.01,z:[...SP,GL],lo:0,hi:260,f0:1,w:1},
   {r:/^(?!(?!.*מוכן).*אבקה)(תמ"[ליי]|תוסף לארוחה|תחליף.*לארוחה).*(נוזל|מוכן|משקה|drink)/i,d:1.04,a:1,z:[GL],lo:0,hi:260},
-  {r:/^(שוקו(?!ל)|אייס.?קפה|קפה קר|מילקשייק|שייק|סחלב|חלבון שייק|לאטה|קפוצ'ינו קר)|^משקה.*(חלב|חלבון|קפה|סחלב|חלבוני)|^\S+ שייק|^חלב (מוקה|בננה|וניל|בטעם(?! של))|\b(milk ?shake|iced coffee|ice coffee|pro(tein)? (coffee|drink|shake)|choco(late)? (milk|drink)|yotvata choco)\b/i,d:1.04,a:1,z:MK,lo:0,hi:150},
-  {r:/^(קפה|תה(?!.* קר)|נס קפה|אספרסו|קפוצ'ינו|הפוך|אמריקנו)/,d:1,a:1,z:[GL],lo:0,hi:100},
+  {bv:1,r:/^(שוקו(?!ל)|אייס.?קפה|קפה קר|מילקשייק|שייק|סחלב|חלבון שייק|לאטה|קפוצ'ינו קר)|^משקה.*(חלב|חלבון|קפה|סחלב|חלבוני)|^\S+ שייק|^חלב (מוקה|בננה|וניל|בטעם(?! של))|\b(milk ?shake|iced coffee|ice coffee|pro(tein)? (coffee|drink|shake)|choco(late)? (milk|drink)|yotvata choco)\b/i,d:1.04,a:1,z:MK,lo:0,hi:150},
+  {bv:1,r:/^(קפה|תה(?!.* קר)|נס קפה|אספרסו|קפוצ'ינו|הפוך|אמריקנו)/,d:1,a:1,z:[GL],lo:0,hi:100},
   {r:/^חלב (מרוכז|אידוי)|\b(condensed|evaporated) milk\b/i,d:(n,k)=>k!=null&&k<200||/אידוי|evaporated/i.test(n)?1.07:1.29,z:SP,lo:100,hi:360,w:1},
   {r:/^חלב(?!ה|ון|ונ|י| הארץ)|\bmilk\b/i,d:n=>{const m=/(\d+(?:[.,]\d+)?)\s*(?:%|אחוז)/.exec(n);return m&&+m[1].replace(',','.')<2.5?1.04:1.03},z:MK,lo:25,hi:130},
   {r:/^מי גבינה.*נוזל/,d:1.04,a:1,z:[GL],lo:10,hi:60},
   {r:/^מיץ (לימון|ליים)(?!.*נענע)|\b(lemon|lime) juice\b/i,d:1.05,z:[...SP,GL],lo:0,hi:60,f0:1},
-  {r:/^(מיץ|נקטר(?!ינ))|^\S+ נקטר |סחוט|סמוזי|\b(juice|nectar|smoothie)\b/i,d:1.05,a:n=>/סמוזי|smoothie/i.test(n)?1:0,z:MK,lo:0,hi:150},
-  {r:/^(מים(?=[ ,]|$)|מי (עדן|סודה|ברז|נביעות|טוניק|מעיין)|סודה(?! לשתי)|נביעות|ווס מים|בורג'ומי|פאן ווטר)|\b(water|tonic|perrier|pellegrino)\b/i,d:(n,k)=>k==null&&/טעמ|טעם|טוניק|tonic/i.test(n)&&!ZERO.test(n)?1.02:k==null?1:sw(n,k),a:(n,k)=>k==null&&/טעמ|טעם|טוניק|tonic/i.test(n)?1:swA(n,k),z:n=>/סודה|טוניק|מוגז|soda|tonic|sparkling/i.test(n)?SODA:WA,lo:0,hi:60},
-  {r:/^(קולה|קוקה|פפסי|ספרייט|פאנטה|לימונדה|לימונענע|אייס טי|תה.* קר|מוגז|גזוז|תפוזינה|ספרינג|פריגת|טרופית|סירופ|משקה)|מוגז|נסטי|פיוז ?טי|לימונדה|\b(cola|coke|pepsi|sprite|fanta|7 ?up|soda|ice(d)? tea|nestea|fuze ?tea|fuce tea|schweppes|soft drink|lemonade|limonana|gatorade|powerade|fruit ?(&|and) ?veg|drink)\b/i,d:sw,a:swA,z:SODA,lo:0,hi:150},
+  {bv:1,r:/^(מיץ|נקטר(?!ינ))|^\S+ נקטר |סחוט|סמוזי|\b(juice|nectar|smoothie)\b/i,d:1.05,a:n=>/סמוזי|smoothie/i.test(n)?1:0,z:MK,lo:0,hi:150},
+  {bv:1,r:/^(מים(?=[ ,]|$)|מי (עדן|סודה|ברז|נביעות|טוניק|מעיין)|סודה(?! לשתי)|נביעות|ווס מים|בורג'ומי|פאן ווטר)|\b(water|tonic|perrier|pellegrino)\b/i,d:(n,k)=>k==null&&/טעמ|טעם|טוניק|tonic/i.test(n)&&!ZERO.test(n)?1.02:k==null?1:sw(n,k),a:(n,k)=>k==null&&/טעמ|טעם|טוניק|tonic/i.test(n)?1:swA(n,k),z:n=>/סודה|טוניק|מוגז|soda|tonic|sparkling/i.test(n)?SODA:WA,lo:0,hi:60},
+  {bv:1,r:/^(קולה|קוקה|פפסי|ספרייט|פאנטה|לימונדה|לימונענע|אייס טי|תה.* קר|מוגז|גזוז|תפוזינה|ספרינג|פריגת|טרופית|סירופ|משקה)|מוגז|נסטי|פיוז ?טי|לימונדה|\b(cola|coke|pepsi|sprite|fanta|7 ?up|soda|ice(d)? tea|nestea|fuze ?tea|fuce tea|schweppes|soft drink|lemonade|limonana|gatorade|powerade|fruit ?(&|and) ?veg|drink)\b/i,d:sw,a:swA,z:SODA,lo:0,hi:150},
   {r:/^חומץ|\bvinegar\b/i,d:1.01,z:SP,lo:0,hi:150,w:1},
   {r:/^רוטב (סויה|טמארי|טריאקי|דגים)|^טריאקי|\b(soy sauce|teriyaki|fish sauce)\b/i,d:n=>/דגים|fish/i.test(n)?1.22:1.05,a:n=>/טריאקי|teriyaki/i.test(n)?1:0,z:SP,lo:0,hi:260,w:1},
   {r:/^ציר /,d:1.02,z:[GL],lo:0,hi:60},
@@ -114,8 +115,8 @@ F.liq=o=>{const k=F.n(o.v&&o.v.k),b=o.ml?o.b||'':'',key=(o.ml?1:0)+'|'+(o.pk||''
   const n=String(o.n0||o.n||'').replace(/[׳’`]/g,"'").replace(/[״”“]/g,'"').trim(),cut=n=>/^(סירופ|חלב) ב?טע/.test(n)?n:n.replace(/[ ,]+(ב?טעמ[יו]?|ב?טעם|בטעמים)(?=[ ,]|$).*$/,'').trim()||n,t=cut(n),hn=t.replace(/מי גבינה|עם גלידה/g,''),val=(x,...a)=>typeof x==='function'?x(...a):x;let r=null;
   const pre=n.replace(/^(פחית|בקבוק|כוס) /,'').replace(/^[^א-ת]+(?=(משקה|מיץ|נקטר|קולה|חלב|שוקו|בירה|יין)( |$))|^.*[ -](?=משקה )/,''); // "PRO משקה קפה", "פחית קולה"
   const at=y=>LQ.find(x=>fit(x)&&x.r.test(y)),fit=x=>k==null||k>=(x.lo??0)&&k<=(x.hi??950),hit=HARD.test(hn)||k==null&&DRY.test(n)?null:LQ.find(x=>fit(x)&&(x.r.test(t)||x.b&&b&&x.r.test(b)))||at(n)||(pre!==n?at(cut(pre))||at(pre):null);
-  if(hit)r={d:val(hit.d,n,k),a:val(hit.a,n,k)||0,z:val(hit.z,n)||[],fx:hit.fx,w:hit.w,f0:hit.f0};
-  else if(o.ml)r=HARD.test(hn)||SAUCE.test(n)||k>150?{d:1,a:1,z:SAUCE.test(n)?SP:[],w:1}:{d:sw(n,k),a:1,z:SODA};
+  if(hit)r={bv:hit.bv,d:val(hit.d,n,k),a:val(hit.a,n,k)||0,z:val(hit.z,n)||[],fx:hit.fx,w:hit.w,f0:hit.f0};
+  else if(o.ml)r=HARD.test(hn)||SAUCE.test(n)||k>150?{d:1,a:1,z:SAUCE.test(n)?SP:[],w:1}:{d:sw(n,k),a:1,z:SODA,bv:1};
   if(r){r.dr=r.z.some(x=>x[1]>=150);let p=+o.pk>0?+o.pk:/פחית/.test(n)&&r.dr?(r.z.find(x=>x[0]==='פחית')||[0,330])[1]:0;if(p&&r.dr){const w=r.z.find(x=>Math.abs(x[1]-p)<=p*.03);const me=w||[p<=600?'כל האריזה':'כל הבקבוק',p],z=r.z.filter(x=>x!==w),g=p>600&&/^כוס/.test(z[0]?.[0]);r.z=g?[z[0],me,...z.slice(1)]:[me,...z];r.pk=p}}
   if(LM.size>4000)LM.clear();LM.set(key,r);return r};
 // a barcode product from the open list often says grams where the label of a drink is per 100 ml, and the other way for a can of tuna in water. Oil tells by itself: 100 g of it are about 900 calories, 100 ml about 828
@@ -183,7 +184,7 @@ F.merge=(a,b)=>{const A=F.okDay(a,b.date||a?.date),B=F.okDay(b,b.date),del={...A
   for(const k of['type','note','done','mn','by'])if(B[k+'T']!=null&&(B[k+'T']>=(A[k+'T']||0))){out[k]=B[k];out[k+'T']=B[k+'T']}
   const old=Date.now()-60*864e5;out.del=Object.fromEntries(Object.entries(del).filter(([,t])=>t>old));out.date=B.date;out.at=Math.max(A.at||0,B.at||0);
   for(const k in out)if(out[k]===undefined)delete out[k];return out};
-F.water=d=>(d?.wat||[]).reduce((s,x)=>s+(+x.ml||0),0)+(d?.items||[]).reduce((s,x)=>s+(x.dr?+x.g||0:0),0); // dr = the drink of a planned meal: once the meal is logged it counts here too
+F.water=d=>(d?.wat||[]).reduce((s,x)=>s+(+x.ml||0),0)+(d?.items||[]).reduce((s,x)=>s+(x.dr?+(x.wm??x.g)||0:0),0); // dr = the drink of a planned meal: once the meal is logged it counts here too
 })();
 
 ;
@@ -338,7 +339,7 @@ let qn=0;F.put=(p,data,o={})=>{if(window.FOOD_ONLY&&!p.startsWith('clients/'+win
 // the line about the connection: only when a save failed or the phone is offline, and only once that has lasted 2 seconds. A tap during a save is no fault
 function netMark(){clearTimeout(netT);const w=Object.keys(Q).length>0&&(failed||navigator.onLine===false);if(!w){netFrom=0;netOn=false}else{netFrom=netFrom||Date.now();const l=netFrom+2000-Date.now();netOn=l<=0;if(!netOn)netT=setTimeout(netMark,l+20)}const e=document.getElementById('fnet');if(e)e.hidden=!netOn}
 addEventListener('online',()=>{wait=0;if(A){flush();netMark()}});addEventListener('offline',()=>{if(A)netMark()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&A)flush()});
-const putDay=F.putDay=(d)=>{d.at=Date.now();const used=[...new Set(d.items.map(i=>i.m))],mn={...(d.mn||{})};used.forEach(id=>{const m=meals().find(x=>x.id===id);if(m)mn[id]=m.n});if(JSON.stringify(mn)!==JSON.stringify(d.mn||{})){d.mn=mn;d.mnT=d.at}
+const putDay=F.putDay=(d)=>{d.at=Date.now();const used=[...new Set(d.items.map(i=>i.m))],mn={...(d.mn||{})};used.forEach(id=>{const m=meals().find(x=>x.id===id);if(m)mn[id]=m.n;else if(id==='dr')mn.dr='שתייה'});if(JSON.stringify(mn)!==JSON.stringify(d.mn||{})){d.mn=mn;d.mnT=d.at}
   D.days[d.date]=JSON.parse(JSON.stringify(d));F._use=null;F.put(base()+'food/'+d.date,d,{merge:1});syncDaily(d.date);waterTodo(d.date);redraw()};
 const setP=F.setP=o=>{A.S.prefs={...(A.S.prefs||{}),food:{...P(),...o}};F.put(base()+'prefs/food',o,{patch:1});redraw()};
 function applyQ(){for(const [p,w] of Object.entries(Q)){const a=p.split('/');if(a[0]==='clients'&&a[1]!==D.cid)continue;const k=a[2];
@@ -381,7 +382,7 @@ F.goal=date=>{const g=F.goalOn(date);let m=null;if(on('wday')&&P().wd?.on){const
 F.burn=date=>F.day(date).ex.reduce((s,x)=>s+(+x.kcal||0),0);
 
 // ---------- the daily log fills itself ----------
-F.forDaily=date=>{if(!on('sync')||!F.has(A.client()))return null;const d=D.days[date];if(!d||!d.items.length)return null;const t=F.tot(d.items);if(t.p==null||t.c==null||t.f==null)return null;return{protein:String(Math.round(t.p)),carbs:String(Math.round(t.c)),fat:String(Math.round(t.f)),miss:t._p||t._c||t._f}};
+F.forDaily=date=>{if(!on('sync')||!F.has(A.client()))return null;const d=D.days[date];if(!F.ate(d))return null;const t=F.tot(d.items);if(t.p==null||t.c==null||t.f==null)return null;return{protein:String(Math.round(t.p)),carbs:String(Math.round(t.c)),fat:String(Math.round(t.f)),miss:t._p||t._c||t._f}};
 const DK=['protein','carbs','fat'],eqd=(a,b)=>DK.every(k=>String(a?.[k]??'')===String(b?.[k]??''));
 F.eqDaily=(v,date)=>{const f=F.forDaily(date);return!!f&&eqd(v,f)};
 F.prefill=(v,date)=>{const f=F.forDaily(date);if(!f)return'';const empty=DK.every(k=>String(v[k]??'').trim()==='');if(empty||v._food&&eqd(v,v._food)){DK.forEach(k=>v[k]=f[k]);v._food={...f}}
@@ -472,9 +473,9 @@ function mealCard(x,d,g){const its=d.items.filter(i=>i.m===x.id),t=F.tot(its),id
 const BC='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>';F.BC=BC;
 const lastMeal=(mid,date)=>{const k=Object.keys(D.days).filter(x=>x<date&&D.days[x].items.some(i=>i.m===mid)).sort().pop();return k?{date:k,items:D.days[k].items.filter(i=>i.m===mid)}:null};
 const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};F.now=now;
-const clone=(i,o={})=>({...i,id:F.id(),t:Date.now(),at:on('time')?now():undefined,...o});F.clone=clone;
-F.addItems=(items,date,label)=>{const d=F.day(date),ids=items.map(i=>i.id);d.items=[...d.items,...items];if(d.done){d.done=0;d.doneT=Date.now()}F.undo(label||(items.length===1?items[0].n+' נוסף':items.length+' מאכלים נוספו'),()=>F.rm(ids,date,true));putDay(d)};
-F.rm=(ids,date,quiet)=>{const d=F.day(date),gone=d.items.filter(i=>ids.includes(i.id)),t=Date.now();if(!gone.length)return;d.items=d.items.filter(i=>!ids.includes(i.id));ids.forEach(i=>d.del[i]=t);if(!quiet)F.undo(gone.length===1?gone[0].n+' הוסר':gone.length+' מאכלים הוסרו',()=>F.addItems(gone.map(i=>({...i,id:F.id(),t:Date.now()})),date,gone.length===1?gone[0].n+' חזר':'המאכלים חזרו'));putDay(d)};
+const clone=(i,o={})=>({...i,h:undefined,id:F.id(),t:Date.now(),at:on('time')?now():undefined,...o});F.clone=clone;
+F.addItems=(items,date,label)=>{if(F.mark)items.forEach(i=>F.mark(i));const d=F.day(date),ids=items.map(i=>i.id);d.items=[...d.items,...items];if(d.done){d.done=0;d.doneT=Date.now()}F.undo(label||(items.length===1?items[0].n+' נוסף':items.length+' מאכלים נוספו'),()=>F.rm(ids,date,true));putDay(d)};
+F.rm=(ids,date,quiet)=>{const d=F.day(date),gone=d.items.filter(i=>ids.includes(i.id)),t=Date.now();if(!gone.length)return;d.items=d.items.filter(i=>!ids.includes(i.id));ids.forEach(i=>d.del[i]=t);if(!quiet)F.undo(gone.length===1?gone[0].n+' הוסר':gone.length+' מאכלים הוסרו',()=>F.addItems(gone.map(i=>({...i,...(i.dr||'cf'in i?{h:i.h||i.t}:{}),id:F.id(),t:Date.now()})),date,gone.length===1?gone[0].n+' חזר':'המאכלים חזרו'));putDay(d)};
 X.type=k=>{const d=F.day(D.date);d.type=k;d.typeT=Date.now();putDay(d);A.keepScroll(A.render)};
 X.rep=m=>{const l=lastMeal(m,D.date);if(l)F.addItems(l.items.map(i=>clone(i)),D.date)};
 X.reload=()=>{F.loadErr=false;F.load().then(()=>{F._lists=null;redraw()}).catch(()=>{F.loadErr=true;A.toast('עדיין אין חיבור')})};
@@ -495,7 +496,7 @@ X['w.save']=()=>{const v=num(F.top().ml);if(!(v>0&&v<=3000)){A.toast('אפשר �
 X['w.gsave']=()=>{const v=num(F.top().g);if(!(v>=500&&v<=10000)){A.toast('יעד בין 500 ל-10,000 מ״ל');return}setP({water:Math.round(v)});A.toast('היעד נשמר ✓');back()};
 
 // ---------- search ----------
-F.use=()=>{if(F._use)return F._use;const u={},r=[],last={};Object.keys(D.days).sort().slice(-90).forEach(k=>{const w=1;for(const i of D.days[k].items){if(i.src==='quick'||!i.ref)continue;const id=i.src+':'+i.ref;u[id]=(u[id]||0)+w;last[id]={i,k:k+(i.at||''),t:i.t||0}}});
+F.use=()=>{if(F._use)return F._use;const u={},r=[],last={};Object.keys(D.days).sort().slice(-90).forEach(k=>{const w=1;for(const i of D.days[k].items){if(i.src==='quick'||!i.ref||i.dc)continue;const id=i.src+':'+i.ref;u[id]=(u[id]||0)+w;last[id]={i,k:k+(i.at||''),t:i.t||0}}});
   F._last=last;F._rec=Object.values(last).sort((a,b)=>a.k<b.k?1:a.k>b.k?-1:b.t-a.t).map(x=>x.i);return F._use=u};
 const mk=(src,id,p)=>F.mk({id,src,n:p.n||'ללא שם',b:p.b||'',v:p.v||{},us:(Array.isArray(p.us)?p.us:[]).filter(u=>Array.isArray(u)&&+u[1]>0),ml:p.ml?1:0,pk:p.pk||null,code:p.code||null,st:p.st});
 // a product with a dry and a prepared column stands in the lists twice, id and id~2: a line in the diary, a favourite or a menu keeps the state it was chosen in
@@ -511,7 +512,7 @@ X.add=(m,)=>{F.open('search',{m:m||meals()[0].id,q:'',tab:'rec',sel:{},focus:'fq
 function rowOf(o,size,P,sel){const [q0,u0]=P&&P.q!=null?qOf(o,P,size):lastQ(o)||F.defUnit(o,size),us=F.units(o),u=us[u0],k=o.v.k!=null?o.v.k*q0*u[1]/100:null,id=o.src+'|'+encodeURIComponent(o.id)+'|'+q0+'|'+u0;
   return'<div class="rowb">'+(sel?'<label class="ckl"><input type="checkbox" data-fc="sel|'+id+'"'+(F.top().sel[o.src+':'+o.id]?' checked':'')+' aria-label="סימון '+esc(o.n)+'"></label>':'')+'<button class="go" data-f="food|'+id+'"><span class="n">'+esc(o.n)+(o.vf===1&&on('verified')?' <span class="vf" title="הושווה למקור נוסף">נבדק</span>':'')+'</span><br><span class="a">'+(o.b?esc(o.b)+' · ':'')+F.fq(q0)+' '+esc(u[0])+' · '+(k==null?'קלוריות לא ידועות':N1(k)+' קלוריות')+'</span></button>'+(on('onetap')?'<button class="pl1" data-f="one|'+id+'" aria-label="הוספה מיידית של '+esc(o.n)+'">+</button>':'')+'</div>'}
 const lastQ=o=>{F.use();let l=F._last?.[o.src+':'+o.id];if(!l&&['own','prod'].includes(o.src))for(const z of['own','prod','off']){const y=F._last?.[z+':'+o.id];if(y&&(!l||y.t>l.t)&&(!o.sb||y.i.n===o.n))l=y}if(!l)return null;const us=F.units(o);let i=us.findIndex(u=>u[0]===l.i.u&&Math.abs(u[1]-l.i.ug)<.01);if(i<0)i=us.findIndex(u=>u[0]===l.i.u);return i<0?null:[l.i.q,i]};
-function qOf(o,P,size){const us=F.units(o),g=us.length-1;if(P.u==='g')return[P.q,g];if(P.u==='kg')return[P.q*1000,g];if(P.u){let i=us.findIndex(u=>u[0]===P.u);if(i<0)i=us.findIndex(u=>u[0].startsWith(P.u));if(i>=0)return[P.q,i]}const d=F.defUnit(o,size);return P.q>=20&&d[1]!==g?[P.q,g]:[P.q,d[1]]}F.qOf=qOf;
+function qOf(o,P,size){const us=F.units(o),g=us.length-1;const mz={g:['גרם',1],kg:['גרם',1000],ml:['מ״ל',1],lt:['מ״ל',1000]}[P.u];if(mz){const i=us.findIndex(x=>x[0]===mz[0]);return[F.r(P.q*mz[1],2),i<0?g:i]}if(P.u){let i=us.findIndex(u=>u[0]===P.u);if(i<0)i=us.findIndex(u=>u[0].startsWith(P.u));if(i>=0)return[P.q,i]}const d=F.defUnit(o,size);return P.q>=20&&d[1]!==g?[P.q,g]:[P.q,d[1]]}F.qOf=qOf;
 V.search=o=>{const nm=mName(o.m),pick=o.pick;let h='<input id="fq" class="fin" type="search" enterkeyhint="search" autocomplete="off" data-fi="q" data-keep="1" value="'+esc(o.q)+'" placeholder="מה אכלת? למשל: ביצה מדיום" aria-label="חיפוש מאכל">';
   h+='<div class="ftools">'+(on('barcode')?btn('scan|'+encodeURIComponent(o.m),BC+' ברקוד'):'')+(on('photo')&&!pick?btn('ph','תמונה'):'')+(on('quick')&&!pick?btn('quick|'+encodeURIComponent(o.m),'הוספה מהירה'):'')+(on('mine')?btn('mine.new','מאכל חדש'):'')+'</div><div id="fr">'+results(o)+'</div>';
   const n=Object.keys(o.sel).length;return[o.title||(pick?'הוספת מצרך':'הוספה ל'+nm),h,'',n?btn('selgo','הוספה של '+(n===1?'מאכל אחד':n+' מאכלים'),'btn pri'):'']};
@@ -570,7 +571,7 @@ X.u=i=>{const o=F.top(),us=F.units(o.o),a=us[o.u],b=us[+i],q=num(o.q);if(!b||+i=
 X.fm=m=>{F.top().m=m;draw()};X.fd=d=>{const o=F.top();o.days=o.days.includes(d)?o.days.filter(x=>x!==d):[...o.days,d];draw()};IN.at=v=>{F.top().at=v};
 X.fav=(s,id)=>{const k=s+':'+id,f=P().fav||[];setP({fav:f.includes(k)?f.filter(x=>x!==k):[k,...f].slice(0,200)})};
 X.fsave=()=>{const o=F.top(),q=num(o.q),us=F.units(o.o),u=us[o.u];if(!(q>0)){A.toast('צריך לרשום כמות');document.getElementById('famt')?.focus();return}if(q*u[1]>5000){A.toast('זה יותר מ-5 קילו. כדאי לבדוק את הכמות');return}
-  const it=F.item(o.o,q,o.u,o.m);if(on('time'))it.at=/^\d\d:\d\d$/.test(o.at||'')?o.at:o.ed?undefined:now();
+  const it=F.item(o.o,q,o.u,o.m);if(F.markSave&&!F.markSave(it,o))return;if(on('time'))it.at=/^\d\d:\d\d$/.test(o.at||'')?o.at:o.ed?undefined:now();
   if(o.pick){o.pick(it);back();return}
   if(o.ed){const d=F.day(D.date),i=d.items.findIndex(x=>x.id===o.ed);if(i<0){A.toast('המאכל הזה כבר לא ביומן');back();return}d.items[i]={...it,id:o.ed};putDay(d);back();return}
   back();const s=F.top();if(s&&s.v==='search'){s.q='';s.sel={}}F.addItems([it],D.date);for(const x of o.days){const d=F.day(x);d.items.push({...it,id:F.id()});D.date===x?0:putDay(d)}A.toast(o.o.n+' נוסף ל'+mName(it.m)+(o.days.length?' וגם בעוד '+(o.days.length===1?'יום':o.days.length+' ימים'):''));if(o.done)o.done()};
@@ -970,7 +971,7 @@ const bars=(L,g,u,d=0)=>{const W=340,Ht=170,b=18,mx=Math.max(g||0,...L.map(x=>x.
 X['rep.o']=()=>F.open('rep',{k:'k',n:7});X['rp.k']=v=>{top().k=v;draw()};X['rp.n']=v=>{top().n=+v;draw()};
 V.rep=o=>{const ds=days(o.n),L=ds.map(x=>{const d=D.days[x];let v=null;if(o.k==='w')v=num(S().daily[x]?.weight);else if(o.k==='wat')v=d&&F.water(d)?F.water(d):null;else if(d&&d.items.length)v=F.tot(d.items)[o.k];return{l:A.heDate(x),v}}),V1=L.filter(x=>x.v!=null),N=o.k==='w'?['','משקל','ק״ג',1]:o.k==='wat'?['','מים','מ״ל',0]:F.NL[o.k],g=o.k==='wat'?F.wGoal():['k','p','c','f'].includes(o.k)?F.goal(A.today())?.[o.k]:num(P().micro?.[o.k]);
   return['גרפים',chips('rp.n',[[7,'7 ימים'],[30,'30 ימים'],[90,'90 ימים']],o.n)+chips('rp.k',[...F.N.slice(0,10).map(x=>[x[0],x[1]]),['wat','מים'],['w','משקל']],o.k)+(V1.length?'<div class="card" style="margin-top:12px"><b>'+N[1]+(N[2]?', '+N[2]:'')+'</b>'+bars(L,g||0,N[2],N[3])+'<div class="src">ממוצע ליום: '+N1(V1.reduce((s,x)=>s+x.v,0)/V1.length,N[3],N[2])+', מתוך '+N1(V1.length)+' ימים עם נתונים.</div></div>':'<div class="src" style="padding:16px 4px">אין נתונים בטווח הזה.</div>')]};
-F.streak=(end=A.today())=>{let n=0,d=(D.days[end]?.items||[]).length?end:A.addDays(end,-1);while((D.days[d]?.items||[]).length){n++;d=A.addDays(d,-1)}return n};
+F.streak=(end=A.today())=>{let n=0,d=F.ate(D.days[end])?end:A.addDays(end,-1);while(F.ate(D.days[d])){n++;d=A.addDays(d,-1)}return n};
 F.span=ds=>{const L=ds.filter(x=>(D.days[x]?.items||[]).length),t=F.tot(L.flatMap(x=>D.days[x].items)),n=L.length||1,av={};for(const k of F.NK)av[k]=t[k]==null?null:t[k]/n;let near=0,wg=0;L.forEach(x=>{const g=F.goal(x),k=F.tot(D.days[x].items).k;if(g?.k){wg++;if(Math.abs(k-g.k)<=g.k*.1)near++}});const c={};L.forEach(x=>D.days[x].items.forEach(i=>{if(i.src!=='quick')c[i.n]=(c[i.n]||0)+1}));return{n:L.length,av,near,wg,top:Object.entries(c).sort((a,b)=>b[1]-a[1])}};
 X.wk=()=>F.open('wk',{off:0});X['wk.o']=v=>{top().off=+v;draw()};
 V.wk=o=>{const w=A.addDays(A.weekStart(A.today()),-7*o.off),ds=[0,1,2,3,4,5,6].map(i=>A.addDays(w,i)),s=F.span(ds),pv=F.span(ds.map(x=>A.addDays(x,-7))),wt=ds.map(x=>num(S().daily[x]?.weight)).filter(x=>x!=null),wa=ds.map(x=>F.water(D.days[x])).filter(x=>x>0);return['סיכום שבועי',chips('wk.o',[[0,'השבוע'],[1,'שבוע שעבר'],[2,'לפני שבועיים']],o.off)+(s.n?'<div class="card" style="margin-top:12px">'+row('ימים שנרשמו',N1(s.n)+' מתוך 7')+row('קלוריות בממוצע',N1(s.av.k)+(pv.n?' <span class="muted">(שבוע קודם '+nf(pv.av.k)+')</span>':''))+row('חלבון בממוצע',N1(s.av.p)+' ג׳')+(s.wg?row('ימים קרובים ליעד הקלוריות',N1(s.near)+' מתוך '+s.wg):'')+(wa.length?row('מים בממוצע',N1(wa.reduce((a,b)=>a+b,0)/wa.length/1000,2)+' ליטר'):'')+(wt.length?row('משקל בממוצע',N1(wt.reduce((a,b)=>a+b,0)/wt.length,1)+' ק״ג'):'')+row('רצף נוכחי',N1(F.streak())+' ימים')+'</div><div class="card"><b>המאכלים הנפוצים</b>'+s.top.slice(0,5).map(([n,c])=>row(esc(n),TM(c))).join('')+'</div><div class="card">'+bars(ds.map(x=>({l:'אבגדהוש'[A.parseYmd(x).getDay()]+'׳',v:(D.days[x]?.items||[]).length?F.tot(D.days[x].items).k:null})),F.goal(ds[0])?.k||0,'')+'</div>'+(on('aiweek')?btn('ai.week','ניתוח של השבוע','btn fw'):''):'<div class="src" style="padding:16px 4px">בשבוע הזה לא נרשם אוכל.</div>')]};
@@ -1274,7 +1275,7 @@ const flame=F.flame=(d,h,col=d,sm=0)=>{if(d>=100)return ball(d,h,col,sm);const p
  return'<svg width="'+w.toFixed(1)+'" height="'+h+'" viewBox="'+z+'" aria-hidden="true"><defs><linearGradient id="'+i+'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+p[0]+'"/>'+(p[5]?'<stop offset=".5" stop-color="'+p[5]+'"/>':'')+'<stop offset="1" stop-color="'+p[1]+'"/></linearGradient><linearGradient id="'+i+'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+p[2]+'"/><stop offset="1" stop-color="'+p[3]+'"/></linearGradient><radialGradient id="'+i+'h"><stop offset="0" stop-color="'+p[0]+'" stop-opacity=".45"/><stop offset="1" stop-color="'+p[0]+'" stop-opacity="0"/></radialGradient>'+'</defs>'+b+(sm?g:'<g transform="translate(50 116) scale('+(SC[d]||1)+') translate(-50 -116)">'+g+'</g>')+x+(d===80?bolts(p,sm):'')+'</svg>'};
 const stage=n=>ST.reduce((a,s)=>n>=s?s:a,0),say=n=>n===1?'יום אחד ברצף':n===2?'יומיים ברצף':n+' ימים ברצף',days=n=>n===1?'יום אחד':n===2?'יומיים':n+' ימים';
 // the longest streak up to today; a day planned ahead is not counted
-F.streakBest=()=>{const A=F.app(),T=A.today();let b=0,n=0,p='';for(const k of Object.keys(D.days).filter(k=>k<=T&&D.days[k]?.items?.length).sort()){n=p&&A.addDays(p,1)===k?n+1:1;p=k;if(n>b)b=n}return b};
+F.streakBest=()=>{const A=F.app(),T=A.today();let b=0,n=0,p='';for(const k of Object.keys(D.days).filter(k=>k<=T&&F.ate(D.days[k])).sort()){n=p&&A.addDays(p,1)===k?n+1:1;p=k;if(n>b)b=n}return b};
 // what was already celebrated: with the client's settings (so a second phone does not repeat it) and on this phone (so it is not repeated while the save waits). A coach looking through the client's eyes marks only his own phone
 const pf=()=>F.app().S.prefs?.food||{},own=()=>{const S=F.app().S;return!S.owner},key=()=>'skT_'+D.cid,told=()=>Math.max(+pf().skT||0,+F.app().store.get(key(),0)||0),ready=()=>D.ld.days&&F.app().S.loaded?.prefs!==false;
 const opened=()=>Math.max(stage(F.streakBest()),told());
@@ -1358,7 +1359,7 @@ const kc=v=>v==null?'<em class="mut">–</em>':'<em class="num">'+nf(v)+'</em>';
 const mealSel=(m,act,d)=>'<label class="cms"><select data-fc="'+act+'" aria-label="לאיזו ארוחה">'+F.meals().map(x=>'<option value="'+esc(x.id)+'"'+(x.id===m?' selected':'')+'>'+esc(x.n)+'</option>').join('')+(F.meals().some(x=>x.id===m)?'':'<option value="'+esc(m)+'" selected>'+esc(F.mName(m,d))+'</option>')+'</select>'+DN+'</label>';
 
 // ---------- the day ----------
-const nextMeal=d=>{const L=F.meals(),z=d.items.reduce((a,i)=>i.t>(a?.t||0)?i:a,null);if(z&&Date.now()-z.t<30*6e4&&L.some(m=>m.id===z.m))return z.m;const has=L.map(m=>d.items.some(i=>i.m===m.id)),k=has.lastIndexOf(true);return(L[k+1]||L[L.length-1]).id};
+const nextMeal=F.nextMeal=d=>{const L=F.meals(),z=d.items.reduce((a,i)=>i.m!=='dr'&&i.t>(a?.t||0)?i:a,null);if(z&&Date.now()-z.t<30*6e4&&L.some(m=>m.id===z.m))return z.m;const has=L.map(m=>d.items.some(i=>i.m===m.id)),k=has.lastIndexOf(true);return(L[k+1]||L[L.length-1]).id};
 X.cadd=()=>X.add(nextMeal(F.day(D.date)));X.cscan=()=>{X.scan(nextMeal(F.day(D.date)));X.cam&&X.cam()}; // one tap to the open camera
 const mrow=([k,l],t,g)=>{const v=t[k]||0,G0=g?.[k];return'<div class="cmr"><span>'+l+'</span>'+(G0!=null?'<i aria-hidden="true"><u style="width:'+(G0>0?Math.min(100,v/G0*100):0)+'%"></u></i>':'<i class="no"></i>')+'<b><span class="num">'+nf(v)+'</span>'+(G0!=null?'<small> / <span class="num">'+nf(G0)+'</span> ג׳</small>':'<small> ג׳</small>')+'</b></div>'};
 // where the values come from: a Hebrew row, then every English name whole on a row of its own (Dec 31: mixed in one sentence they jumped about)
@@ -1377,7 +1378,7 @@ F.render=()=>{const A=F.app(),c=A.client();if(c&&F.has(c)&&!F.BAR)setTimeout(()=
   h+='</section>';
   if(F.adjCard)h+=F.adjCard();if(!g&&F.mayGoal(c)&&on('calc'))h+=btn('calc','כמה כדאי לאכול? כמה שאלות קצרות','btn pri fw wmb');
   if(F.loadErr&&!F.moh)h+='<div class="fundo"><span>מאגר המאכלים לא נטען.</span>'+btn('reload','לנסות שוב','flnk')+'</div>';
-  const ms=F.meals().slice();for(const it of d.items)if(!ms.some(x=>x.id===it.m))ms.push({id:it.m,n:F.mName(it.m,d)});
+  const ms=F.meals().slice();for(const it of d.items)if(it.m!=='dr'&&!ms.some(x=>x.id===it.m))ms.push({id:it.m,n:F.mName(it.m,d)});
   let em='';const flush=()=>{if(em)h+='<section class="card cem">'+em+'</section>';em=''};
   for(const x of ms){const its=d.items.filter(i=>i.m===x.id),id=e_(x.id);
     if(its.length){flush();const s=F.tot(its);h+='<section class="card cml" aria-label="'+esc(x.n)+'"><div class="cmh"><button data-f="meal|'+id+'"><h3>'+esc(x.n)+'</h3>'+kc(s.k)+'</button><button class="cpl" data-f="add|'+id+'" aria-label="הוספת אוכל ל'+esc(x.n)+'">'+PL+'</button></div>'+its.map(i=>'<button class="cr" data-f="edit|'+e_(i.id)+'"><span><b>'+esc(i.n)+'</b><small>'+esc(F.amt(i))+'</small></span>'+kc(F.val(i,'k'))+'</button>').join('')+'</section>';continue}
@@ -1386,15 +1387,15 @@ F.render=()=>{const A=F.app(),c=A.client();if(c&&F.has(c)&&!F.BAR)setTimeout(()=
   flush();
   if(on('water'))h+=wCard(d);
   {const M=moreL();h+=M.length===1?line(...M[0]):M.length?line('cmore','עוד'):''}
-  h+=cred()+'<div class="cfab"><div><button type="button" data-f="cadd">+ הוספת אוכל</button>'+(on('barcode')?'<button type="button" class="sc" data-f="cscan" aria-label="סריקת ברקוד">'+BC+'</button>':'')+'</div></div>';
+  h+=cred()+'<div class="cfab"><div><button type="button" data-f="cadd">+ הוספת אוכל</button>'+(F.openDrink&&on('water')?'<button type="button" class="cup" data-f="dk" aria-label="הוספת שתייה">'+F.ICUP+'</button>':'')+(on('barcode')?'<button type="button" class="sc" data-f="cscan" aria-label="סריקת ברקוד">'+BC+'</button>':'')+'</div></div>';
   m.innerHTML=h};
 // ---------- water ----------
 // an entry keeps t (its last change, for joining two phones) and, once corrected, h (when it was drunk). The quick button is the last amount the person logged himself, from any day
 const wT=x=>+x.h||+x.t||0,wOwn=()=>{let l=null;for(const d of Object.values(D.days))for(const x of d.wat||[])if(+x.ml>0&&(!l||wT(x)>=wT(l)))l=x;return l},wQ=()=>{const l=wOwn();return l&&l.ml<=3000?Math.round(l.ml):250};
 const wHm=t=>{const x=new Date(t);return String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')},wDay=t=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const wWhen=(t,dt)=>!t?'':wDay(t)===dt?wHm(t):'נוסף ב-'+A0().heDate(wDay(t)),A0=()=>F.app(); // an entry written on another day has no true hour of its own
-const wList=d=>[...d.wat.map(x=>({id:x.id,ml:+x.ml,t:wT(x)})),...d.items.filter(i=>i.dr).map(i=>({ml:+i.g||0,t:+i.t||0,meal:F.mName(i.m,d),n:i.n}))].sort((a,b)=>b.t-a.t);
-const wCard=d=>{const l=wList(d)[0],w=l&&wWhen(l.t,d.date);return'<section class="card cwt" aria-label="מים"><button data-f="w.goal" aria-label="מים, '+nf(F.water(d)/1000,2)+' מתוך '+nf(F.wGoal()/1000,2)+' ליטר. לרשימה של היום"><span class="wt"><span>מים</span><b class="num">'+nf(F.water(d)/1000,2)+'</b><small>מתוך '+nf(F.wGoal()/1000,2)+' ליטר</small></span>'+(l?'<small class="wl">'+nf(l.ml)+' מ״ל'+(w?', '+w:'')+'</small>':'')+'</button><button class="csm" data-f="w.add|'+wQ()+'">+ '+nf(wQ())+' מ״ל</button></section>'};
+const wList=d=>[...d.wat.map(x=>({id:x.id,ml:+x.ml,t:wT(x)})),...d.items.filter(i=>i.dr).map(i=>({id:i.id,i,ml:+(i.wm??i.g)||0,t:+i.h||+i.t||0,meal:i.m==='dr'?'':F.mName(i.m,d),n:i.n,k:i.nv?0:F.val(i,'k')}))].sort((a,b)=>b.t-a.t);F.wListOf=wList;
+const wCard=d=>{const l=wList(d)[0],w=l&&wWhen(l.t,d.date);return'<section class="card cwt" aria-label="מים"><button data-f="w.goal" aria-label="מים, '+nf(F.water(d)/1000,2)+' מתוך '+nf(F.wGoal()/1000,2)+' ליטר. לרשימה של היום"><span class="wt"><span>מים</span><b class="num">'+nf(F.water(d)/1000,2)+'</b><small>מתוך '+nf(F.wGoal()/1000,2)+' ליטר</small></span>'+(l?'<small class="wl">'+(l.n?esc(l.n)+', ':'')+nf(l.ml)+' מ״ל'+(w?', '+w:'')+'</small>':'')+'</button><button class="csm" data-f="w.add|'+wQ()+'">+ '+nf(wQ())+' מ״ל</button>'+(F.dkRows?F.dkRows(d):'')+'</section>'};F.wCardOf=wCard;
 const wPut=(d,x)=>{d.wat.push(x);F.putDay(d)},wShow=()=>{if(F.top())F.draw();else{const a=A0();a.keepScroll(a.render)}};
 const wUndo=(l,fn)=>{F.undo(l,()=>{fn();wShow()})};
 X['w.add']=x=>{const a=A0(),dt=D.date,d=F.day(dt),ml=Math.round(+x);if(!(ml>0&&ml<=3000))return false;if(F.water(d)+ml>15000){a.toast('זה יותר מ-15 ליטר ביום אחד. כדאי לבדוק את המספר');return false}const id=F.id();wPut(d,{id,ml,t:Date.now()});
@@ -1408,8 +1409,8 @@ X['w.save']=()=>{const o=F.top(),v=num(o.ml);if(!(v>0&&v<=3000)){A0().toast('א�
 F.V.water=o=>{const d=F.day(D.date),L=wList(d),T=A0().today(),nm=D.date===T?'היום':D.date===A0().addDays(T,-1)?'אתמול':A0().heDay(D.date)+' '+A0().heDate(D.date);
   let h='<div class="wtot"><b class="num">'+nf(F.water(d)/1000,2)+'</b><span>מתוך '+nf(F.wGoal()/1000,2)+' ליטר, '+esc(nm)+'</span></div><div class="wadd"><button class="btn pri" data-f="w.add|'+wQ()+'">+ '+nf(wQ())+' מ״ל</button><input id="wml" class="fin" inputmode="numeric" dir="ltr" data-fi="wml" data-fenter="w.save" data-keep="1" value="'+esc(o.ml)+'" placeholder="כמות אחרת" aria-label="כמות אחרת, במ״ל"><button class="btn" data-f="w.save">הוספה</button></div>';
   if(D.undo)h+='<div class="fundo" role="status"><span>'+esc(D.undo.label)+'</span>'+btn('undo','ביטול','flnk')+'</div>';
-  h+=L.length?'<section class="card wls" aria-label="מה נרשם">'+L.map(x=>{const w=wWhen(x.t,D.date),q=nf(x.ml)+' מ״ל';if(!x.id)return'<div class="wr"><span class="wh num">'+w+'</span><b>'+q+'</b><small>עם '+esc(x.meal)+'</small></div>';
-    return o.ed===x.id?'<div class="wr on"><span class="wh num">'+w+'</span><input id="wem" class="fin" inputmode="numeric" dir="ltr" data-fi="wem" data-fenter="w.eds" data-keep="1" value="'+esc(o.em)+'" aria-label="הכמות במ״ל"><button class="btn pri sm" data-f="w.eds">שמירה</button></div>':'<div class="wr"><button class="wb" data-f="w.ed|'+esc(x.id)+'" aria-label="'+q+', '+w+'. תיקון"><span class="wh num">'+w+'</span><b>'+q+'</b></button><button class="wx" data-f="w.rm|'+esc(x.id)+'" aria-label="מחיקת '+q+', '+w+'">'+I('<path d="M6 6l12 12M18 6 6 18"/>',16)+'</button></div>'}).join('')+'</section><div class="src cno">לחיצה על כמות מתקנת אותה.'+(L.some(x=>!x.id)?' שתייה של ארוחה משנים בארוחה.':'')+'</div>':'<div class="src cno">עוד לא נרשמו מים.</div>';
+  h+=L.length?'<section class="card wls" aria-label="מה נרשם">'+L.map(x=>{const w=wWhen(x.t,D.date),q=nf(x.ml)+' מ״ל';if(x.i)return F.dkRow(x);
+    return o.ed===x.id?'<div class="wr on"><span class="wh num">'+w+'</span><input id="wem" class="fin" inputmode="numeric" dir="ltr" data-fi="wem" data-fenter="w.eds" data-keep="1" value="'+esc(o.em)+'" aria-label="הכמות במ״ל"><button class="btn pri sm" data-f="w.eds">שמירה</button></div>':'<div class="wr"><button class="wb" data-f="w.ed|'+esc(x.id)+'" aria-label="'+q+', '+w+'. תיקון"><span class="wh num">'+w+'</span><b>'+q+'</b></button><button class="wx" data-f="w.rm|'+esc(x.id)+'" aria-label="מחיקת '+q+', '+w+'">'+I('<path d="M6 6l12 12M18 6 6 18"/>',16)+'</button></div>'}).join('')+'</section><div class="src cno">לחיצה על כמות מתקנת אותה.'+(L.some(x=>x.meal)?' שתייה של ארוחה משנים בארוחה.':'')+'</div>':'<div class="src cno">עוד לא נרשמו מים.</div>';
   return['מים',h+'<label class="lab" for="wg" style="margin-top:22px">יעד יומי, במ״ל</label><div class="wadd"><input id="wg" class="fin" inputmode="numeric" dir="ltr" data-fi="wg" data-keep="1" value="'+esc(o.g)+'"><button class="btn" data-f="w.gsave">שמירת היעד</button></div><div class="src">כל אדם צריך כמות אחרת. 2,500 הוא רק מספר התחלתי.</div>']};
 X.cmore=()=>F.open('cmore');
 const moreL=()=>{const A=F.app(),L=[];if(F.mayGoal(A.client()))L.push(['goals','היעדים שלי']);if(on('mplan')&&F.menuShow?.())L.push(['wm','התפריט השבועי']);if(on('names'))L.push(['m.names','שמות ומספר הארוחות']);
@@ -1477,7 +1478,7 @@ V.food=o=>{const f=o.o,A=F.app(),us=F.units(f),pr=isP(f),{t,g,bad}=calc(o);
   if(T&&!f.sb)h+='<div class="src cno">'+(!f.s?'לא כתוב אם הערכים הם לפני הכנה או אחריה.':f.sg&&f.s==='p'?'לפי הקלוריות, אלה ערכים של המוצר המוכן.':'הערכים הם '+SN[f.s]+'.')+'</div>';
   if(o.note&&!o.ed)h+='<div class="src cno cen2">'+o.note.split('|').map((t,i)=>i?EN(esc(t)):'<span>'+esc(t)+'</span>').join('')+'</div>';
   if(o.ed){const n=F.food(f.src,f.id)||F.food('own',f.pid||f.id);if(n&&['own','prod','off'].includes(n.src)&&['k','p','c','f'].some(k=>n.v[k]!==f.v[k]))h+=line('fnew','הערכים של המוצר תוקנו מאז. עדכון גם כאן')}
-  h+='<div class="camt"><button data-f="q-" aria-label="פחות">−</button><div><input id="famt" inputmode="decimal" dir="ltr" autocomplete="off" data-fi="amt" data-keep="1" style="width:'+aw(o.q)+'" value="'+esc(o.q)+'" aria-label="כמות"'+(bad?' aria-invalid="true"':'')+'><label class="cun"><select data-fc="cun" aria-label="יחידה">'+us.map((u,i)=>'<option value="'+i+'"'+(i===o.u?' selected':'')+'>'+esc(u[0])+(F.isB(u)?'':' ('+F.fq(u[1])+(f.ml?' מ״ל':' גרם')+')')+'</option>').join('')+'</select><span>'+esc(us[o.u]?.[0]||'')+'</span>'+DN+'</label></div><button data-f="q+" aria-label="יותר">+</button></div>'+((pr||F.liq(f))&&us.length>1?seg('fun',mz(f,us),o.u,'מידה'):'')+'<div id="ffv">'+resC(t,bad,pr)+liqL(f,num(o.q),o.u)+'</div>'+(pr&&f.lo?.length?'<div class="src cno">כדאי להשוות לתווית: '+f.lo.map(k=>L4[k]).filter(Boolean).join(', ')+'.</div>':'');
+  h+='<div class="camt"><button data-f="q-" aria-label="פחות">−</button><div><input id="famt" inputmode="decimal" dir="ltr" autocomplete="off" data-fi="amt" data-keep="1" style="width:'+aw(o.q)+'" value="'+esc(o.q)+'" aria-label="כמות"'+(bad?' aria-invalid="true"':'')+'><label class="cun"><select data-fc="cun" aria-label="יחידה">'+us.map((u,i)=>'<option value="'+i+'"'+(i===o.u?' selected':'')+'>'+esc(u[0])+(F.isB(u)?'':' ('+F.fq(u[1])+(f.ml?' מ״ל':' גרם')+')')+'</option>').join('')+'</select><span>'+esc(us[o.u]?.[0]||'')+'</span>'+DN+'</label></div><button data-f="q+" aria-label="יותר">+</button></div>'+((pr||F.liq(f))&&us.length>1?seg('fun',mz(f,us),o.u,'מידה'):'')+'<div id="ffv">'+resC(t,bad,pr)+liqL(f,num(o.q),o.u)+'</div><div id="fcf">'+(F.cafBox?F.cafBox(o):'')+'</div>'+(pr&&f.lo?.length?'<div class="src cno">כדאי להשוות לתווית: '+f.lo.map(k=>L4[k]).filter(Boolean).join(', ')+'.</div>':'');
   if(pr){h+=(F.readLabel?photoL('fpic','לא כמו בתווית? צילום הטבלה'):'')+line('ffix','תיקון ביד');if(us.length===1&&!f.ml)h+=line('fuw','הוספת משקל של פרוסה או יחידה')}
   h+=line('cmic','ויטמינים ומינרלים',D.mic?DN:GO);if(D.mic)h+=mic(f,g);
   h+=line('cdet','שאר הערכים והמקור',o.det?DN:GO);
@@ -1493,7 +1494,7 @@ X.fuw=()=>{const o=F.top();F.open('fuw',{f:o.o,un:F.unOf({n:o.o.n,per:o.o.ml?'ml
 V.fuw=o=>['משקל של פרוסה או יחידה','<h1 class="cfn">'+esc(o.f.n0||o.f.n)+'</h1><section class="card"><label class="cir"><span><select class="cus" data-fc="fuu" aria-label="יחידה">'+F.UN.map(([k])=>'<option'+(k===o.un?' selected':'')+'>'+k+'</option>').join('')+'</select> אחת, ב'+(o.f.ml?'מ״ל':'גרמים')+'</span><input id="fuw" inputmode="decimal" dir="ltr" autocomplete="off" data-keep="1" data-fi="fuw" data-fenter="fuw.go" value="'+esc(o.g)+'"></label></section><div class="src cno">לפעמים כתוב על האריזה, למשל "פרוסה, 30 גרם".</div>','',btn('fuw.go','שמירה','btn pri')];
 IN.fuu=v=>{F.top().un=v};IN.fuw=v=>{F.top().g=v};X['fuw.go']=()=>{const o=F.top(),g=num(o.g);if(!(g>0&&g<=2000)){F.app().toast('צריך לרשום כמה גרם');return}const pid=o.f.pid||o.f.id;F.H.setP({uw:{...(P().uw||{}),[pid]:[o.un,g]}});F._lists=null;F.back();const b=F.top(),f=F.food(o.f.src,o.f.id);if(b?.v==='food'&&f){b.o={...f,v:b.o.v,n:b.o.n};b.u=F.units(f).findIndex(u=>u[0]===o.un&&u[1]===g);b.q='1'}F.draw()};
 IN.cfm=v=>{F.top().m=v;F.draw()};IN.cun=v=>X.u(v);X.cdet=()=>{const o=F.top();o.det=!o.det;F.draw()};
-IN.amt=(v,...a)=>{const o=F.top();o.q=v;const{t,g,bad}=calc(o),e=document.getElementById('ffv'),i=document.getElementById('famt');if(i)i.style.width=aw(v);if(e)e.innerHTML=resC(t,bad,isP(o.o))+liqL(o.o,num(v),o.u);const m=document.querySelector('#fs table.nmic');if(m)m.outerHTML=micT(o.o,g);const n=document.querySelector('#fs table.nt:not(.nmic)');if(n)n.outerHTML=F.facts(noM(o.o.v),g,o.o.ml,1)};
+IN.amt=(v,...a)=>{const o=F.top();o.q=v;const{t,g,bad}=calc(o),e=document.getElementById('ffv'),i=document.getElementById('famt');if(i)i.style.width=aw(v);if(e)e.innerHTML=resC(t,bad,isP(o.o))+liqL(o.o,num(v),o.u);F.cafUp&&F.cafUp();const m=document.querySelector('#fs table.nmic');if(m)m.outerHTML=micT(o.o,g);const n=document.querySelector('#fs table.nt:not(.nmic)');if(n)n.outerHTML=F.facts(noM(o.o.v),g,o.o.ml,1)};
 F.four=t=>resC(t,'').replace('card cres','card cres sm');
 
 // ---------- a product we do not have: from the package to the diary on one screen ----------
@@ -1569,6 +1570,176 @@ const readIn=async f=>{const o=F.top();o.busy=true;o.msg='';o.prop=null;F.draw()
     else take(o,r)}
   catch(e){console.error(e);o.msg='הקורא לא נטען. אפשר להקליד את המספרים.';o.hand=true}o.busy=false;if(F.top()===o)F.draw()};
 IN.cfr=async(v,el)=>{const f=el.files&&el.files[0];el.value='';if(!f)return;const o=F.top();if(o.fb)return;const was=o.n;o.fb=1;o.fm='';F.draw();try{const r=await F.readFront(f);const own=o.n!==was&&o.n.trim();if(r.n&&!own)o.n=r.n;if(r.b)o.b=r.b;o.fm=own?'':r.n?(r.b?'חברה: '+r.b+'. ':'')+(MAIN4.some(k=>String(o.vals?.[k]??'')!=='')?'':'זה רק השם. הערכים נכנסים מצילום הטבלה.'):'לא הצלחתי לקרוא את השם. אפשר להקליד.'}catch(e){console.error(e);o.fm='הקורא לא נטען. אפשר להקליד את השם.'}o.fb=0;if(F.top()===o){document.activeElement?.blur?.();F.draw()}};
+})();
+
+;
+/* Drinks and caffeine (Dec 31 2026, his ask): the cup next to "add food". One drink is one line of the day: its calories are in the day's total, its volume in the water, its caffeine in the caffeine line. Deleting the line takes all three away.
+   A line of the diary that is a drink: m:'dr' (or a meal, when it was added as food), dr:1 = counts in the water, wm = its ml, cf = mg of caffeine (null = not known, no field = none), cfe:1 = an estimate, cfm:1 = typed by the person, h = when it was drunk, dc = which drink of the list below, nv:1 = its values are not known and it stays out of the sums. Plain water stays where it was, in d.wat. */
+(function(){'use strict';const F=window.FOOD;if(!F||F.stub||!F.rowOf||!F.wCardOf)return;
+const D=F.D,V=F.V,X=F.X,IN=F.IN,on=F.on,nf=F.nf,btn=F.btn,num=F.H.num,A0=()=>F.app(),esc=v=>F.app().esc(v),e_=encodeURIComponent;
+const I=(p,s=24)=>'<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const IC={c:I('<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.500h1.500a2.250 2.250 0 0 1 0 4.500H16M8.500 3v2.500M12.500 3v2.500"/>'),e:I('<path d="M7 9h8v3.500a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3zM15 10h1a1.500 1.500 0 0 1 0 3h-1M5 19h12"/>'),g:I('<path d="M6.500 4h11l-1.300 16H7.800zM7.100 10h9.800"/>'),t:I('<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h1.500a2.250 2.250 0 0 1 0 4.500H16M10 9v3.500M8.500 12.500h3v3h-3z"/>'),k:I('<path d="M8 4h8l1.500 3v11L16 20.500H8L6.500 18V7zM6.500 7h11M6.500 18h11"/>'),x:I('<path d="M6 6l12 12M18 6 6 18"/>',16),b:I('<path d="M3 8V5a1 1 0 0 1 1-1h3M17 4h3a1 1 0 0 1 1 1v3M21 16v3a1 1 0 0 1-1 1h-3M7 20H4a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/>',22)};
+F.ICUP=I('<path d="M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM16 10.500h1.500a2.500 2.500 0 0 1 0 5H16M8 3v2.500M12 3v2.500"/>');
+
+// ---------- how much caffeine: mg in 100 ml, and where the number is from ----------
+// EFSA, Scientific Opinion on the safety of caffeine (2015), as listed by EUFIC: filter and instant coffee 200 ml 90 mg, espresso 60 ml 80, decaffeinated coffee 200 ml 4, black tea 250 ml 55, green 38, tea of no said kind 43, decaffeinated tea 8, cola 355 ml 37, energy drink 250 ml 80.
+// Turkish coffee: 5 g in 100 ml, 83 and 86 mg (two brands, DergiPark article 793686). LAB: what the label says, per 100 ml, from Open Food Facts. Nothing else is guessed: null = not known
+const EF='לפי רשות המזון האירופית',TK='הערכה, 5 גרם קפה בכוס של 100 מ״ל',SH='sh',LAB={'5902198160403':32,'7290110578794':30,'8290174477254':27,'9344962002261':27,'7290019790211':17};
+const POW=/קפאין|caffein|pre.?work|פר[יה].?וורק|פר[ה].?אימון|לפני אימון/i,NOC=/נטול|בלי קפאין|ללא קפאין|0 קפאין|caffeine.?free|no caffeine|\bdecaf/i,TEA=/(^|[ ,\-])(ה)?תה(?=[ ,]|$)|\btea\b|חליט/i,COF=/קפה|קפוצ|לאטה|אספרסו|הפוך|אמריקנו|מקיאטו|coffee|cappuc|latte|espresso|americano|macchiato/i;
+F.cafOf=(f,as)=>{const L=F.liq(f),n=(as||f.n0||f.n||'')+' '+(as?'':f.full||''),K=(mg,s=EF)=>({mg,s}),pk=f.src!=='moh';
+  if(!L||!L.dr)return POW.test(n)&&!NOC.test(n)?null:undefined; // not a drink: only a powder that says caffeine on it has a line for it
+  const lb=LAB[f.code||f.pid||f.id];if(lb&&pk)return K(lb,'לפי התווית, מתוך מאגר המוצרים');
+  if(/צ'?יקורי|עולש|postum/i.test(n))return 0;if(NOC.test(n))return TEA.test(n)?K(3.2):COF.test(n)?K(2):0;
+  if(/צמחים|חליט|קמומיל|רויבוס|herbal|rooibos|chamomile|לואיזה/i.test(n)&&!/ירוק|שחור|מאטה/.test(n))return 0;
+  if(/מאטה|\bmate\b|מאצ|matcha|גוארנה|guarana|קומבוצ|kombucha|משקה זירו|פפר|pepper|שוקו|קקאו|choco|cocoa/i.test(n))return null;
+  if(COF.test(n)){const cold=/קר(?=[ ,]|$)|אייס|\bice|frapp|מוקה|moc[hc]a|חלבון|protein|קרח/i.test(n);if(cold)return null;
+    if(/הפוך|קפוצ|לאטה|מקיאטו|cappuc|latte|macchiato/i.test(n))return pk?null:SH;
+    if(/עם מעט חלב/.test(n))return K(39);if(/סאדה|ממכונה|ליקר/.test(n))return null;
+    if(/טורקי|שחור|turkish/i.test(n))return K(84.5,TK);if(/אספרסו|espresso/i.test(n))return pk?null:K(133.33);
+    if(/נס |נסקפה|נמס|אינסטנט|instant|nescafe|פילטר|טחון|filter/i.test(n))return K(45);return null}
+  if(/איזוטונ|isotonic/i.test(n))return null;if(TEA.test(n)&&(/^משקה קל|קר(?=[ ,]|$)|אייס|\bice|cold/i.test(n)||pk&&f.v?.k>10)||/אייס ?טי|פיוז|fu[zc]e ?tea|נסטי|nestea/i.test(n))return null; // cold tea before cola: its maker is Coca-Cola
+  if(/אנרגי[הת]|energy|red ?bull|רד בול|מונסטר|\bmonster\b/i.test(n+' '+(f.b||'')))return K(32);
+  if(/^(פחית |בקבוק )?(משקה (קל|מוגז),? )?(בטעם )?(קולה|קוקה|פפסי)|בטעם קולה|\b(cola|coke|pepsi)\b/i.test(n))return K(10.42);
+  if(TEA.test(n))return/ירוק|green/i.test(n)?K(15.2):/שחור|black|earl|ארל|ציילון|ceylon|english/i.test(n)?K(22):K(17.2);
+  return POW.test(n)?null:0};
+// the caffeine of an amount: {v: mg or null, e: estimate, s: the source}
+const cafAt=(r,ml)=>r==null?{v:null}:r===0?{v:0}:r===SH?{v:ml<=200?40:80,e:1,s:'הערכה, '+(ml<=200?'מנת אספרסו אחת':'2 מנות אספרסו')}:{v:Math.round(r.mg*ml/100),e:1,s:r.s};
+
+// ---------- the list ----------
+// n name, r the row of the food table its calories come from, ic picture, z the sizes in ml, adj = the size is part of the name, c = the caffeine when the table's own row does not say it exactly
+const DR=[{id:'w',n:'מים',ic:'g',sub:'כל כמות',z:[['כוס',240],['חצי ליטר',500],['ליטר',1000]],w:1,c:0},
+ {id:'hf',n:'הפוך',r:'4814',ic:'c',sub:'קטן או גדול',z:[['קטן',180],['גדול',240]],adj:1,c:SH},
+ {id:'ns',n:'נס קפה',r:'4806',ic:'c',sub:'כוס',z:[['כוס',200]],c:{mg:45,s:EF}},
+ {id:'nm',n:'נס קפה עם מעט חלב',r:'940080',ic:'c',sub:'כוס, בלי סוכר',z:[['כוס',230]],c:{mg:39.1,s:EF}},
+ {id:'es',n:'אספרסו',r:'4803',ic:'e',sub:'קצר או כפול',z:[['קצר',30],['כפול',60]],adj:1,c:{mg:133.33,s:EF}},
+ {id:'bl',n:'קפה שחור',r:'4803',ic:'c',sub:'כוס קטנה, כפית גדושה',z:[['כוס קטנה',100]],c:{mg:84.5,s:TK}},
+ {id:'am',n:'אמריקנו',r:'4800',ic:'c',sub:'כוס, בלי חלב',z:[['כוס',240]],c:SH},
+ {id:'ic',n:'קפה קר',r:'930059',ic:'g',sub:'לפי בית הקפה או התווית',z:[['כוס',240],['גדול',360]],c:null},
+ {id:'tb',n:'תה שחור',r:'4832',ic:'t',sub:'כוס',z:[['כוס',250]],c:{mg:22,s:EF}},
+ {id:'tg',n:'תה ירוק',r:'9594',ic:'t',sub:'כוס',z:[['כוס',250]],c:{mg:15.2,s:EF}},
+ {id:'cl',n:'קולה',r:'4843',ic:'k',sub:'פחית או בקבוק',z:[['פחית',330],['חצי ליטר',500]],c:{mg:10.42,s:EF}},
+ {id:'cz',n:'קולה זירו',r:'4844',ic:'k',sub:'פחית או בקבוק',z:[['פחית',330],['חצי ליטר',500]],c:{mg:10.42,s:EF}},
+ {id:'en',n:'משקה אנרגיה',r:'9640',ic:'k',sub:'פחית',z:[['פחית',250],['פחית גדולה',500]],c:{mg:32,s:EF}},
+ {id:'ez',n:'משקה אנרגיה בלי סוכר',r:'9641',ic:'k',sub:'פחית',z:[['פחית',250],['פחית גדולה',500]],c:{mg:32,s:EF}},
+ {id:'dc',n:'קפה נטול קפאין',r:'4808',ic:'c',sub:'כוס',z:[['כוס',200]],c:{mg:2,s:EF}},
+ {id:'th',n:'תה צמחים',r:'4838',ic:'t',sub:'כוס',z:[['כוס',250]],c:0},
+ {id:'pw',n:'פרי-וורקאאוט',ic:'g',sub:'לפי מה שכתוב על האריזה',z:[['כוס',240],['חצי ליטר',500]],c:null,pw:1}],DB=Object.fromEntries(DR.map(x=>[x.id,x]));
+const foodOf=c=>c.r?F.food('moh',c.r):F.mk({id:'dr-'+c.id,src:'drk',n:c.n,v:{},us:[],ml:1});
+// the sizes of a drink: [name, ml]
+const mlG=f=>f.ml?1:F.liq(f)?.d||1; // grams of the line for 1 ml
+const sizes=o=>o.dc?DB[o.dc].z:(()=>{const g=mlG(o.o);return F.units(o.o).filter(u=>!F.isB(u)).map(u=>[u[0],F.r(u[1]/g,0)]).filter(z=>z[1]>=20&&z[1]<=3000).slice(0,5)})();
+const keyOf=i=>i.dc?'dc:'+i.dc:i.src+':'+i.ref,wh=i=>+i.h||+i.t||0,isDr=i=>i.m==='dr'||!!i.dr;
+// what the person corrected last for this drink: the same size as it was, a product from its label by volume
+const kept=(k,u)=>{let a=null;for(const d of Object.values(D.days))for(const i of d.items||[])if(keyOf(i)===k&&'cf'in i&&+i.wm>0&&(!i.dc||i.u===u||i.dc==='pw')&&(!a||(i.t||0)>(a.t||0)))a=i;return a&&a.cfm&&a.cf!=null?a:null};
+
+// ---------- one drink: how much, caffeine, when ----------
+const pad=n=>String(n).padStart(2,'0'),hmOf=t=>{const x=new Date(t);return pad(x.getHours())+':'+pad(x.getMinutes())},dayOf=t=>{const x=new Date(t);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())},tsOf=(day,hm)=>{const[y,m,d]=day.split('-').map(Number),[a,b]=hm.split(':').map(Number);return new Date(y,m-1,d,a,b).getTime()};
+const nice=dt=>{const a=A0(),T=a.today();return dt===T?'היום':dt===a.addDays(T,-1)?'אתמול':a.heDay(dt)+' '+a.heDate(dt)};
+F.openDrink=x=>{const T=A0().today(),day=x.day||D.date,o={o:x.o||null,dc:x.dc||'',z:0,q:'',qu:'ml',cf:null,day,base:day,hm:day===T&&!x.ed?hmOf(Date.now()):'',at0:Date.now(),ht:0,...x.set,ed:x.ed};
+  if(x.size!=null){const i=x.dc?DB[x.dc].z.findIndex(z=>z[0]===x.size):-1;o.z=i}
+  return F.open('drink',o)};
+// from an amount in the food's own measures: a whole can is the can, anything else is told in ml or grams
+const fromUnit=(f,q,u)=>{const us=F.units(f),a=us[u];if(!a)return{};const g=mlG(f);if(a[0]==='גרם')return{z:-1,q:String(q),qu:'g'};if(F.isB(a))return{z:-1,q:String(q),qu:'ml'};const Z=sizes({o:f}),i=Z.findIndex(z=>z[0]===a[0]);return q===1&&i>=0?{z:i}:{z:-1,q:String(F.r(q*a[1]/g,0)),qu:'ml'}};
+const calc=o=>{const c=o.dc?DB[o.dc]:null,f=o.o||(c?foodOf(c):null),Z=sizes(o),z=Z[o.z],g=f?mlG(f):1,q=num(o.q),ml=z?z[1]:q>0?o.qu==='g'?q/g:q:0,k0=o.dc?'dc:'+o.dc:f.src+':'+f.id,u=z?z[0]:o.qu==='g'?'גרם':'מ״ל';
+  const r=c?c.c:F.cafOf(f),d=cafAt(r,ml),was=o.ed?null:c&&c.w?null:kept(k0,u);let cf;if(o.cf!=null&&String(o.cf).trim()!==''){const v=num(o.cf);cf={v,m:1,bad:v==null||v<0||v>2000}}else if(was){cf={v:Math.round(was.cf*(was.dc&&(z||was.dc==='pw')?1:ml/was.wm)),m:1,s:'לפי התיקון האחרון שלך'}}else cf=d;
+  const n=c?c.n+(c.adj&&z?' '+z[0]:''):f.n;return{c,f,Z,z,g,ml,G:ml*g,u,cf,n,bad:!(ml>0)?'צריך לרשום כמות':ml>3000?'עד 3 ליטר בפעם אחת. כדאי לבדוק את הכמות':''}};
+const mgT=c=>c.v==null?'לא ידוע':c.v===0?'ללא':(c.e?'כ-':'')+nf(c.v)+' מ״ג';
+const vals=k=>{const{f,c,G}=k;if(!f||c&&c.w)return'';const v=x=>{const a=F.n(f.v[x]);return a==null?null:a*G/100};if(v('k')==null)return'<div class="dkr"><span>קלוריות</span><b>לא ידוע</b></div>';
+  return'<div class="dkr"><span>קלוריות</span><b class="num">'+nf(v('k'))+'</b></div>'+[['p','חלבון'],['c','פחמימות'],['f','שומן']].filter(([x])=>v(x)>=1).map(([x,l])=>'<div class="dkr"><span>'+l+'</span><b><span class="num">'+nf(v(x))+'</span> ג׳</b></div>').join('')};
+// the caffeine row, on a drink's screen and on a food's screen
+const cafRow=(c,o,pw)=>'<div class="dkr"><span>קפאין'+(c.s&&!o.ce?'<small>'+c.s+'</small>':'')+'</span>'+(o.ce?'<span class="dki"><input id="dkc" class="fin" inputmode="decimal" dir="ltr" autocomplete="off" data-fi="dkc" data-fenter="dk.cok" data-keep="1" value="'+esc(o.cf??(c.v??''))+'" aria-label="קפאין, במיליגרם"> מ״ג</span>':'<b id="dkv">'+mgT(c)+'</b><button type="button" class="dkb" data-f="dk.ce" aria-label="תיקון הקפאין">'+(c.v==null?'הקלדה':'תיקון')+'</button>')+'</div>'+(pw&&o.ce?'<div class="dkn">כמה מיליגרם כתוב על האריזה למנה שלך?</div>':'');
+const body=o=>{const k=calc(o),w=k.c&&k.c.w;return(k.bad&&(o.z>=0||String(o.q).trim()!=='')?'<div class="err" role="alert">'+k.bad+'</div>':'')+'<section class="card dkc">'+vals(k)+(w?'':cafRow(k.cf,o,k.c&&k.c.pw))+hourRow(o)+'</section><div class="src cno">'+(k.ml>0&&!w?nf(k.ml)+' מ״ל נוספים גם לשתייה של <span id="dkto">'+toDay(o)+'</span>.'+(o.ce?' מה שתתקן ייזכר לפעם הבאה.':''):'')+(k.f&&k.f.v&&k.f.v.k==null&&!w?' הקלוריות לא נספרות, כי הן לא ידועות.':'')+'</div>'};
+const toDay=o=>nice(o.day);
+const twoDays=o=>{const a=A0(),T=a.today(),Y=a.addDays(T,-1);return o.base===T||o.base===Y?[T,Y]:null};
+const hourRow=o=>{const t=o.hm?(o.day===A0().today()?'':nice(o.day)+', ')+'<span class="num">'+o.hm+'</span>':'לא נרשמה',L=twoDays(o);if(!o.he)return'<div class="dkr"><span>שעה</span><b>'+t+'</b><button type="button" class="dkb" data-f="dk.he" aria-label="שינוי השעה">'+(o.hm?'שינוי':'הוספה')+'</button></div>';
+  return'<div class="dkr"><span>שעה</span><input id="dkt" type="time" class="fin" data-fi="dkt" data-keep="1" value="'+esc(o.hm)+'" aria-label="שעה"></div>'+(L?'<div class="dkr dkd" role="group" aria-label="יום">'+L.map((d,i)=>'<button type="button" data-f="dk.day0|'+d+'" aria-pressed="'+(o.day===d)+'">'+(i?'אתמול':'היום')+'</button>').join('')+'</div>':'')+'<div class="dkn" id="dkhn" role="status"'+(o.hn?'':' hidden')+'>'+(o.hn||'')+'</div>'};
+V.drink=o=>{const c=o.dc?DB[o.dc]:null;if(c&&c.r&&!foodOf(c))return[c.n,'<div class="src">'+(F.loadErr?'מאגר המאכלים לא נטען. אפשר לנסות שוב כשיש חיבור.':'טוען את המאגר…')+'</div>'];const k=calc(o);
+  return[c?c.n:k.f.n0||k.f.n,(k.f&&k.f.b&&!c?'<div class="cfb">'+esc(k.f.b)+'</div>':'')+'<div class="dkz" role="group" aria-label="כמות">'+k.Z.map((z,i)=>'<button type="button" data-f="dk.z|'+i+'" aria-pressed="'+(o.z===i)+'"><b>'+esc(z[0])+'</b><small>'+nf(z[1])+' מ״ל</small></button>').join('')+'<button type="button" data-f="dk.z|-1" aria-pressed="'+(o.z<0)+'"><b>כמות אחרת</b><small>מ״ל או גרם</small></button></div>'+
+    (o.z<0?'<div class="dkq"><input id="dkq2" class="fin" inputmode="decimal" dir="ltr" autocomplete="off" data-fi="dkq2" data-keep="1" value="'+esc(o.q)+'" placeholder="כמות" aria-label="כמות"><div class="cseg" role="group" aria-label="מידה">'+[['ml','מ״ל'],['g','גרם']].map(([x,l])=>'<button type="button" data-f="dk.qu|'+x+'" aria-pressed="'+(o.qu===x)+'">'+l+'</button>').join('')+'</div></div>':'')+'<div id="dkb">'+body(o)+'</div>','',btn('dk.save',o.ed?'שמירה':'הוספה','btn pri')+(o.ed?btn('dk.del','הסרה'):'')]};
+const upB=()=>{const o=F.top(),e=document.getElementById('dkb');if(e&&o?.v==='drink')e.innerHTML=body(o)};
+X['dk.z']=i=>{const o=F.top(),k=calc(o);if(+i===o.z)return;if(+i<0){o.q=k.ml?String(F.r(k.ml,0)):'';o.qu='ml'}o.z=+i;if(!DB[o.dc]?.pw)o.cf=null;F.draw();if(+i<0){const e=document.getElementById('dkq2');e?.focus({preventScroll:true});e?.select?.()}};
+X['dk.qu']=u=>{const o=F.top(),k=calc(o);if(u===o.qu)return;if(k.ml>0)o.q=String(F.r(u==='g'?k.G:k.ml,0));o.qu=u;F.draw()};
+IN.dkq2=v=>{F.top().q=v;upB()};
+X['dk.ce']=()=>{const o=F.top();o.ce=1;F.draw();const e=document.getElementById('dkc');e?.focus({preventScroll:true});e?.select?.()};
+IN.dkc=v=>{const o=F.top();o.cf=v};X['dk.cok']=()=>{const o=F.top(),v=String(o.cf??'').trim(),x=num(v);if(v&&(x==null||x<0||x>2000)){A0().toast('צריך מספר בין 0 ל-2,000');return}o.ce=0;if(!v)o.cf=null;document.activeElement?.blur?.();F.draw()};
+X['dk.he']=()=>{const o=F.top();o.he=1;if(!o.hm&&o.day===A0().today()){o.hm=hmOf(Date.now())}F.draw()};
+// an hour that has not come yet today was yesterday: shown on the screen, not decided in silence. The field itself is never drawn again while the phone's wheel is open
+const fut=(o,d=o.day)=>o.hm&&d===A0().today()&&tsOf(d,o.hm)>Date.now()+6e4;
+const upT=()=>{const o=F.top();document.querySelectorAll('#fs [data-f^="dk.day0|"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==='dk.day0|'+o.day));const n=document.getElementById('dkhn'),m=document.getElementById('dkto');if(n){n.textContent=o.hn||'';n.hidden=!o.hn}if(m)m.textContent=toDay(o)};
+IN.dkt=v=>{const o=F.top();o.ht=1;o.hn='';o.hm=/^\d\d:\d\d$/.test(v)?v:'';const d=o.dp||o.base;if(fut(o,d)){o.day=A0().addDays(d,-1);o.hn='השעה הזאת עוד לא הגיעה היום, אז המשקה נרשם לאתמול.'}else o.day=d;upT()};
+X['dk.day0']=d=>{const o=F.top();o.hn='';if(fut(o,d))o.hn='השעה הזאת עוד לא הגיעה היום.';else{o.day=o.dp=d;o.ht=1}upT()};
+const drop=(d,id)=>{d.items=d.items.filter(i=>i.id!==id);d.wat=d.wat.filter(i=>i.id!==id);d.del[id]=Date.now()},has=(d,id)=>d.items.some(i=>i.id===id)||d.wat.some(i=>i.id===id);
+X['dk.save']=()=>{const a=A0(),o=F.top();if(o?.v!=='drink')return;const T=a.today();if(!o.ed&&!o.ht&&o.base===o.day&&Date.now()-o.at0>6e5&&o.hm){o.day=T;o.hm=hmOf(Date.now());o.at0=Date.now()} // the screen was left open: the hour is the hour of the press
+  const k=calc(o);if(k.bad){a.toast(k.bad);if(o.z<0)document.getElementById('dkq2')?.focus();return}if(k.cf.bad){a.toast('צריך מספר בין 0 ל-2,000');return}if(fut(o)){a.toast('השעה הזאת עוד לא הגיעה היום');return}
+  const w=k.c&&k.c.w,old=o.ed&&F.day(o.ed.day),was=old&&(old.items.find(i=>i.id===o.ed.id)||old.wat.find(i=>i.id===o.ed.id));if(o.ed&&!was){a.toast('המשקה הזה כבר לא ביומן');F.back();return}
+  const same=o.ed&&o.ed.day===o.day,ml=Math.round(k.ml),b4=same?+(was.wm??was.ml??was.g)||0:0;if(F.water(F.day(o.day))-b4+ml>15000){a.toast('זה יותר מ-15 ליטר ביום אחד. כדאי לבדוק את המספר');return}
+  const now=Date.now(),h=o.hm?!o.ht&&(o.ed?wh(was):o.day===T?o.at0:0)||tsOf(o.day,o.hm):0,id=same?was.id:F.id();let x;
+  if(w)x={id,ml,t:now,...(h?{h}:{})};else{const u=k.z?k.z[0]:k.u,q=k.z?1:F.r(num(o.q),2);x={id,m:'dr',n:k.n,src:k.f.src,ref:k.f.id,q,u,ug:F.r(k.G/q,4),g:F.r(k.G,2),v:k.f.v,t:now,dr:1,wm:ml,...(h?{h}:{}),...(o.dc?{dc:o.dc}:{}),...(k.f.b?{b:k.f.b}:{}),...(k.f.ml?{ml:1}:{}),...(F.n(k.f.v.k)==null?{nv:1}:{})};if(k.cf.v==null)x.cf=null;else if(k.cf.v>0||k.cf.m){x.cf=k.cf.v;if(k.cf.m)x.cfm=1;else x.cfe=1}}
+  const d=F.day(o.day),L=w?'wat':'items',i=d[L].findIndex(y=>y.id===id);if(i>=0)d[L][i]=x;else d[L].push(x);if(o.ed&&!same){drop(old,o.ed.id)}F.putDay(d);if(o.ed&&!same)F.putDay(old); // the new day first: with no connection in the middle a drink may show twice for a moment, never get lost
+  const day=o.day,nm=k.n,mv=day!==D.date?', '+nice(day)+(o.hm?' ב-'+o.hm:''):'';
+  if(o.ed){F.back();a.toast(mv?'הועבר: '+nm+mv:'נשמר');return}
+  F.undo('נוסף: '+nm+mv,()=>{const e=F.day(day);if(!has(e,id))return;drop(e,id);F.putDay(e);show()});F.closeAll();a.render();if(mv)a.toast('נרשם: '+nm+mv)};
+const show=()=>{if(F.top())F.draw();else{const a=A0();a.keepScroll(a.render)}};
+X['dk.del']=()=>{const o=F.top();if(!o?.ed)return;const id=o.ed.id;F.back();rm(id)};
+const rm=id=>{const d=F.day(D.date);if(d.wat.some(i=>i.id===id))X['w.rm'](id);else F.rm([id],D.date);show()};X['dk.rm']=rm;
+X['dk.ed']=id=>{const d=F.day(D.date),i=d.items.find(x=>x.id===id),w=d.wat.find(x=>x.id===id),x=i||w;if(!x)return;if(i&&i.m!=='dr'){X.edit(id);return}
+  const t=wh(x),hm=dayOf(t)===D.date?hmOf(t):'',set={hm,...(i&&i.cfm?{cf:String(i.cf)}:{})},ed={id,day:D.date};if(w){const z=DB.w.z.findIndex(y=>y[1]===+w.ml);F.openDrink({dc:'w',ed,set:{...set,z,q:String(w.ml)}});return}
+  if(i.dc&&DB[i.dc]){const z=i.q===1?DB[i.dc].z.findIndex(y=>y[0]===i.u):-1;F.openDrink({dc:i.dc,ed,set:{...set,z,q:String(i.u==='גרם'?i.q:F.r(+i.wm,0)),qu:i.u==='גרם'?'g':'ml'}});return}
+  const{o,u}=F.foodOf(i),us=F.units(o);F.openDrink({o,ed,set:{...set,...fromUnit(o,i.q,u)}})};
+
+// ---------- what did you drink ----------
+X.dk=()=>F.open('drinks',{q:'',m:'dr'});
+const last=()=>{const L=[];for(const[k,d]of Object.entries(D.days))for(const i of d.items||[])if(isDr(i)&&i.src!=='quick'&&i.m==='dr')L.push([k,i]);L.sort((a,b)=>wh(b[1])-wh(a[1]));const s=new Set(),o=[];for(const[k,i]of L){const y=keyOf(i)+'|'+(i.dc?i.u:'');if(s.has(y))continue;s.add(y);o.push([k,i]);if(o.length===3)break}return o};
+const mgI=i=>mgT({v:'cf'in i?i.cf:0,e:i.cfe}),row=(f,ic,n,s,c)=>'<button type="button" class="dkl" data-f="'+esc(f)+'">'+ic+'<span><b>'+esc(n)+'</b><small>'+s+'</small></span><em>'+c+'</em></button>';
+const catC=c=>{if(c.pw)return'מהתווית';const L=[...new Set(c.z.map(z=>cafAt(c.c,z[1]).v))];return L[0]==null?'לא ידוע':L[0]===0?'ללא':'כ-'+L.map(x=>nf(x)).join(' או ')+(L.length>1?'':' מ״ג')},cat=c=>row('dk.o|'+c.id,IC[c.ic],c.n,c.sub,catC(c));
+const icOf=f=>{const n=f.n+' '+(f.b||'');return COF.test(n)?IC.c:TEA.test(n)?IC.t:F.units(f).some(u=>/פחית/.test(u[0]))?IC.k:IC.g};
+let dc0=null,dcL=null;const pool=()=>{const L=F.lists();if(dc0!==L){dc0=L;dcL=L.map(a=>a.filter(o=>o.src!=='rec'&&!DR.some(c=>c.r===o.id&&o.src==='moh'&&!['es','am'].includes(c.id))&&F.liq(o)?.dr))}return dcL};
+const results=o=>{const q=o.q.trim();if(!q){const L=last(),T=A0().today();return(L.length?'<div class="lab">כמו בפעם הקודמת</div><section class="card dkc">'+L.map(([k,i])=>{const t=wh(i),h=t&&dayOf(t)===k?' <span class="num">'+hmOf(t)+'</span>':'';return row('dk.again|'+k+'|'+i.id,i.dc&&DB[i.dc]?IC[DB[i.dc].ic]:icOf(i.src==='drk'?{n:i.n}:F.foodOf(i).o),i.n,nf(i.wm??i.g)+' מ״ל, '+(k===T?'היום':nice(k))+h,mgI(i))}).join('')+'</section>':'')+'<div class="dkh"><span>כל המשקאות</span><span>קפאין</span></div><section class="card dkc">'+DR.map(cat).join('')+'</section>'}
+  const code=q.replace(/[\s-]/g,'');if(/^\d{8,14}$/.test(code)&&on('barcode'))return btn('code|'+code,'חיפוש לפי ברקוד '+code,'btn pri fw');
+  const P=F.parse(q),W=P.w.map(x=>x.replace(/^~/,'')),C=W.length?DR.filter(c=>{const n=F.norm(c.n+(c.id==='hf'?' קפוצ׳ינו קפוצינו לאטה קפה':c.id==='pw'?' פרה וורקאאוט אבקה לפני אימון pre workout':c.id==='en'||c.id==='ez'?' רד בול xl בלו מונסטר':c.id==='cl'||c.id==='cz'?' פפסי':c.id==='es'?' קפה':'')).split(' ');return W.every(w=>n.some(x=>x.startsWith(w)))}):[];
+  const n=o.more||12,R=W.length?F.find(q,pool(),F.use(),n):{r:[],n:0},am=P.q!=null&&P.u?1:0,L=R.near&&C.length?[]:R.r;const qq=o.amt=am?P:null;let h='';
+  if(C.length||L.length)h+=(R.near&&!C.length?'<div class="src cno">אין בדיוק "'+esc(q)+'". הכי קרוב:</div>':'')+'<div class="dkh"><span></span><span>קפאין</span></div><section class="card dkc">'+C.map(cat).join('')+L.map(({o:f,size})=>{const r=F.rowQ(f,size,qq),u=F.units(f)[r.u],g=mlG(f),ml=r.q*u[1]/g,c=cafAt(F.cafOf(f),ml);return row('dk.f|'+f.src+'|'+e_(f.id)+'|'+r.q+'|'+r.u,icOf(f),f.n,(f.b?esc(f.b)+', ':'')+nf(ml)+' מ״ל',mgT(c))}).join('')+'</section>';
+  if(!R.near&&R.n>L.length)h+=btn('dk.more','עוד תוצאות','cmb');if(!C.length&&!L.length)h+='<div class="cnf">'+(F.moh?'לא מצאתי "'+esc(q)+'"':'טוען את המאגר…')+'</div>';
+  return h+(on('barcode')?btn('dk.new','לא מצאת? הוספה מצילום התווית','btn fw'):'')};
+V.drinks=o=>['מה שתית?','<div class="dks"><input id="dkq" class="fin" type="search" enterkeyhint="search" autocomplete="off" data-fi="dkq" data-keep="1" value="'+esc(o.q)+'" placeholder="חיפוש משקה" aria-label="חיפוש משקה"></div>'+(on('barcode')?'<button type="button" class="dkscan" data-f="dk.scan">'+IC.b+'<span>סריקת פחית או בקבוק</span></button>':'')+'<div id="dkr">'+results(o)+'</div>'];
+let sT;IN.dkq=v=>{const o=F.top();o.q=v;o.more=0;clearTimeout(sT);sT=setTimeout(()=>{const e=document.getElementById('dkr');if(e&&F.top()===o)e.innerHTML=results(o)},80)};
+X['dk.more']=()=>{const o=F.top();o.more=(o.more||12)+20;F.draw()};
+X['dk.scan']=()=>{X.scan('dr');X.cam&&X.cam()};X['dk.new']=()=>{const q=F.top().q.trim();F.open('label',F.newLab({hand:!F.readLabel,n:/^[\d\s-]*$/.test(q)?'':q,m:'dr'}))};
+X['dk.o']=id=>{const c=DB[id],o=F.top();if(!c)return;const a=o?.amt,ml=a?a.u==='ml'?a.q:a.u==='lt'?a.q*1000:0:0;F.openDrink({dc:id,set:ml>0?{z:c.z.findIndex(z=>z[1]===ml),q:String(ml)}:c.pw?{...lastOf(c),...(kept('dc:pw')?{}:{ce:1})}:lastOf(c)})};
+// the amount of the last time
+const lastOf=c=>{let a=null;for(const d of Object.values(D.days))for(const i of c.w?d.wat||[]:d.items||[])if((c.w||i.dc===c.id)&&(!a||wh(i)>wh(a)))a=i;if(!a)return{};if(c.w){const z=c.z.findIndex(y=>y[1]===+a.ml);return{z,q:String(a.ml)}}const z=a.q===1?c.z.findIndex(y=>y[0]===a.u):-1;return{z,q:String(a.u==='גרם'?a.q:F.r(+a.wm,0)),qu:a.u==='גרם'?'g':'ml'}};
+X['dk.f']=(src,id,q,u)=>{const f=F.food(src,id);if(f)F.openDrink({o:f,set:fromUnit(f,+q,+u)})};
+X['dk.again']=(k,id)=>{const i=F.day(k).items.find(x=>x.id===id);if(!i)return;if(i.dc&&DB[i.dc]){const c=DB[i.dc],z=i.q===1?c.z.findIndex(y=>y[0]===i.u):-1;F.openDrink({dc:i.dc,set:{z,q:String(i.u==='גרם'?i.q:F.r(+i.wm,0)),qu:i.u==='גרם'?'g':'ml'}});return}const n=F.food(i.src,i.ref),{o,u}=F.foodOf(i),f=n||o,us=F.units(f),j=n?us.findIndex(x=>x[0]===i.u):u;F.openDrink({o:f,set:fromUnit(f,i.q,j<0?us.length-1:j)})};
+// a scan or a photo that began at the cup comes back to a drink; what is not a drink goes to the meal
+const of0=F.openFood;F.openFood=(f,x={})=>{if(x.m==='dr'&&!x.pick&&!x.ed){if(F.liq(f)?.dr){F.openDrink({o:f,set:x.q!=null?fromUnit(f,+x.q,+x.u):{}});return}x={...x,m:F.nextMeal(F.day(D.date))}}return of0(f,x)};
+const ad0=X.add;X.add=m=>m==='dr'?X.dk():ad0(m);
+const mn0=F.mName;F.mName=(id,d)=>id==='dr'?'שתייה':mn0(id,d);
+
+// ---------- food that is a drink ----------
+// a drink added as food, by search or by a scan, counts in the water and in the caffeine like one from the cup. Milk, yoghurt drinks, soup and alcohol stay food only: milk mostly goes into something
+F.mark=(it,typed)=>{if(!it||it.src==='quick'||it.src==='rec')return it;const f=F.food(it.src,it.ref)||{src:it.src,id:it.ref,n:it.n,b:it.b,v:it.v||{},ml:it.ml,us:[]},L=F.liq(f);
+  if(it.m==='dr'&&it.dr===undefined){if(L?.dr)it.dr=1;else it.m=F.nextMeal(F.day(D.date))}
+  if(it.dr===undefined&&L?.dr&&L.bv)it.dr=1;if(it.dr&&it.wm===undefined&&L&&!it.pl)it.wm=Math.round(it.ml?it.g:it.g/L.d);
+  if(typed!=null){it.cf=typed;it.cfm=1;delete it.cfe}else if(it.cf===undefined&&(it.dr||L?.dr||!L)){const r=F.cafOf(f,it.pl?it.n:0);if(r!==undefined){const ml=it.wm??(it.ml||!L?it.g:it.g/L.d),w=kept(keyOf(it),it.u);if(w){it.cf=Math.round(w.cf*(it.g/w.g));it.cfm=1}else{const c=cafAt(r,ml);if(c.v===null)it.cf=null;else if(c.v>0){it.cf=c.v;it.cfe=1}}}}return it};
+// on the food's own screen
+const tyC=o=>{const v=String(o.cf??'').trim();return v===''?null:num(v)};
+F.cafBox=o=>{if(o.pick||o.rm||o.o.src==='rec')return'';const f=o.o,u=F.units(f)[o.u],q=num(o.q);if(!u||!(q>0))return'';const L=F.liq(f),was=o.ed&&F.day(D.date).items.find(i=>i.id===o.ed);if(was&&was.cfm&&o.cf==null&&!o.cfx){o.cf=String(was.cf);o.cfx=1}
+  const g=q*u[1],ml=L?f.ml?g:g/L.d:g,r=F.cafOf(f),w=was?null:kept(f.src+':'+f.id,u[0]),t=tyC(o);if(r===undefined&&t==null&&!w)return'';const c=t!=null?{v:t}:w?{v:Math.round(w.cf*g/w.g),s:'לפי התיקון האחרון שלך'}:cafAt(r??0,ml),dr=was?was.dr:L?.dr&&L.bv;if(r===null&&t==null&&!w)c.v=null;
+  return(c.v===0&&t==null?'':'<section class="card dkc">'+cafRow(c,o,!L)+'</section>')+(dr&&g<=5000?'<div class="src cno">'+nf(ml)+' מ״ל נספרים גם בשתייה של '+(D.date===A0().today()?'היום':nice(D.date))+'.</div>':'')};
+F.cafUp=()=>{const o=F.top(),e=document.getElementById('fcf');if(e&&!o.ce)e.innerHTML=F.cafBox(o)};
+F.markSave=(it,o)=>{const a=A0(),t=tyC(o),ty=String(o.cf??'').trim();if(ty&&(t==null||t<0||t>2000)){a.toast('קפאין: צריך מספר בין 0 ל-2,000');return false}if(o.pick)return true;
+  const was=o.ed&&F.day(D.date).items.find(i=>i.id===o.ed);if(was){if(was.dr)it.dr=was.dr;else it.dr=0;if('cf'in was||was.dr)it.h=wh(was)}F.mark(it,ty?t:null);if(!it.dr)delete it.dr;return true};
+
+// ---------- the day: the lines under the water, and their screen ----------
+const cafL=d=>d.items.filter(i=>'cf'in i&&i.cf!==0).sort((a,b)=>wh(b)-wh(a)),sumC=L=>L.reduce((s,i)=>s+(+i.cf||0),0),lastH=(L,dt)=>{const x=L.find(i=>i.cf>0&&dayOf(wh(i))===dt);return x?hmOf(wh(x)):''},dkK=d=>F.sum(d.items.filter(i=>i.m==='dr'&&!i.nv),'k').s,tot=L=>{const s=sumC(L);return s?(L.some(i=>i.cfe)?'כ-':'')+nf(s)+' מ״ג':'לא ידוע'};
+F.dkRows=d=>{const L=cafL(d),k=Math.round(dkK(d)),h=lastH(L,d.date);return(L.length?'<button type="button" class="dkw" data-f="dk.day"><span>קפאין: '+tot(L)+'</span>'+(h?'<small>אחרון ב-<span class="num">'+h+'</span></small>':'')+'</button>':'')+(k?'<button type="button" class="dkw" data-f="dk.day"><span>קלוריות מהשתייה: <span class="num">'+nf(k)+'</span></span><small>בתוך הסיכום</small></button>':'')};
+X['dk.day']=()=>F.open('dkday');
+const when=t=>t?dayOf(t)===D.date?hmOf(t):'–':'–';
+F.dkRow=x=>{const i=x.i,s=x.n?esc(x.n)+(x.k>=1?', '+nf(x.k)+' קלוריות':''):'מים';return'<div class="wr"><button class="wb" data-f="dk.ed|'+esc(x.id)+'" aria-label="'+esc((x.n||'מים')+', '+nf(x.ml))+' מ״ל. תיקון"><span class="wh num">'+when(x.t)+'</span><span class="dkt"><b>'+nf(x.ml)+' מ״ל</b><small>'+s+(x.meal?', עם '+esc(x.meal):'')+'</small></span></button>'+(x.meal?'':'<button class="wx" data-f="dk.rm|'+esc(x.id)+'" aria-label="מחיקת '+esc(x.n||'מים')+', '+nf(x.ml)+' מ״ל">'+IC.x+'</button>')+'</div>'};
+V.dkday=()=>{const d=F.day(D.date),L=cafL(d),W=F.wListOf(d),un=L.filter(i=>i.cf==null).length,h=lastH(L,D.date),nm=nice(D.date),un0=D.undo?'<div class="fundo" role="status"><span>'+esc(D.undo.label)+'</span>'+btn('undo','ביטול','flnk')+'</div>':'';
+  return[(L.length?'קפאין ':'שתייה ')+(nm==='היום'||nm==='אתמול'?nm:'ב'+nm),un0+(L.length?'<div class="wtot dktot"><b>'+(sumC(L)?(L.some(i=>i.cfe)?'כ-':'')+nf(sumC(L)):'לא ידוע')+'</b><span>'+(sumC(L)?'מ״ג'+(h?', אחרון ב-<span class="num">'+h+'</span>':''):'')+'</span></div><section class="card wls">'+L.map(i=>'<div class="wr"><button class="wb" data-f="dk.ed|'+esc(i.id)+'" aria-label="'+esc(i.n)+'. תיקון"><span class="wh num">'+when(wh(i))+'</span><b class="dkn1">'+esc(i.n)+'</b><span class="dkmg">'+mgI(i)+'</span></button></div>').join('')+'</section>'+(un&&sumC(L)?'<div class="src cno">'+(un===1?'במשקה אחד':'ב-'+un+' משקאות')+' לא ידוע כמה קפאין יש, ולכן הוא לא בסכום.</div>':''):'')+
+    (W.length?'<div class="lab">השתייה של '+nm+'</div><section class="card wls">'+W.map(F.dkRow).join('')+'</section>':'<div class="src cno">עוד לא נרשמה שתייה.</div>')+'<div class="src cno">לחיצה על שורה פותחת אותה לתיקון.</div>']};
+const st=document.createElement('style');st.textContent="/* drinks and caffeine */\n.fclean .cfab>div{gap:8px}.fclean .cfab .sc{width:64px}.fclean .cfab .cup{flex:none;width:64px;display:grid;place-items:center;background:var(--card);color:var(--acc);box-shadow:0 1px 1px rgb(var(--tint,0 0 0)/.06),0 6px 18px -8px rgb(var(--tint,0 0 0)/.4)}\n.fclean .cwt.card{flex-wrap:wrap}.fclean .cwt .dkw{flex:1 0 100%!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;display:flex;min-height:44px;border:0;border-top:1px solid var(--line)!important;background:none;color:var(--ink);padding:0;font-size:16px;font-weight:600;text-align:start;gap:8px}\n.fclean .cwt .dkw small{white-space:nowrap}\n.fclean #fs .dkz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 14px}\n.fclean #fs .dkz button{min-height:58px;border:2px solid var(--line);border-radius:18px!important;background:var(--card);color:var(--ink);padding:6px 4px;font:inherit}\n.fclean #fs .dkz button[aria-pressed=true]{border-color:var(--acc)}.fclean #fs .dkz b{display:block;font-size:16px;font-weight:600;line-height:1.2}.fclean #fs .dkz small{display:block;color:var(--cm);font-size:14px}\n.fclean #fs .dkq{display:flex;gap:10px;align-items:center;margin-bottom:12px}.fclean #fs .dkq .fin{flex:1;min-width:0;width:auto;text-align:center;font-size:20px;background:var(--card)}.fclean #fs .dkq .cseg{flex:0 0 150px;margin:0}\n.fclean #fs .dkc{padding:4px 18px}\n.fclean #fs .dkr{display:flex;align-items:center;gap:12px;min-height:50px;font-size:17px;border-top:1px solid var(--line)}.fclean #fs .dkr:first-child{border-top:0}\n.fclean #fs .dkr>span:first-child{flex:1;min-width:0}.fclean #fs .dkr>span:first-child small{display:block;font-size:14px;line-height:1.3;color:var(--cm)}\n.fclean #fs .dkr b{font-weight:600;white-space:nowrap}\n.fclean #fs .dkb{border:0;background:none;color:var(--acc);font:600 16px var(--f);text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0 2px}\n.fclean #fs .dki{display:flex;align-items:center;gap:8px}.fclean #fs .dki .fin,.fclean #fs .dkr input[type=time].fin{width:128px;min-height:42px;text-align:center;padding:4px 8px}\n.fclean #fs .dkd{border:0;min-height:0;padding-bottom:10px;gap:8px}.fclean #fs .dkd button{flex:1;min-height:44px;border:0;border-radius:12px!important;background:var(--field);color:var(--ink);font:600 16px var(--f)}.fclean #fs .dkd button[aria-pressed=true]{background:var(--cs);color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}\n.fclean #fs .dkn{color:var(--cm);font-size:15px;padding:0 0 10px}\n.fclean #fs .dks .fin{height:56px;font-size:18px;background:var(--card);border-radius:18px!important}\n.fclean #fs .dkscan{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;margin:12px 0 4px;border:2px solid var(--acc);border-radius:26px!important;background:none;color:var(--acc);font:600 17px var(--f)}\n.fclean #fs .dkh{display:flex;justify-content:space-between;font-size:15px;color:var(--cm);margin:16px 6px 6px}\n.fclean #fs .dkl{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:start}.fclean #fs .dkl:first-child{border-top:0}\n.fclean #fs .dkl svg{flex:none;color:var(--acc)}.fclean #fs .dkl span{flex:1;min-width:0}.fclean #fs .dkl b{display:block;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.fclean #fs .dkl small{display:block;font-size:14px;color:var(--cm)}.fclean #fs .dkl small .num{display:inline}.fclean #fs .dkl em{flex:none;font-size:16px;font-weight:500}\n.fclean #fs .wr .dkt{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;padding:6px 0}.fclean #fs .wr .dkt small{overflow-wrap:anywhere;font-size:15px}\n.fclean #fs .wr .dkn1{flex:1;min-width:0;overflow-wrap:anywhere}.fclean #fs .wr .dkmg{flex:none;padding-inline-end:12px;font-weight:500}\n.fclean #fs .dktot b{font-family:var(--f)}\n.fclean #fs .dkn[hidden]{display:none}\n.fclean #fs #dkt.fin{width:148px}.fclean #fs #dkt::-webkit-calendar-picker-indicator{display:none}\n.fclean .cwt>.csm{margin-block:6px}\n";document.head.appendChild(st);
 })();
 
 ;window.FOOD_READY&&FOOD_READY();
