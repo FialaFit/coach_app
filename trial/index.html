@@ -381,7 +381,7 @@ nav{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-rig
 @media (orientation:landscape){html header{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 @supports (padding-top:env(safe-area-inset-top)){header{padding-top:calc(8px + env(safe-area-inset-top));height:calc(58px + env(safe-area-inset-top))}body{padding-top:calc(58px + env(safe-area-inset-top))}}
-.mepicks{display:flex;flex-direction:column;gap:8px;margin:12px 4px}.mepicks .btn{width:100%}
+.meask .men{font-size:26px;font-weight:600;color:var(--ink);overflow-wrap:anywhere;margin-bottom:6px}.mepicks{display:flex;flex-direction:column;gap:8px;margin:12px 4px}.mepicks .btn{width:100%}
 .mecard .mehead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
 .mecard .tog{flex:none;width:52px;height:32px;border-radius:999px;border:1px solid var(--line);background:var(--card);position:relative}
 .mecard .tog::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:var(--muted,#888);transition:inset-inline-start .15s}
@@ -1663,6 +1663,7 @@ $('#main').addEventListener('input',ev=>{
 $('#main').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b||b.dataset.f)return; // the food diary answers its own buttons
   if(b.id==='jgo'){joinCoach($('#jcode')?.value);return}
+  if(b.closest('.mepicks'))return mePick(b); // whatever the tab is: on a fresh phone it is home
   if(S.tab==='home')return homeClick(b);
   if(S.tab==='workout')return workoutClick(b);
   if(S.tab==='daily')return dailyClick(b);
@@ -1867,8 +1868,11 @@ const meLock=()=>ENTRY==='me'&&S.owner&&!S.meCoach; // the trainee app never sho
 function selfId(){const u=S.uid;if(!u)return null;const id=Object.keys(S.clients).find(k=>S.clients[k].selfOf===u);return id&&canSee(id)&&!S.clients[id].archived?id:null}
 const appRoot=()=>new URL('./',document.baseURI).href;
 function meNoneHtml(){const ids=coachIds().filter(k=>!S.clients[k].archived),had=Object.keys(S.clients).some(k=>S.clients[k].selfOf&&S.clients[k].selfOf===S.uid);
+  if(mePend&&!ids.includes(mePend))mePend=null;
+  if(mePend){const n=esc(S.clients[mePend].name||mePend);return'<div class="empty mepick meask"><div class="men">'+n+'</div><b>זה אתה?</b><br>אם כן, כל מה שתרשום כאן יישמר אצל '+n+'.</div>'+
+    '<div class="mepicks"><button class="btn" data-meno="1">לא, חזרה לרשימה</button><button class="btn pri" data-meself="'+esc(mePend)+'" data-on="1">כן, זה אני</button></div>'}
   return'<div class="empty mepick"><b>'+(had?'המתאמן שסימנת כאתה כבר לא אצלך.':'עוד לא סימנת מי מהמתאמנים הוא אתה.')+'</b><br>הקישור הזה פותח את האימונים שלך כמתאמן. לבחור את עצמך, פעם אחת, וזה נשמר בחשבון שלך:</div>'+
-   (ids.length?'<div class="mepicks">'+ids.map(k=>'<button class="btn" data-meself="'+esc(k)+'" data-on="1">'+esc(S.clients[k].name||k)+'</button>').join('')+'</div>':'<div class="empty">אין לך מתאמנים ברשימה.</div>')+
+   (ids.length?'<div class="mepicks">'+ids.map(k=>'<button class="btn" data-meask="'+esc(k)+'">'+esc(S.clients[k].name||k)+'</button>').join('')+'</div>':'<div class="empty">אין לך מתאמנים ברשימה.</div>')+
    '<div class="small muted" style="margin:14px 4px">אפשר גם במסך המאמן: המתאמן › הגדרות › זה אני.</div>'}
 function meCard(id){const c=S.clients[id],on=!!S.uid&&c.selfOf===S.uid,r=appRoot();
   return'<div class="card mecard"><div class="mehead"><div><div style="font-weight:600">זה אני</div><div class="small muted">גם אתה מתאמן עם האפליקציה? סמן את עצמך, ותקבל קישור שנפתח ישר על האימונים שלך.</div></div>'+
@@ -2426,7 +2430,7 @@ addEventListener('online',()=>{bugFlush()});
 // an uncaught error or a failed promise goes to the coach as a bug report, through the same queue. What it holds: the screen, the build, the kind of phone and
 // the error itself, cleaned (every number of 2 digits or more and every decimal becomes #, anything in quotes, mail and web addresses removed); never answers, weights, photos or food names. Each error once per
 // session, at most 5 in a session; it never shows the client anything, and a report that cannot go is retried a few times quietly and then dropped.
-window.APP_BUILD='food-barcodes-rotation-medals-surprise-profile-dec31';
+window.APP_BUILD='food-barcodes-rotation-medals-surprise-profile-mefirst-dec31';
 const CR={wait:(()=>{try{return JSON.parse(sessionStorage.getItem('crwait')||'[]').slice(0,5)}catch{return[]}})(),wt:0,tries:0,seen:new Set((()=>{try{return JSON.parse(sessionStorage.getItem('crseen')||'[]')}catch{return[]}})()),n:0,busy:false};
 function crDev(){const u=navigator.userAgent||'',a=/Android ([\d.]+)/.exec(u),i=/(iPhone|iPad|iPod).*? OS ([\d_]+)/.exec(u),c=/(?:Chrome|CriOS)\/(\d+)/.exec(u),f=/(?:Firefox|FxiOS)\/(\d+)/.exec(u),sa=!c&&!f&&/Version\/(\d+).*Safari/.exec(u);
   const home=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
@@ -3328,8 +3332,17 @@ async function coachClick(b){
 }
 
 // ---------- tabs, client picker, data ----------
+// "which client am I" in the trainee app: a name asks first, and only the yes writes
+let meBusy=false,meSeen=0,mePend=null;
+function meShow(){meSeen=Date.now();$('#main').innerHTML=meNoneHtml();scrollTo(0,0)}
+async function mePick(b){if(meBusy)return;if(Date.now()-meSeen<500){meSeen=Date.now();return}
+  if(b.dataset.meask!=null){const r=b.getBoundingClientRect();mePend=b.dataset.meask;meShow(); // the yes never comes up right where the name was pressed
+    const y=$('.mepicks [data-meself]'),q=y?.getBoundingClientRect();if(q&&q.top<r.bottom+8&&q.bottom>r.top-8)y.style.marginTop=Math.ceil(r.bottom+12-q.top)+'px';return}
+  if(b.dataset.meno){mePend=null;return meShow()}
+  if(!mePend||b.dataset.meself!==mePend)return;const id=mePend;meBusy=true;$$('.mepicks button').forEach(x=>{x.style.opacity='.45'});
+  try{await coachClick(b);if(S.clients[id]?.selfOf===S.uid)mePend=null}finally{meBusy=false;meSeen=Date.now();tapShield=Math.max(tapShield,Date.now()+350);$$('.mepicks button').forEach(x=>{x.style.opacity=''})}}
 function render(){
-  if(S.meNone&&meLock()){$('#main').innerHTML=meNoneHtml();return}
+  if(S.meNone&&meLock()){if(!meSeen)meSeen=Date.now();$('#cl').hidden=true;$('#main').innerHTML=meNoneHtml();return}
   setTimeout(upPill,0);setTimeout(missPlace,0);setTimeout(hbellSync,0);
   try{
   if(S.locked){$('#main').innerHTML=(S.owner&&!S.lead?'<div class="empty"><b>עוד לא שויכו אליך מתאמנים.</b><br>המאמן הראשי יכול לשייך אותם באזור הצוות.':(S.ended||window.APP_ENDED?'<div class="empty"><b>הליווי הסתיים.</b><br>הגישה לאפליקציה נסגרה. אם תרצה לחזור, אפשר לפנות למאמן.':'<div class="empty"><b>צריך את הקישור האישי שלך.</b><br>האפליקציה נפתחת רק מהקישור שקיבלת מהמאמן. אפשר לבקש אותו ממנו.'))+
@@ -3454,7 +3467,7 @@ async function start(prev){
     $('#bootre').onclick=()=>location.reload();addEventListener('online',()=>location.reload(),{once:true});return}
   S.db=db;S.assets=assets;S.user=user;FOOD.base();
   pdBack();S.lead=!!(user&&await net(()=>user.isOwner()).catch(()=>false));S.owner=S.lead;
-  if(S.lead&&user&&ENTRY==='me')S.uid=await net(()=>user.id()).catch(()=>null);
+  if(S.lead&&user)S.uid=await net(()=>user.id()).catch(()=>null);
   if(!S.lead&&user)await findCoach(); // an assistant coach that Omri added in the team area
   $('nav [data-tab=coach]').hidden=!S.owner;if(S.tab==='coach'&&!S.owner){S.tab='workout';render()}
   navFood();$('nav').hidden=S.owner;$('nav').dispatchEvent(new Event('navshow'));if(S.owner&&window.APP_DEMO&&!prev.tab){S.asClient=true;viewMode();S.tab=S.tab==='coach'?'food':S.tab;if(!store.get('pos',null))S.tab='food'}else if(S.owner&&ENTRY==='me'){$('nav').hidden=true;$('#main').innerHTML='<div class="empty">טוען את האימונים שלך…</div>'}else if(S.owner&&S.tab!=='coach')go('coach');
@@ -4106,14 +4119,14 @@ function rows(id){const t=document.createElement('template');let h='';t.innerHTM
     else if(e.dataset.fill)h+=row('view','תצוגת מתאמן');
     else if(e.matches('.card:not(.dz)')&&e.querySelector('b'))h+=row('b|'+e.querySelector('b').textContent,e.querySelector('b').textContent)}
   return h}
-function fill(pn){const set=pn.querySelector('.pfset'),nm=pn.querySelector('.pfnm'),me=own(),c=S.clients[S.cid];let h='';pid=null;
+function fill(pn){const set=pn.querySelector('.pfset'),nm=pn.querySelector('.pfnm'),me=own()&&!meLock(),c=S.clients[S.cid];let h='';pid=null;
   if(me){const id=S.coachCid,k=S.clients[id];
     if(k&&!k.archived&&canSee(id)){try{const r=rows(id);pid=id;h='<div class="pfcap">הגדרות של '+esc(k.name)+'</div>'+r}catch(e){console.warn(e)}}
     }
   set.innerHTML=h;pn.querySelector('.pfgen').innerHTML=me&&S.lead?row('team','צוות והגדרות'):'';
   nm.innerHTML=esc(me?S.team?.name||'מאמן':c?.name||'פרופיל')+(S.asClient&&!S.me?'<small>תצוגת מתאמן</small>':'')}
 const press=d=>{const x=document.createElement('button');Object.assign(x.dataset,d);return coachClick(x)};
-async function act(k){const i=k.indexOf('|'),a=i<0?k:k.slice(0,i),z=i<0?'':k.slice(i+1),id=pid;if(!own())return;
+async function act(k){const i=k.indexOf('|'),a=i<0?k:k.slice(0,i),z=i<0?'':k.slice(i+1),id=pid;if(!own()||meLock())return;
   if(a==='team')return press({team:'1'});
   if(!id||!S.clients[id])return;
   if(a==='view')return press({fill:id});
