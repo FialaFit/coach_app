@@ -47,7 +47,7 @@
     if(!now||!mine||now-mine<2000||Date.now()-t0>4000)return;
     try{if(sessionStorage.getItem('fresh')===h)return;sessionStorage.setItem('fresh',h)}catch{return}location.reload()}).catch(()=>{})})();
 </script>
-<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js">
+<link rel="preload" as="script" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js">
 <script>
 // the three files the app needs start downloading together, right at the top; they still run in their order, further down the page
 const FILE_T='?t='+Math.floor(Date.now()/6e4);['config.js','backend.js'].forEach(f=>{const l=document.createElement('link');l.rel='preload';l.as='script';l.href=f+FILE_T;document.head.appendChild(l)});
@@ -371,6 +371,11 @@ body.coachw main{max-width:1120px}
 .seg3{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 10px}.seg3 button{border:0;background:var(--card);padding:8px 14px;min-height:40px;font:inherit;color:var(--mut)}.seg3 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .cid summary,.pday summary{cursor:pointer;min-height:40px;list-style:none}.cid summary::-webkit-details-marker,.pday summary::-webkit-details-marker{display:none}.cid summary::after,.pday summary::after{content:'▾';color:var(--mut);margin-inline-start:8px}.cid[open] summary::after,.pday[open] summary::after{content:'▴'}
 .exvid.vmulti{border-top:1px solid var(--line,#333);padding-top:10px;margin-top:10px}.vnum{font-size:14px;font-weight:600;margin-bottom:4px}
+.seg button.sug[aria-pressed=true]{outline:2px dashed currentColor;outline-offset:-5px}
+.sugline{color:var(--mut);margin:6px 2px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sugline .chip,.cwchips .chip{min-height:36px;padding:5px 12px;font-size:14px}
+.cwchips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}.cwchips .chip{max-width:100%;white-space:normal;text-align:start}
+.cwchips .chip,.sugline .chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px}
 </style>
 <style id="brand">
 /* what the design layer still takes from the Dec 23 brand look (its colours, corners and fonts were all replaced) */
@@ -890,21 +895,28 @@ html[data-look][data-mode=dark] .chead .cbar .chip[aria-pressed=true]{background
   <button data-tab="coach" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></svg>מאמן</button>
 </nav>
 
-<script>window.FOOD_V="?v=b48dee5c";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
-<script>/* The food diary is fetched only for the client who has it. Until then this small stand-in answers for it, so everyone else opens the app exactly as before. */
-(function(){var app,sid=null,st=0,T;
-var want=function(c){return!!c&&!!app&&app.S.clients[window.FOOD_ONLY]===c},pull=function(){if(st===1||st===2)return;st=1;F.D.ld.days=undefined;var s=document.createElement('script');s.src='food-all.js'+(window.FOOD_V||'');s.onload=function(){st=window.FOOD===F?3:2;if(st===3)fail()};s.onerror=function(){s.remove();fail()};document.head.appendChild(s)},
+<script>window.FOOD_V="?v=968e3a05";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
+<script>/* The food diary is fetched only for a client who has it. Until then this small stand-in answers for it, so everyone else opens the app exactly as before. */
+(function(){var app,sid=null,st=0,T,busy={},ONE=window.FOOD_ONLY,css=0;
+// who has it: on the trial address one client, open unless switched off; otherwise whoever his coach switched on (clients/<id>.foodDiary), and someone without a coach
+var want=function(c){return!!c&&!!app&&(ONE?app.S.clients[ONE]===c&&c.foodDiary!==false:!!c.solo||c.foodDiary===true)},pull=function(){if(st===1||st===2)return;st=1;F.D.ld.days=undefined;var s=document.createElement('script');s.src='food-all.js'+(window.FOOD_V||'');s.onload=function(){st=window.FOOD===F?3:2;if(st===3)fail()};s.onerror=function(){s.remove();fail()};document.head.appendChild(s)},
 fail=function(){st=3;F.D.ld.days={};clearTimeout(T);T=setTimeout(function(){if(st===3&&navigator.onLine!==false)pull()},15000);if(app)app.softRender()},
 need=function(c){if(!want(c))return false;pull();return true},none=function(){return''};
+// the coach's switch in the client's settings, the same one before the diary was fetched and after
+window.FOOD_SWITCH={card:function(id,c,v,more){if(!css){css=1;var e=document.createElement('style');e.textContent='.fdsw{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start}.fdsw small{display:block;font-size:14px;color:var(--mut);margin-top:2px}.fdsw i{flex:none;width:52px;height:30px;box-sizing:border-box;border:1px solid var(--mut);border-radius:15px!important;position:relative;transition:background .15s}.fdsw i:after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%!important;background:var(--mut)}.fdsw[aria-checked=true] i{background:var(--acc);border-color:var(--acc)}.fdsw[aria-checked=true] i:after{background:#fff;inset-inline-start:25px}.fdsw:disabled{opacity:.6}';document.head.appendChild(e)}
+  var n=app.esc(c.name);return'<div class="card"><button type="button" class="fdsw" role="switch" aria-checked="'+!!v+'" data-fdsw="'+app.esc(id)+'"'+(busy[id]?' disabled':'')+'><span><b style="font-weight:600">יומן אוכל</b><small>'+(v?n+' רושם אוכל בלשונית תזונה.':'סגור. '+n+' ממלא חלבון, פחמימות ושומן ביומן היומי.')+'</small></span><i aria-hidden="true"></i></button>'+(more?'<div style="margin-top:12px">'+more+'</div>':'')+'</div>'},
+ flip:function(id){var c=app.S.clients[id];if(!c||busy[id])return;var v=!(ONE?c.foodDiary!==false:c.foodDiary===true),draw=function(){app.navFood();app.keepScroll(app.render)};var t0=Date.now();busy[id]=1;draw();
+  app.S.db.doc('clients/'+id).update({foodDiary:v}).then(function(){if(app.S.clients[id])app.S.clients[id].foodDiary=v;app.toast(v?'יומן האוכל נפתח ל'+c.name:'יומן האוכל נסגר. מה שנרשם נשמר')},function(){app.toast('לא נשמר. אפשר לנסות שוב')}).then(function(){return new Promise(function(r){setTimeout(r,Math.max(0,700-(Date.now()-t0)))})}).then(function(){/* a double tap is one tap */delete busy[id];draw();var b=document.querySelector('[data-fdsw="'+CSS.escape(id)+'"]');if(b)b.focus({preventScroll:true})})}};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-fdsw]');if(b)window.FOOD_SWITCH.flip(b.dataset.fdsw)});
 var F=window.FOOD={stub:1,D:{ld:{}},on:function(){return true},has:need,goalOn:function(){return null},home:none,prefill:none,eqDaily:function(){return false},forDaily:function(){return null},queue:function(){return 0},applyQ:none,base:none,coachWho:none,
-coachLog:function(id){need(app&&app.S.clients[id]);return''},coachPick:function(id){need(app&&app.S.clients[id]);return''},
+coachLog:function(id){need(app&&app.S.clients[id]);return''},coachPick:function(id){var c=app&&app.S.clients[id];if(!c||c.solo||ONE&&app.S.clients[ONE]!==c)return'';need(c);return window.FOOD_SWITCH.card(id,c,want(c))},
 sub:function(id){sid=id},init:function(a){app=a},
 render:function(){var m=app.$('#main');if(st===3){m.innerHTML='<div class="empty">יומן האוכל לא נטען. צריך חיבור לאינטרנט.<br><button class="btn" id="foodagain" style="margin-top:12px">לנסות שוב</button></div>';document.getElementById('foodagain').onclick=function(){pull();app.render()}}else m.innerHTML='<div class="empty">טוען את יומן האוכל…</div>'}};
 window.FOOD_READY=function(){var R=window.FOOD;clearTimeout(T);R.init(app);R.base();if(sid)R.sub(sid);app.navFood();app.softRender()};
 })();
 </script>
 <script>document.write('<script src="config.js'+FILE_T+'"><\/script>')</script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
 <script>document.write('<script src="backend.js'+FILE_T+'"><\/script>')</script>
 <script>
 {
@@ -1011,6 +1023,18 @@ const TRAIN_ONLY=['tquality','mindset'];
 const didTrain=v=>v&&(v.trained==='מלא'||v.trained==='חלקי');
 // whether a question applies to this day: training-only after a workout, the two open questions only after a partial workout
 const PART_ONLY=['partWhat','partWhy'];
+// Dec 31 (auto): offers from what the client already did; an offer is never saved without the client's press
+// "אימון בוצע" from that day's workouts (a workout belongs to the day it started, so one that runs past midnight counts for the day before):
+// only workouts with at least one ticked set count; מלא when every set of each of them is ticked, חלקי when some are; no workout with a tick: no offer
+function trainSug(date){let any=0,full=1;for(const w of S.sessions||[]){if(!w||w.date!==date)continue;let n=0,d=0;for(const e of w.ex||[])for(const s of e.sets||[]){n++;if(s.done)d++}if(!d)continue;any=1;if(d<n)full=0}return any?(full?'מלא':'חלקי'):null}
+// the client's own recent cardio texts, short ones (40 characters at most), newest first, up to 4
+function cardioRecent(date,cur){const seen=new Set(),out=[],c=String(cur||'').replace(/\s+/g,' ').trim();for(const k of Object.keys(S.daily||{}).sort().reverse()){if(k===date)continue;const t=String(S.daily[k]?.cardioWhat||'').replace(/\s+/g,' ').trim();if(!t||t.length>40||seen.has(t)||t===c)continue;seen.add(t);out.push(t);if(out.length>=4)break}return out}
+function cardioChips(v,date){if(v.cardio!=='כן')return'';const l=cardioRecent(date,v.cardioWhat);return l.length?'<div class="cwchips" role="group" aria-label="אירובי שרשמת לאחרונה">'+l.map(t=>'<button type="button" class="chip" data-cw="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div>':''}
+function trainLine(v,saved,date){const sg=trainSug(date);
+  if(v._sug&&v._sug.trained&&v._sug.trained===v.trained)return'<div class="small sugline">הצעה לפי האימון של '+(date===today()?'היום':'היום הזה')+'. אפשר לשנות, ונשמר רק בלחיצה על שמירה</div>';
+  if(sg&&saved&&dNorm(saved.trained)&&saved.trained!==sg&&v.trained===saved.trained)return'<div class="small sugline">לפי האימון שנרשם: '+esc(sg)+' <button type="button" class="chip" data-sugtr="'+esc(sg)+'">לשנות ל'+esc(sg)+'</button></div>';
+  return''}
+const qSug=(q,v)=>{const h=qField(q,v[q[1]]),sg=v._sug&&v._sug[q[1]];return sg&&sg===v[q[1]]?h.replace('data-k="'+q[1]+'" data-v="'+esc(sg)+'"','class="sug" data-k="'+q[1]+'" data-v="'+esc(sg)+'"'):h};
 const applies=(k,v)=>k==='mindset'&&window.ATTN_MIND&&ATTN_MIND(v)?true:/* attn: asked every day, if the coach turned it on */TRAIN_ONLY.includes(k)?didTrain(v):PART_ONLY.includes(k)?(v&&v.trained==='חלקי'):true;
 // a saved day is full when every question that applies to it is answered (notes are optional; the cardio details only when cardio is yes)
 // required in the daily log: everything that applies that day except the notes; the cardio details only after cardio
@@ -1165,7 +1189,13 @@ function beep(){if(!actx)return;try{for(let i=0;i<3;i++){const o=actx.createOsci
   o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+0.27)}}catch{}
   try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch{}}
 let R=store.get('rest',null),rInt=null,wake=null;if(R&&R.sched==='wait')R.sched=false; // the app closed before the server answered: ask again (it only replaces the job)
-function restLen(){return store.get('restLen',120)}
+function restLen(name){if(name!=null){const x=restEx()['r|'+name];if(x&&num(x.v)!=null&&+x.v>=5)return+x.v}return store.get('restLen',120)}
+// Dec 31 (auto): rest time for each exercise, by its name: the server's copy (clients/<id>/prefs/rest) and this phone's own, the newer of each
+function restEx(){const a=S.prefs?.rest||{},b=store.get('restEx_'+S.cid,null)||{},o={...a};for(const k in b)if(!o[k]||(b[k].at||0)>(o[k].at||0))o[k]=b[k];return o}
+function restSet(name,t){const k='r|'+name,b=store.get('restEx_'+S.cid,null)||{};b[k]={v:t,at:Date.now()};store.set('restEx_'+S.cid,b);restFlush()}
+let restBusy=false;async function restFlush(){if(restBusy||!S.db||!S.cid||!S.clients[S.cid])return;const b=store.get('restEx_'+S.cid,null)||{},a=S.prefs?.rest||{},patch={};for(const k in b)if(!a[k]||(b[k].at||0)>(a[k].at||0))patch[k]=b[k];if(!Object.keys(patch).length)return;
+  restBusy=true;const ref=S.db.doc('clients/'+S.cid+'/prefs/rest');try{try{await ref.update(patch)}catch(e){if(e?.message!=='not-found')throw e;try{await ref.create(patch)}catch(e2){if(e2?.code!=='exists')throw e2;await ref.update(patch)}}}catch{}finally{restBusy=false}} // no connection: kept on the phone, sent later
+addEventListener('online',()=>{try{restFlush()}catch{}});
 const PUSH=()=>window.APP_PUSH||null; // only on the real site: the phone notification when a rest ends (screen off or another app open)
 // The phone notification at the end of a rest: the server holds one job per person and sends it when the rest ends, whatever the screen does by then.
 // It is cancelled only when the rest is stopped by hand. If the app is open on the screen at that moment, the app beeps and sw.js takes the notification away again.
@@ -1173,7 +1203,7 @@ function restPush(){if(!R||R.fired||R.sched)return;const P=PUSH();if(!P||P.state
   const r=R;r.sched='wait';Promise.resolve(P.schedule(left,r.label||'')).then(ok=>{if(R===r){R.sched=ok?true:false;store.set('rest',R)}}).catch(()=>{if(R===r)R.sched=false})}
 addEventListener('apppush',()=>setTimeout(restPush,0)); // notifications were just turned on, or this phone was confirmed: a rest already running gets its notification too
 document.addEventListener('visibilitychange',()=>{if(document.hidden)restPush()}); // the screen goes off and the schedule hadn't gone through yet: once more
-function startRest(label){unlockAudio();const len=restLen();R={start:Date.now(),end:Date.now()+len*1000,len,label,fired:false};store.set('rest',R);tick();
+function startRest(label,name){unlockAudio();const len=restLen(name);R={start:Date.now(),end:Date.now()+len*1000,len,label,fired:false};store.set('rest',R);tick();
   restPush();
   if(!rInt)rInt=setInterval(tick,250);try{navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{})}catch{}}
 function stopRest(){if(R&&!R.fired&&R.sched)try{PUSH()?.cancel()}catch{}R=null;store.set('rest',null);$('#rest').classList.remove('on','end');clearInterval(rInt);rInt=null;try{wake?.release()}catch{}wake=null}
@@ -1230,7 +1260,7 @@ function renderWorkout(){
     h+='<div class="sets">'+e.sets.map((s,j)=>setRow(e,s,j,prev,pr)).join('')+'</div>';
     if(prev&&!hintDone){hintDone=1;h+='<div class="small hintline">מספר בהיר הוא הפעם הקודמת. ✓ בלי להקליד מעתיק אותו לסט.</div>'}
     h+='<textarea class="note" data-note="'+i+'" placeholder="הערה לתרגיל (לא חובה)" rows="1"'+(e.note||NOTE_OPEN.has(cur.id+'|'+i)?'':' hidden')+'>'+esc(e.note||'')+'</textarea>';
-    h+=vidHtml(e,i)+'<div class="exfoot"><button class="btn lk" data-hist="'+i+'" aria-label="היסטוריה וגרף"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>היסטוריה</button>'+vidBtn(e,i)+(e.note||NOTE_OPEN.has(cur.id+'|'+i)?'':'<button class="btn lk" data-noteopen="'+i+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>הערה</button>')+'</div><div class="small muted" data-vst="'+i+'" aria-live="polite">'+esc(UPS[cur.id+'|'+i]||'')+'</div></section>';
+    h+=vidHtml(e,i)+'<div class="exfoot"><button class="btn lk" data-rex="'+i+'" aria-label="זמן מנוחה ב'+esc(e.n)+' '+mmss(restLen(e.n))+', לשינוי"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span class="num" dir="ltr">'+mmss(restLen(e.n))+'</span></button><button class="btn lk" data-hist="'+i+'" aria-label="היסטוריה וגרף"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>היסטוריה</button>'+vidBtn(e,i)+(e.note||NOTE_OPEN.has(cur.id+'|'+i)?'':'<button class="btn lk" data-noteopen="'+i+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>הערה</button>')+'</div><div class="small muted" data-vst="'+i+'" aria-live="polite">'+esc(UPS[cur.id+'|'+i]||'')+'</div></section>';
   });
   if(!cur.ex.length)h+='<div class="empty">אין תרגילים באימון הזה.</div>';
   h+='<div style="margin:6px 0 20px">'+(cur.finishedAt?'<button class="btn big" id="reopen">פתיחה מחדש לעריכה</button>':'<button class="btn pri big" id="finish">סיום אימון</button>')+'</div>';
@@ -1244,6 +1274,7 @@ function fitSets(r){(r||document).querySelectorAll('.set input').forEach(fitNum)
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('.set input'))fitNum(e.target)});
 addEventListener('resize',()=>fitSets());document.fonts&&document.fonts.ready.then(()=>fitSets());
 const NOTE_OPEN=new Set(); // notes opened by tap this session; a note with text is always shown
+// Dec 31 (auto): the first set's weight, when it differs from last time's, is offered for the sets after it that have no weight yet and aren't ticked
 function setRow(e,s,j,prev,pr){
   const ps=prev?.ex.sets[j];
   const st=s.done?cmp(s,ps):'';
@@ -1563,7 +1594,8 @@ function workoutClick(b){
   if(b.dataset.pv){const r=b.closest('.set');const o=!r.classList.contains('open');r.classList.toggle('open',o);b.setAttribute('aria-expanded',o);return}
   if(b.dataset.noteopen){const i=b.dataset.noteopen,t=$('section[data-e="'+i+'"] textarea.note');if(!t)return;NOTE_OPEN.add(S.cur.id+'|'+i);t.hidden=false;b.remove();t.focus();return}
   if(b.dataset.day){$('#askfin').hidden=true;S.dayKey=b.dataset.day;S.cur=null;renderWorkout();scrollTo(0,0);savePos();return}
-  if(b.id==='restset'){openWheel();return}
+  if(b.id==='restset'){openWheel(null);return}
+  if(b.dataset.rex!=null){const e=S.cur.ex[+b.dataset.rex];if(e)openWheel(e.n);return}
   if(b.dataset.vsoon){const st=$('[data-vst="'+b.dataset.vsoon+'"]');if(st)st.textContent='העלאת סרטונים על ידי מתאמנים תיפתח בגרסה הבאה.';return}
   if(b.dataset.vdel){if(delTwice())return;const [i,k]=b.dataset.vdel.split('|').map(Number),e=S.cur.ex[i];if(!e)return;const a=vidsOf(e),v=a[k||0];if(v?.q)window.APP_QUEUE?.remove(v.q);a.splice(k||0,1);setVids(e,a);dirty();keepScroll(renderWorkout);return}
   if(b.dataset.vside){const [i,k,sd]=b.dataset.vside.split('|'),e=S.cur.ex[+i];if(!e)return;const a=vidsOf(e),v=a[+k];if(!v)return;v.side=v.side===sd?'':sd;setVids(e,a);dirty();keepScroll(renderWorkout);return}
@@ -1579,7 +1611,7 @@ function workoutClick(b){
       const last=i===S.cur.ex.length-1&&j===e.sets.length-1;
       const all=S.cur.ex.every(x=>x.sets.every(y=>y.done));
       if(all&&!S.cur.finishedAt&&askedFor!==S.cur.id){askedFor=S.cur.id;stopRest();$('#askfin').hidden=false}
-      else if(!last)startRest(e.n+(j<e.sets.length-1?' · סט '+(j+2):''));
+      else if(!last)startRest(e.n+(j<e.sets.length-1?' · סט '+(j+2):''),e.n);
     }else{s.done=false;if(askedFor===S.cur.id)askedFor=null;$('#askfin').hidden=true;dirty();refreshSet(i,j)}
     return;
   }
@@ -1600,7 +1632,7 @@ const mmss=t=>Math.floor(t/60)+':'+pad(t%60),IH=44;
 function wheelFill(el,vals,cur,lab){el._vals=vals;el.innerHTML='<div class="sp"></div>'+vals.map((v,k)=>'<div data-wi="'+k+'" role="option">'+lab(v)+'</div>').join('')+'<div class="sp"></div>';
   el.scrollTop=Math.max(0,vals.indexOf(cur))*IH}
 const wheelVal=el=>el._vals[Math.min(el._vals.length-1,Math.max(0,Math.round(el.scrollTop/IH)))];
-function openWheel(){const len=restLen(),rw=$('#rw');rw.hidden=false;
+let wheelFor=null;function openWheel(name){wheelFor=name??null;const len=restLen(wheelFor),rw=$('#rw');rw.hidden=false;$('#rwt').textContent=wheelFor!=null?'זמן מנוחה בתרגיל: '+wheelFor:'זמן מנוחה בין סטים';
   wheelFill($('#wm'),[...Array(11).keys()],Math.min(10,Math.floor(len/60)),v=>v);
   wheelFill($('#ws'),[...Array(12).keys()].map(k=>k*5),Math.round(len%60/5)*5%60,v=>pad(v));
   $('#wm').focus({preventScroll:true})}
@@ -1608,7 +1640,9 @@ function closeWheel(){$('#rw').hidden=true;const b=document.getElementById('rest
 ['#wm','#ws','#wh'].forEach(id=>{const el=$(id);
   el.addEventListener('click',ev=>{const it=ev.target.closest('[data-wi]');if(it)el.scrollTo({top:+it.dataset.wi*IH,behavior:'smooth'})});
   el.addEventListener('keydown',ev=>{if(ev.key==='ArrowUp'||ev.key==='ArrowDown'){ev.preventDefault();el.scrollBy({top:ev.key==='ArrowUp'?-IH:IH,behavior:'smooth'})}})});
-$('#rwok').onclick=()=>{let t=wheelVal($('#wm'))*60+wheelVal($('#ws'));if(t<5)t=5;store.set('restLen',t);
+$('#rwok').onclick=()=>{let t=wheelVal($('#wm'))*60+wheelVal($('#ws'));if(t<5)t=5;
+  if(wheelFor!=null){const n=wheelFor;restSet(n,t);document.querySelectorAll('[data-rex]').forEach(x=>{const e=S.cur?.ex[+x.dataset.rex];if(e&&e.n===n){x.querySelector('.num').textContent=mmss(t);x.setAttribute('aria-label','זמן מנוחה ב'+n+' '+mmss(t)+', לשינוי')}});wheelFor=null;closeWheel();toast('זמן מנוחה בתרגיל נשמר: '+mmss(t));return}
+  store.set('restLen',t);
   const b=document.querySelector('#restset .num');if(b){b.textContent=mmss(t);b.parentNode.setAttribute('aria-label','זמן מנוחה '+mmss(t)+', לשינוי')}closeWheel();toast('מנוחה בין סטים: '+mmss(t))};
 $('#rwno').onclick=closeWheel;
 // a sheet or question that closes under the finger: the rest of a double or triple tap must not reach the page behind it (found Dec 27:
@@ -2207,7 +2241,7 @@ addEventListener('online',()=>{bugFlush()});
 // an uncaught error or a failed promise goes to the coach as a bug report, through the same queue. What it holds: the screen, the build, the kind of phone and
 // the error itself, cleaned (every number of 2 digits or more and every decimal becomes #, anything in quotes, mail and web addresses removed); never answers, weights, photos or food names. Each error once per
 // session, at most 5 in a session; it never shows the client anything, and a report that cannot go is retried a few times quietly and then dropped.
-window.APP_BUILD='screens-crash-today-dec31';
+window.APP_BUILD='screens-auto-food-flow2-crq-dec31';
 const CR={wait:(()=>{try{return JSON.parse(sessionStorage.getItem('crwait')||'[]').slice(0,5)}catch{return[]}})(),wt:0,tries:0,seen:new Set((()=>{try{return JSON.parse(sessionStorage.getItem('crseen')||'[]')}catch{return[]}})()),n:0,busy:false};
 function crDev(){const u=navigator.userAgent||'',a=/Android ([\d.]+)/.exec(u),i=/(iPhone|iPad|iPod).*? OS ([\d_]+)/.exec(u),c=/(?:Chrome|CriOS)\/(\d+)/.exec(u),f=/(?:Firefox|FxiOS)\/(\d+)/.exec(u),sa=!c&&!f&&/Version\/(\d+).*Safari/.exec(u);
   const home=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
@@ -2216,12 +2250,15 @@ const crClean=t=>String(t||'').replace(/https?:\/\/\S+/g,'[כתובת]').replace
 function crWhere(st){const m=/(?:at\s+)?([^\s()@]*?\/)?([\w.-]+\.(?:js|html))(?:\?[^:]*)?:(\d+):(\d+)/.exec(String(st||''));return m?m[2]+':'+m[3]:''}
 function crash(kind,msg,stack){try{
     const text=crClean(msg);if(!text)return;
-    if(/^Script error\.?$|ResizeObserver loop|AbortError|The (operation|user) .*aborted|Failed to fetch|Load failed|NetworkError|network error|Importing a module script failed|chrome-extension|safari-extension/i.test(text+' '+(stack||'')))return; // noise, or the network, which the app already handles
+    const lone=/^Script error\.?$/i.test(text); // the browser hides what happened in a script from another server: nothing to fix from it, so one quiet line a day (quiet:1, not on the coach's screen) and no crash report
+    if(lone&&store.get('crq',null)===today())return;
+    if(!lone&&/ResizeObserver loop|AbortError|The (operation|user) .*aborted|Failed to fetch|Load failed|NetworkError|network error|Importing a module script failed|chrome-extension|safari-extension/i.test(text+' '+(stack||'')))return; // noise, or the network, which the app already handles
     const where=crWhere(stack),key=kind+'|'+text+'|'+where;if(CR.seen.has(key)||CR.n>=5)return;CR.seen.add(key);CR.n++;
     try{sessionStorage.setItem('crseen',JSON.stringify([...CR.seen].slice(-20)))}catch{}
     const cid=S&&S.cid;if(!cid||!S.clients||!S.clients[cid]){CR.seen.delete(key);CR.n--;if(CR.wait.length<5){CR.wait.push([kind,msg,stack]);try{sessionStorage.setItem('crwait',JSON.stringify(CR.wait))}catch{}}if(!CR.wt)CR.wt=setInterval(crRetry,5000);return} // not signed in yet: kept, and sent once someone is
     const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),p='clients/'+cid+'/bugs/'+id;
-    BQ[p]={text:'קריסה אוטומטית: '+text+(where?' ('+where+')':''),screen:S.tab==='coach'?'coach':(S.tab||'home'),at:Date.now(),cid,handled:false,auto:1,kind,ver:window.APP_BUILD+(window.FOOD_V?' '+window.FOOD_V.replace(/^\?v=/,''):''),dev:crDev(),...(S.tab==='coach'?{coach:1}:{})};
+    if(lone)store.set('crq',today());
+    BQ[p]={text:lone?'רישום שקט, בלי פרטים: Script error, '+Math.round(performance.now()/1000)+' שניות אחרי הפתיחה':'קריסה אוטומטית: '+text+(where?' ('+where+')':''),...(lone?{quiet:1}:{}),screen:S.tab==='coach'?'coach':(S.tab||'home'),at:Date.now(),cid,handled:false,auto:1,kind,ver:window.APP_BUILD+(window.FOOD_V?' '+window.FOOD_V.replace(/^\?v=/,''):''),dev:crDev(),...(S.tab==='coach'?{coach:1}:{})};
     try{store.set('bugq',BQ)}catch{}
     setTimeout(()=>{try{bugFlush()}catch{}},800)}catch{}}
 function crRetry(){try{if(++CR.tries>24||!CR.wait.length){clearInterval(CR.wt);CR.wt=0;return}if(!(S&&S.cid&&S.clients&&S.clients[S.cid]))return;const w=CR.wait.splice(0);try{sessionStorage.removeItem('crwait')}catch{}clearInterval(CR.wt);CR.wt=0;w.forEach(a=>crash(...a))}catch{}}
@@ -2254,7 +2291,10 @@ function renderDaily(){
   else if(!S.dailyDraft._edited)S.dailyDraft={...(saved||{}),_date:date,_cid:S.cid,_base:{...(saved||{})}}; // not touched yet: always show the saved day as it is now
   if(S.dailyDraft._edited)dRebase(S.dailyDraft,saved||{});
   if(S.dailyDraft._edited&&!dDirty()){const ld=store.get('dd',null);if(ld&&ld.cid===S.cid&&ld.date===date)store.set('dd',null)}
-  const v=S.dailyDraft,foodLine=FOOD.prefill(v,date); // protein, carbs and fat come from the food diary
+  const v=S.dailyDraft,foodLine=FOOD.prefill(v,date);
+  {const sg=trainSug(date),was=v._sug&&v._sug.trained;
+   if(was&&v.trained===was){if(sg){v.trained=sg;v._sug.trained=sg}else{v.trained='';delete v._sug.trained}}
+   else if(sg&&!dNorm(v.trained)&&!(saved&&dNorm(saved.trained))){v.trained=sg;v._sug={...(v._sug||{}),trained:sg}}} // protein, carbs and fat come from the food diary
   let h='<div class="hero"><div><div class="sub">'+(date===today()?'היום, ':'')+esc(heDay(date))+' '+esc(heDate(date))+'</div><h1>יומן יומי'+(()=>{const ph=phaseOn(S.cid,date);if(!ph)return'';const wk=Math.floor((dnum(date)-dnum(ph.from))/7)+1;return'<span class="pill phtag">'+esc(ph.name)+', שבוע <span class="num">'+wk+'</span></span>'})()+'</h1></div>'+(()=>{const a=addDays(date,-1),z=addDays(date,1),lo=addDays(today(),-6);return'<button class="harr hprev" data-dstep="-1" aria-label="היום הקודם"'+(a<lo?' disabled':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button class="harr hnext" data-dstep="1" aria-label="היום הבא"'+(z>today()?' disabled':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>'})()+'</div>';
   h+=weekStats(date)+fillRow(date);
   {const ld=store.get('dd',null);if(ld&&ld.cid===S.cid&&ld.date!==date){if(ld.date<addDays(today(),-6))store.set('dd',null);else h+='<div class="dwarn" style="margin:0 0 12px"><p>יש שינויים שלא נשמרו ביומן של '+esc(heDay(ld.date))+' '+esc(heDate(ld.date))+'.</p><div class="row"><button class="btn" data-fday="'+esc(ld.date)+'">לפתוח את היום הזה</button></div></div>'}}
@@ -2263,7 +2303,7 @@ function renderDaily(){
   for(const q of QS){
     if(q[0]==='sec'){if(open)h+='</section>';h+='<section class="card dgroup" aria-label="'+esc(q[1])+'"><h2 class="dgh">'+esc(q[1])+'</h2>';open=true;continue}
     if(!applies(q[1],v))continue;
-    h+=qField(q,v[q[1]]).replace('<div class="q">','<div class="q'+(q[0]==='num'?' qn':'')+(dReq(q[1],v)?' rq':'')+(saved&&dMissing(v).includes(q[1])?' miss':'')+'" data-q="'+q[1]+'">')+(q[1]==='fat'?foodLine:'');
+    h+=qSug(q,v).replace('<div class="q">','<div class="q'+(q[0]==='num'?' qn':'')+(dReq(q[1],v)?' rq':'')+(saved&&dMissing(v).includes(q[1])?' miss':'')+'" data-q="'+q[1]+'">')+(q[1]==='fat'?foodLine:'')+(q[1]==='trained'?trainLine(v,saved,date):'')+(q[1]==='cardioWhat'?cardioChips(v,date):'');
   }
   if(open)h+='</section>';
   // the save button stays above the tabs, with how many required questions of the day are answered (Dec 29)
@@ -2391,9 +2431,11 @@ function dBad(){const v=S.dailyDraft,bads=QS.filter(q=>q[0]==='num'&&applies(q[1
 function dailyClick(b){
   if(b.dataset.dstep){const t=document.querySelector('[data-fday="'+addDays(S.dailyDate,+b.dataset.dstep)+'"]');if(t)t.click();return}
   if(b.dataset.proxy){document.getElementById(b.dataset.proxy)?.click();return}
-  if(b.dataset.k&&b.dataset.v!=null){const k=b.dataset.k,cur=S.dailyDraft[k];S.dailyDraft[k]=cur===b.dataset.v?'':b.dataset.v;S.dailyDraft._edited=1;
+  if(b.dataset.sugtr){S.dailyDraft.trained=b.dataset.sugtr;if(S.dailyDraft._sug)delete S.dailyDraft._sug.trained;S.dailyDraft._edited=1;snap();dMark();keepScroll(renderDaily);return}
+  if(b.dataset.cw!=null){S.dailyDraft.cardioWhat=b.dataset.cw;S.dailyDraft._edited=1;const t=document.getElementById('q_cardioWhat');if(t)t.value=b.dataset.cw;snap();dMark();keepScroll(renderDaily);return}
+  if(b.dataset.k&&b.dataset.v!=null){const k=b.dataset.k,cur=S.dailyDraft[k],sg=S.dailyDraft._sug&&S.dailyDraft._sug[k];if(sg)delete S.dailyDraft._sug[k];S.dailyDraft[k]=cur===b.dataset.v&&sg!==cur?'':b.dataset.v;S.dailyDraft._edited=1; // a tap on the offered answer keeps it, as the client's own
     b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.dailyDraft[k]===x.dataset.v));snap();dMark();
-    if(k==='trained')keepScroll(renderDaily); // show or hide the training-only questions
+    if(k==='trained'||k==='cardio'||sg)keepScroll(renderDaily); // show or hide the training-only questions, the cardio chips, the offer's line
     return}
   if(b.id==='slhist'){shAll=false;showDays('sl');return}
   if(b.id==='fdhist'){shAll=false;showDays('fd');return}
@@ -2590,7 +2632,7 @@ function cSteps(cid,daily,date){
 const ciHas=x=>!!(x&&((x.media||[]).length||CIQ.some(([k])=>(x[k]||'').trim())));
 // what waits on the coach (lv 2 in cAttn): check-ins not handled yet, and open bug reports. The picker's dot needs only this, not the whole summary of every client
 const cWaitFb=cd=>Object.entries(cd.checkins).filter(([,x])=>ciHas(x)&&!ciDone(x)).map(([k,x])=>x.week||k).sort().reverse();
-const cBugs=cd=>Object.values(cd.bugs||{}).filter(x=>!x.handled).length;
+const cBugs=cd=>Object.values(cd.bugs||{}).filter(x=>!x.handled&&!x.quiet).length;
 function cSum(id){
   const c=S.clients[id],cd=cdOf(id),t=today(),daily=cd.daily,from7=addDays(t,-6);
   const logs=Object.keys(daily).filter(d=>d<=t).sort(),lastLog=logs[logs.length-1]||null;
@@ -2671,7 +2713,7 @@ async function wipeClient(id){ // removes every document of one client, then the
 function coachSwitch(ids){ // one short button for the client, a searchable list under it; team and new client stand apart
   const cur=S.clients[S.coachCid],waits=id=>{const cd=cdOf(id);return!!(cBugs(cd)||cWaitFb(cd).length)},anyWait=ids.some(id=>id!==S.coachCid&&waits(id));
   let h='<div class="cbar"><button class="cpick" data-cpick="1" aria-expanded="'+pickOpen+'"><span class="small muted">מתאמן</span><span class="cpn">'+esc(archOpen?'ארכיון':teamOpen?'בחירת מתאמן':newCl?'מתאמן חדש':cur?.name||'בחירת מתאמן')+'</span>'+(anyWait&&!archOpen&&!teamOpen?'<span class="dot" aria-label="משהו מחכה לך אצל מתאמן אחר"></span>':'')+'<span aria-hidden="true" class="cv">▾</span></button>'+
-   (S.lead?'<span class="cbsep" aria-hidden="true"></span><button class="chip" data-team="1" aria-pressed="'+teamOpen+'">צוות</button><button class="chip" data-ncl="1" aria-pressed="'+!!newCl+'" aria-label="מתאמן חדש">+ חדש</button>'+(window.FOOD_ONLY?'':'<button class="chip fico" data-f="co" aria-label="תזונה: מוצרים ופיצ׳רים"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17 21v-7h-2.5V8c0-3 1.200-5 2.500-5z"/></svg>'+(FOOD.queue()?'<span class="num">'+FOOD.queue()+'</span>':'')+'</button>'):'')+'</div>';
+   (S.lead?'<span class="cbsep" aria-hidden="true"></span><button class="chip" data-team="1" aria-pressed="'+teamOpen+'">צוות</button><button class="chip" data-ncl="1" aria-pressed="'+!!newCl+'" aria-label="מתאמן חדש">+ חדש</button>'+(window.FOOD_ONLY||window.FOOD_OWN?'':'<button class="chip fico" data-f="co" aria-label="תזונה: מוצרים ופיצ׳רים"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 3v7a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17 21v-7h-2.5V8c0-3 1.200-5 2.500-5z"/></svg>'+(FOOD.queue()?'<span class="num">'+FOOD.queue()+'</span>':'')+'</button>'):'')+'</div>';
   if(pickOpen)h+='<div class="card cplist"><input id="csearch" placeholder="חיפוש לפי שם" aria-label="חיפוש מתאמן לפי שם" autocomplete="off"><div class="cprows">'+
     ids.map(id=>{const c=S.clients[id],on=!newCl&&!teamOpen&&id===S.coachCid;return'<button class="cprow" data-cc="'+esc(id)+'" data-cname="'+esc((c.name||'').toLowerCase())+'"'+(on?' aria-current="true"':'')+'><span>'+esc(c.name)+(c.demo&&!window.APP_TRIAL?' <span class="pill">דוגמה</span>':'')+'</span>'+(waits(id)?'<span class="dot" aria-label="משהו מחכה לך"></span>':'')+'</button>'}).join('')+
     '<div class="small muted cpnone" hidden>אין מתאמן בשם הזה.</div></div>'+(S.lead?'<button class="cprow cparch" data-arch="1"><span>ארכיון'+(archIds().length?' ('+archIds().length+')':'')+'</span><span aria-hidden="true">‹</span></button>':'')+'</div>';
@@ -2742,8 +2784,8 @@ function cWait(id,s){
   const all=cAttn(s),a=all.filter(x=>x.lv>0),setup=all.filter(x=>x.lv===0);let L='';
   L+='<section class="cs"><h2>מה מחכה לך</h2>'+(a.length?a.map(x=>'<button class="arow" data-cgo="'+esc(id+'|'+x.sub)+'"><span class="adot l'+x.lv+'" aria-hidden="true"></span><span class="at">'+esc(x.t)+'</span><span aria-hidden="true" class="muted">‹</span></button>').join(''):'<div class="ok small">אין כרגע משהו שמחכה לך.</div>')+
     (setup.length?setup.map(x=>'<button class="arow" data-cgo="'+esc(id+'|'+x.sub)+'"><span class="adot" aria-hidden="true"></span><span class="at small muted">'+esc(x.t)+'</span><span aria-hidden="true" class="muted">‹</span></button>').join(''):'')+'</section>';
-  const bl=Object.values(s.cd.bugs||{}).filter(x=>!x.handled).map(x=>({...x,cid:id})).sort((a,b)=>(b.at||0)-(a.at||0));
-  const bd=Object.values(s.cd.bugs||{}).filter(x=>x.handled).map(x=>({...x,cid:id})).sort((a,b)=>(b.handledAt||b.at||0)-(a.handledAt||a.at||0));
+  const bl=Object.values(s.cd.bugs||{}).filter(x=>!x.handled&&!x.quiet).map(x=>({...x,cid:id})).sort((a,b)=>(b.at||0)-(a.at||0));
+  const bd=Object.values(s.cd.bugs||{}).filter(x=>x.handled&&!x.quiet).map(x=>({...x,cid:id})).sort((a,b)=>(b.handledAt||b.at||0)-(a.handledAt||a.at||0));
   if(bl.length||bd.length)L+='<section class="cs" id="bugsec"><h2>דיווחי באגים'+(bl.length?' <span class="num">('+bl.length+')</span>':'')+'</h2>'+(bl.length?bl.map(bugItem).join(''):'<div class="small muted">אין דיווחים פתוחים.</div>')+
      (bd.length?'<button class="btn ghost sm" data-bugall="1" style="margin-top:8px">'+(bugShowDone?'הסתרת דיווחים שטופלו':'דיווחים שטופלו ('+bd.length+')')+'</button>'+(bugShowDone?'<div style="margin-top:8px">'+bd.slice(0,20).map(bugItem).join('')+'</div>':''):'')+'</section>';
   return L}
@@ -3181,7 +3223,7 @@ function selectClient(id){
       if(fresh){const c=JSON.parse(JSON.stringify(fresh));c._cid=S.cid;S.cur=c}}
     softRender()},e=>{clearTimeout(lt);sync('לא מצליח להתחבר')}));
   S.subs.push(S.db.collection(base+'todo').onSnapshot(q=>{S.todo=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));S.loaded.todo=true;if(S.tab==='home')softRender()},()=>{}));
-  S.subs.push(S.db.collection(base+'prefs').onSnapshot(q=>{S.prefs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));FOOD.applyQ();S.loaded.prefs=true;if(S.tab==='home'||S.tab==='food'||S.tab==='daily')softRender()},()=>{S.loaded.prefs=true;if(S.tab==='home')softRender()}));
+  S.subs.push(S.db.collection(base+'prefs').onSnapshot(q=>{S.prefs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));FOOD.applyQ();S.loaded.prefs=true;setTimeout(()=>{try{restFlush()}catch{}},400);if(S.tab==='home'||S.tab==='food'||S.tab==='daily')softRender()},()=>{S.loaded.prefs=true;if(S.tab==='home')softRender()}));
   S.subs.push(S.db.collection(base+'daily').onSnapshot(q=>{S.daily=okDay(Object.fromEntries(q.docs.map(d=>[d.id,d.data()])));S.loaded.daily=true;if(S.tab!=='workout')softRender()},()=>{}));
   S.subs.push(S.db.collection(base+'checkins').onSnapshot(q=>{S.checkins=okCi(Object.fromEntries(q.docs.map(d=>[d.id,d.data()])));S.loaded.checkins=true;if(S.tab==='checkin'||S.tab==='coach'||S.tab==='home')softRender()},()=>{}));
 }
