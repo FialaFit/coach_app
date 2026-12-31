@@ -902,6 +902,11 @@ html[data-mode=dark] #dn .dpic{background:#c8d3ec}
 </style>
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
 <script src="design/motion.js?v=11" defer></script>
+<style>/* rotation (Dec 31) */
+html .rotpick{margin:10px 0 12px;display:grid;gap:8px}html .rotpick .btn{width:100%;min-height:44px}html .rotpick .rotto{border-color:var(--acc);color:var(--acc);background:transparent}
+html .row1 .btn.lk.rotsw{flex:none;background:none!important;border:0!important;box-shadow:none!important;padding:0 2px!important;margin-top:-8px;min-height:44px;height:auto;width:auto;color:var(--acc)!important;font:500 14px var(--f);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}html .row1 .rotsw svg{width:18px;height:18px;flex:none}html .rotkeep{margin:8px 0;color:var(--mut)}html .rotkeep .lnk{min-height:44px;padding:0 4px}
+html .rothead{margin:16px 0 8px;padding-inline-start:12px;border-inline-start:3px solid var(--acc)}html .pex.inrot{border-inline-start:3px solid var(--acc);padding-inline-start:12px}html .prot{margin-top:8px;min-height:44px;width:100%}
+</style>
 </head>
 <body>
 <header>
@@ -942,7 +947,7 @@ html[data-mode=dark] #dn .dpic{background:#c8d3ec}
   <button data-tab="coach" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></svg>מאמן</button>
 </nav>
 
-<script>window.FOOD_V="?v=83f667c3";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
+<script>window.FOOD_V="?v=1fb076b0";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
 <script>/* The food diary is fetched only for a client who has it. Until then this small stand-in answers for it, so everyone else opens the app exactly as before. */
 (function(){var app,sid=null,st=0,T,busy={},ONE=window.FOOD_ONLY,css=0;
 // who has it: on the trial address one client, open unless switched off; otherwise whoever his coach switched on (clients/<id>.foodDiary), and someone without a coach
@@ -1111,6 +1116,83 @@ const plan=()=>client()?.days||[];
 const byTime=(a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.startedAt||0)-(b.startedAt||0); // workouts, oldest first
 const sortedSessions=()=>[...S.sessions].sort((a,b)=>byTime(b,a));
 function hasData(ex){return ex&&ex.sets&&ex.sets.some(s=>num(s.kg)!=null||num(s.reps)!=null)}
+// ========== rotation (Dec 31): exercises of a workout that take turns, one per workout. Everything of it is here; the other lines only call it ==========
+// a rotation = a run of neighbouring exercises with the same rot in one workout of the plan
+function rotRuns(list){const R=[];(list||[]).forEach((e,j)=>{const r=e&&e.rot;if(!r)return;const L=R[R.length-1];if(L&&L.rot===r&&L.idx[L.idx.length-1]===j-1)L.idx.push(j);else R.push({rot:r,idx:[j]})});return R.filter(x=>x.idx.length>1)}
+const rotClean=ex=>{const R=new Set(rotRuns(ex).flatMap(r=>r.idx));ex.forEach((e,k)=>{if(e.rot&&!R.has(k))delete e.rot});return ex};
+// whose turn: the one after what was really done last time in this workout (a swap counts, a skipped week changes nothing); never done: the first
+function rotPick(sessions,dayKey,names,curId){const ss=[...(sessions||[])].filter(x=>x.day===dayKey&&x.id!==curId).sort((a,b)=>byTime(b,a));
+  for(const x of ss){let k=-1;(x.ex||[]).forEach(e=>{const j=names.indexOf(e.n);if(j>k&&hasData(e))k=j});if(k>=0)return(k+1)%names.length}return 0}
+// the exercises that share a turn with this one, as they stand in the plan now
+function rotGroup(dayKey,e){const d=plan().find(x=>x.key===dayKey);if(!d||!e||!e.rot)return null;const runs=rotRuns(d.ex).filter(r=>r.rot===e.rot),r=runs.find(r=>r.idx.some(j=>d.ex[j].n===e.n))||runs[0];
+  const g=r&&r.idx.map(j=>d.ex[j]);return g&&g.some(x=>x.n!==e.n)?g:null}
+const rotSets=n=>Array.from({length:Math.max(1,+n||1)},()=>({kg:'',reps:'',done:false}));
+const rotEx=(x,back)=>({...(back?JSON.parse(JSON.stringify(back)):{sets:rotSets(x.s),note:''}),n:x.n,r:x.r,...(x.uni?{uni:true}:{}),rot:x.rot});
+const rotUsed=e=>!!e&&((e.sets||[]).some(s=>s.done||String(s.kg??'').trim()!==''||String(s.reps??'').trim()!=='')||!!(e.note||'').trim()||vidsOf(e).length>0);
+// a swap before anything was typed is only remembered on this phone: it must not count as a workout that was done
+const rotPre=sid=>{const p=store.get('rotpre',null);return p&&p.id===S.cid+'|'+sid&&Array.isArray(p.n)?p.n:[]};
+function rotStart(L,dayKey,sid,mk){const skip=new Set(),pick=new Map(),pre=rotPre(sid);
+  for(const r of rotRuns(L)){const names=r.idx.map(j=>L[j].n),c=pre.find(n=>names.includes(n));pick.set(r.idx[0],L[r.idx[c!=null?names.indexOf(c):rotPick(S.sessions,dayKey,names,sid)]]);r.idx.forEach(j=>skip.add(j))}
+  return L.flatMap((e,j)=>pick.has(j)?[rotEx(pick.get(j))]:skip.has(j)?[]:[mk(e)])}
+const rotStored=c=>!!(c.startedAt||c.finishedAt||WQ[wPath(c._cid||S.cid,c.id)]||S.sessions.some(s=>s.id===c.id));
+// an open workout nobody touched follows the plan and the history as they are now (the coach just set a rotation, another phone just finished a workout)
+const rotFresh=c=>!rotStored(c)&&!c.ex.some(rotUsed)&&(c.ex.some(e=>e.rot)||rotRuns(plan().find(d=>d.key===c.day)?.ex).length>0);
+let rotOpen=null;const rotSw=new Map(); // the swap being saved right now: place -> {from,to}
+function rotSwap(i,to){const c=S.cur,e=c&&c.ex[i],g=e&&rotGroup(c.day,e),x=g&&g.find(y=>y.n===to);rotOpen=null;
+  if(!x||x.n===e.n||c.finishedAt){keepScroll(render);return}
+  if(c.ex.some((y,j)=>j!==i&&y.n===to)){toast(to+' כבר מופיע באימון הזה');keepScroll(render);return}
+  if(!rotStored(c)&&!rotUsed(e)){const names=g.map(y=>y.n);store.set('rotpre',{id:S.cid+'|'+c.id,n:[...rotPre(c.id).filter(n=>!names.includes(n)),to]});S.cur=null;keepScroll(render);toast('הוחלף ל-'+to);return}
+  const keep={...(c.rotKeep||{})},used=rotUsed(e);keep[e.n]=e;const back=keep[to];delete keep[to];c.ex[i]=rotEx(x,back);c.rotKeep=keep;delete UPS[c.id+'|'+i];
+  if(askedFor===c.id)askedFor=null;$('#askfin').hidden=true;
+  rotSw.set(i,{from:e.n,to});dirty();keepScroll(render);toast('הוחלף ל-'+to+(used?'. מה שרשמת ב-'+e.n+' נשמר בצד':''))}
+// where a video that finished after its exercise was swapped belongs
+const rotFind=(w,n)=>w.ex.find(x=>x.n===n)||(w.rotKeep||{})[n]||(e=>{if(!e)return;const x=rotGroup(w.day,e).find(x=>x.n===n);w.rotKeep={...(w.rotKeep||{}),[n]:rotEx(x)};return w.rotKeep[n]})(w.ex.find(e=>(rotGroup(w.day,e)||[]).some(x=>x.n===n)));
+// --- two phones: what was changed is marked by the exercise and not only by its place, so a swap on one phone and sets on the other are joined, and nothing is dropped ---
+const rotRec=(o,n)=>(o?.ex||[]).find(e=>e.n===n)||(o?.rotKeep||{})[n]||null;
+const rotZero=b=>{const {videos,video,...x}=b;return{...x,note:'',sets:(b.sets||[]).map(()=>({kg:'',reps:'',done:false}))}};
+const rotWas=(o,b)=>rotRec(o,b.n)||rotZero(b); // this exercise as it was before the change, shown or kept aside
+function rotDiff(a,b,add){for(const f of new Set([...Object.keys(a),...Object.keys(b)]))if(f!=='sets'&&canon(a[f]??null)!==canon(b[f]??null))add('e:'+f);
+  const as=a.sets||[],bs=b.sets||[];if(as.length!==bs.length)add('ss');for(let j=0;j<Math.max(as.length,bs.length);j++)if(canon(as[j]??null)!==canon(bs[j]??null))add('s:'+j)}
+const rotAt=(k,i)=>k==='ss:'+i?'ss':k.startsWith('s:'+i+':')?'s:'+k.split(':')[2]:k.startsWith('e:'+i+':')?'e:'+k.split(':')[2]:null; // a mark of the exercise in place i, without the place
+const rotTo=(m,i)=>m==='ss'?'ss:'+i:m[0]+':'+i+':'+m.slice(2);
+const rotH=k=>{if(!k.startsWith('h|'))return null;const a=k.split('|');return{m:a[1],n:a.slice(2).join('|')}}; // a mark of an exercise that is kept aside
+function rotMark(t,old,d){ // before the marks of this change are added
+  rotSw.forEach(({from,to},i)=>{const add=['sw:'+i];for(const k of [...t]){const m=rotAt(k,i),h=rotH(k),n=m?'h|'+m+'|'+from:h&&h.n===to?rotTo(h.m,i):null;if(n){t.delete(k);add.push(n)}}add.forEach(k=>t.add(k))});rotSw.clear(); // all taken off first, then put back: both exercises can have a mark for the same set
+  if(!old){const pre=rotPre(String(d.date)+'_'+d.day);(d.ex||[]).forEach((e,i)=>{if(e.rot&&pre.includes(e.n))t.add('sw:'+i)})}
+  for(const n of Object.keys(d.rotKeep||{}))rotDiff(rotWas(old,d.rotKeep[n]),d.rotKeep[n],m=>t.add('h|'+m+'|'+n))}
+function rotLay(x,e,M){x=JSON.parse(JSON.stringify(x));for(const m of M)if(m.startsWith('e:')){const f=m.slice(2);if(e[f]===undefined)delete x[f];else x[f]=e[f]}
+  const ls=e.sets||[],ss=x.sets||[],mine=j=>M.includes('s:'+j);x.sets=M.includes('ss')?ls.map((s,j)=>mine(j)||j>=ss.length?s:ss[j]):ss.map((s,j)=>mine(j)&&ls[j]?ls[j]:s);return x}
+// place i holds another exercise on the server. true: joined here
+function rotJoin(r,L,T,i){const e=L.ex[i],x=r.ex[i];if(!x||!e||x.n===e.n||!e.rot)return false;const M=T.map(k=>rotAt(k,i)).filter(Boolean),sw=T.includes('sw:'+i);if(!M.length&&!sw)return true;
+  const K=r.rotKeep={...(r.rotKeep||{})},k=r.ex.findIndex(y=>y.n===e.n),mine=K[e.n]?rotLay(K[e.n],e,M):e;
+  if(k>=0){r.ex[k]=rotLay(r.ex[k],e,M);return true}
+  if(sw&&x.rot){K[x.n]=x;delete K[e.n];r.ex[i]=mine}else K[e.n]=mine; // I swapped: mine shows and theirs is kept. They swapped: theirs shows and mine is kept
+  return true}
+function rotJoinKeep(r,L,T){const by={};for(const k of T){const h=rotH(k);if(h)(by[h.n]=by[h.n]||[]).push(h.m)}
+  for(const n in by){const b=(L.rotKeep||{})[n];if(!b)continue;const k=r.ex.findIndex(y=>y.n===n);if(k>=0)r.ex[k]=rotLay(r.ex[k],b,by[n]);else r.rotKeep={...(r.rotKeep||{}),[n]:(r.rotKeep||{})[n]?rotLay(r.rotKeep[n],b,by[n]):b}}
+  if(r.rotKeep){r.ex.forEach(e=>{delete r.rotKeep[e.n]});if(!Object.keys(r.rotKeep).length)delete r.rotKeep}}
+// --- what the trainee sees on the card ---
+const ROTI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/></svg>';
+const rotBtn=(c,e,i)=>{const g=c.finishedAt?null:rotGroup(c.day,e);return g?'<button class="btn lk rotsw" data-rotsw="'+i+'" aria-expanded="'+(rotOpen===c.id+'|'+i)+'" aria-label="החלפה של '+esc(e.n)+' בתרגיל אחר">'+ROTI+'החלפה</button>':''};
+function rotCard(c,e,i){const g=c.finishedAt?null:rotGroup(c.day,e);if(!g)return'';const o=g.filter(x=>x.n!==e.n);let h='';
+  if(rotOpen===c.id+'|'+i)h+='<div class="rotpick" role="group" aria-label="החלפת תרגיל"><div class="small">להחליף ל:</div>'+o.map(x=>'<button class="btn rotto" data-rotto="'+i+'|'+esc(x.n)+'">'+esc(x.n)+'</button>').join('')+'<button class="btn ghost" data-rotx="1">ביטול</button>'+(rotUsed(e)?'<div class="small muted">מה שכבר רשמת ב-'+esc(e.n)+' יישמר בצד ולא ייספר, ויחזור אם מחליפים בחזרה.</div>':'')+'</div>';
+  else{const k=o.find(x=>rotUsed((c.rotKeep||{})[x.n]));if(k)h+='<div class="small rotkeep">מה שרשמת ב-'+esc(k.n)+' שמור בצד. <button class="lnk" data-rotto="'+i+'|'+esc(k.n)+'">להחזיר</button></div>'}
+  return h}
+function rotClick(b){const d=b.dataset;if(d.rotsw!=null){const k=S.cur.id+'|'+d.rotsw;rotOpen=rotOpen===k?null:k;keepScroll(render);return true}
+  if(d.rotx){rotOpen=null;keepScroll(render);return true}
+  if(d.rotto){const k=d.rotto.indexOf('|');rotSwap(+d.rotto.slice(0,k),d.rotto.slice(k+1));return true}return false}
+// --- what the coach sees: the plan editor, the list of exercises, a whole workout ---
+function rotEdHead(id,d,j){const run=rotRuns(d.ex).find(r=>r.idx[0]===j);if(!run)return'';const names=run.idx.map(k=>(d.ex[k].n||'').trim()),cd=coachData[id];
+  return'<div class="rothead"><b>רוטציה</b><div class="small">בכל אימון מופיע רק אחד מהם, לפי הסדר.'+(cd&&names.every(Boolean)?' הבא בתור: <b>'+esc(names[rotPick(cd.sessions,d.key,names,null)])+'</b>':'')+'</div></div>'}
+const rotEdIn=(d,j)=>rotRuns(d.ex).some(r=>r.idx.includes(j));
+const rotEdBtn=(d,i,j)=>j>=d.ex.length-1?'':(on=>'<button class="btn ghost sm prot" data-perot="'+i+'|'+j+'">'+(on?'לבטל את הרוטציה עם התרגיל הבא':'רוטציה עם התרגיל הבא')+'</button>')(!!d.ex[j].rot&&d.ex[j+1].rot===d.ex[j].rot);
+function rotEdClick(ex,j){const a=ex[j],c=ex[j+1];if(!a||!c)return;const nid=()=>'r'+Math.random().toString(36).slice(2,8);rotClean(ex);
+  if(a.rot&&c.rot===a.rot){const o=a.rot,n=nid();for(let k=j+1;k<ex.length&&ex[k].rot===o;k++)ex[k].rot=n}
+  else{const n=nid(),A=a.rot,C=c.rot;let k=j;do ex[k].rot=n;while(A&&--k>=0&&ex[k].rot===A);k=j+1;do ex[k].rot=n;while(C&&++k<ex.length&&ex[k].rot===C)}
+  rotClean(ex)}
+const rotCoachKeep=x=>Object.values(x.rotKeep||{}).filter(e=>hasData(e)||vidsOf(e).length||(e.note||'').trim()).map(e=>'<div class="sx"><div class="sxn">'+esc(e.n)+' <span class="small muted">הוחלף באמצע האימון, לא נספר</span></div><div class="hs">'+(e.sets||[]).map((z,j)=>num(z.kg)==null&&num(z.reps)==null?'':'<span class="sc"><span class="sl">סט '+(j+1)+'</span><span class="num">'+esc(fmtKg(num(z.kg))||'–')+' ק״ג × '+esc(fmt(num(z.reps))||'–')+'</span></span>').join('')+'</div>'+(e.note?'<div class="small muted">'+esc(e.note)+'</div>':'')+
+  vidsOf(e).map(v=>'<video class="hvid" controls playsinline preload="metadata" src="'+esc(mediaUrl(v))+'"></video>').join('')+'</div>').join('');
+// ========== end of rotation ==========
 function prevFor(name,dayKey,curId){
   let last=null;for(const s of S.sessions){ // same workout type only (last Push for Push); one pass, without sorting the whole history for every exercise
     if(s.day!==dayKey||s.id===curId||S.cur&&s.date>S.cur.date||last&&byTime(s,last.s)<=0)continue;
@@ -1169,7 +1251,7 @@ function sessionFor(dayKey){
   if(ex)return JSON.parse(JSON.stringify(ex));
   const d=plan().find(x=>x.key===dayKey);
   return{id,date:t,day:dayKey,dayName:d?.name||dayKey,startedAt:null,finishedAt:null,
-    ex:(d?.ex||[]).map(e=>({n:e.n,r:e.r,...(e.uni?{uni:true}:{}),sets:Array.from({length:Math.max(1,+e.s||1)},()=>({kg:'',reps:'',done:false})),note:''}))};
+    ex:rotStart(d?.ex||[],dayKey,id,e=>({n:e.n,r:e.r,...(e.uni?{uni:true}:{}),sets:Array.from({length:Math.max(1,+e.s||1)},()=>({kg:'',reps:'',done:false})),note:''}))};
 }
 
 // ---------- saving the current workout (one write at a time) ----------
@@ -1186,19 +1268,19 @@ function putSession(cid,sid,data){if(cid!==S.cid)return;const x={id:sid,...JSON.
 // parts are put on it, and it is written only if no other save came in between (else read and join again). The same set on both: the later save holds.
 let WT=store.get('wqt',null)||{};
 const blankW=d=>({...d,startedAt:null,finishedAt:null,ex:(d.ex||[]).map(e=>({...e,note:'',sets:(e.sets||[]).map(()=>({kg:'',reps:'',done:false}))}))}); // a workout as it starts
-function wTouch(o,d,t){const k0=new Set([...Object.keys(o||{}),...Object.keys(d)]);for(const k of k0){if(k==='ex'||k==='at'||k==='id'||k==='_cid')continue;if(canon(o?.[k]??null)!==canon(d[k]??null))t.add('k:'+k)}
-  const oe=o?.ex||[],de=d.ex||[];if(oe.length!==de.length||oe.some((e,i)=>e.n!==de[i]?.n))t.add('ex');
-  for(let i=0;i<Math.min(oe.length,de.length);i++){const a=oe[i],b=de[i];for(const f of new Set([...Object.keys(a),...Object.keys(b)])){if(f==='sets')continue;if(canon(a[f]??null)!==canon(b[f]??null))t.add('e:'+i+':'+f)}
+function wTouch(o,d,t){const k0=new Set([...Object.keys(o||{}),...Object.keys(d)]);for(const k of k0){if(k==='ex'||k==='rotKeep'||k==='at'||k==='id'||k==='_cid')continue;if(canon(o?.[k]??null)!==canon(d[k]??null))t.add('k:'+k)}
+  const oe=o?.ex||[],de=d.ex||[];if(oe.length!==de.length||oe.some((e,i)=>e.n!==de[i]?.n&&!de[i]?.rot))t.add('ex');
+  for(let i=0;i<Math.min(oe.length,de.length);i++){const b=de[i],a=b.rot&&oe[i].n!==b.n?rotWas(o,b):oe[i];for(const f of new Set([...Object.keys(a),...Object.keys(b)])){if(f==='sets')continue;if(canon(a[f]??null)!==canon(b[f]??null))t.add('e:'+i+':'+f)}
     const as=a.sets||[],bs=b.sets||[];if(as.length!==bs.length)t.add('ss:'+i);for(let j=0;j<Math.max(as.length,bs.length);j++)if(canon(as[j]??null)!==canon(bs[j]??null))t.add('s:'+i+':'+j)}
   return t}
 function wMerge(sv,d,T){if(!T||T.includes('*'))return d;const r=JSON.parse(JSON.stringify(sv)),L=JSON.parse(JSON.stringify(d)),has=k=>T.includes(k);
   for(const k of T)if(k.startsWith('k:')){const f=k.slice(2);if(L[f]===undefined)delete r[f];else r[f]=L[f]}
-  if(has('ex'))r.ex=L.ex;else{r.ex=r.ex||[];(L.ex||[]).forEach((e,i)=>{const x=r.ex[i];if(!x||x.n!==e.n)return;
+  if(has('ex'))r.ex=L.ex;else{r.ex=r.ex||[];(L.ex||[]).forEach((e,i)=>{if(rotJoin(r,L,T,i))return;const x=r.ex[i];if(!x||x.n!==e.n)return;
     for(const k of T){const m=k.split(':');if(m[0]==='e'&&+m[1]===i){if(e[m[2]]===undefined)delete x[m[2]];else x[m[2]]=e[m[2]]}}
     const ls=e.sets||[],ss=x.sets||[];if(has('ss:'+i))x.sets=ls.map((s,j)=>has('s:'+i+':'+j)||j>=ss.length?s:ss[j]);else x.sets=ss.map((s,j)=>has('s:'+i+':'+j)&&ls[j]?ls[j]:s)})}
-  r.at=d.at||Date.now();return r} // the time of this phone's own change
+  rotJoinKeep(r,L,T);r.at=d.at||Date.now();return r} // the time of this phone's own change
 function queueW(cid,sid,data,all){const pth=wPath(cid,sid),old=WQ[pth]||(cid===S.cid?S.sessions.find(s=>s.id===sid):null);
-  {const t=new Set(WT[pth]||[]),n0=t.size;if(all)t.add('*');else wTouch(old?(({id,...o})=>o)(old):blankW(data),data,t);WT[pth]=[...t];store.set('wqt',WT)} // all: changed in place, so it can't be compared: this phone's whole workout wins, as before
+  {const t=new Set(WT[pth]||[]),n0=t.size;if(!all)rotMark(t,old,data);if(all)t.add('*');else wTouch(old?(({id,...o})=>o)(old):blankW(data),data,t);WT[pth]=[...t];store.set('wqt',WT)} // all: changed in place, so it can't be compared: this phone's whole workout wins, as before
   data.at=Date.now();WQ[wPath(cid,sid)]=JSON.parse(JSON.stringify(data));wqKept=store.set('wq',WQ);putSession(cid,sid,data);clearTimeout(saveT);saveT=setTimeout(save,700);sync('שומר…')}
 function dirty(){const {id,_cid,...data}=S.cur;S.cur.at=Date.now();queueW(_cid||S.cid,id,data)}
 // what the server sent, with this phone's unsent changes on top (unless another device saved something newer)
@@ -1286,7 +1368,7 @@ function renderWorkout(){
   const days=plan();
   if(S.cur&&S.cur._cid===S.cid&&!curOk(S.cur)){S.cur=null;S.dayKey=null} // a new day: open on the next workout, not on yesterday's
   if(!S.dayKey||!days.some(d=>d.key===S.dayKey))S.dayKey=suggestDay();
-  if(!S.cur||S.cur.day!==S.dayKey||!curOk(S.cur)||S.cur._cid!==S.cid){S.cur=sessionFor(S.dayKey);S.cur._cid=S.cid}
+  if(!S.cur||S.cur.day!==S.dayKey||!curOk(S.cur)||S.cur._cid!==S.cid||rotFresh(S.cur)){S.cur=sessionFor(S.dayKey);S.cur._cid=S.cid}
   const cur=S.cur,d=days.find(x=>x.key===cur.day)||{};
   const doneSets=cur.ex.reduce((n,e)=>n+e.sets.filter(s=>s.done).length,0),allSets=cur.ex.reduce((n,e)=>n+e.sets.length,0);
   const len=restLen();
@@ -1301,7 +1383,8 @@ function renderWorkout(){
   let hintDone=0;cur.ex.forEach((e,i)=>{
     const pe=d.ex?.find(x=>x.n===e.n)||{};
     const prev=prevFor(e.n,cur.day,cur.id),pr=prSet(e,cur.day,cur.id);
-    h+='<section class="card ex" data-e="'+i+'"><div class="row1"><div><h3>'+esc(e.n)+'</h3><div class="meta">'+esc(e.sets.length)+' סטים · <span class="num">'+esc(e.r||pe.r||'')+'</span> חזרות'+(stuckCount(occFor(e.n,cur.day))>=3?'<div class="stuck small">3 אימונים ברצף בלי התקדמות</div>':'')+'</div></div><div class="idx">'+(i+1)+'</div></div>';
+    h+='<section class="card ex" data-e="'+i+'"><div class="row1"><div><h3>'+esc(e.n)+'</h3><div class="meta">'+esc(e.sets.length)+' סטים · <span class="num">'+esc(e.r||pe.r||'')+'</span> חזרות'+(stuckCount(occFor(e.n,cur.day))>=3?'<div class="stuck small">3 אימונים ברצף בלי התקדמות</div>':'')+'</div></div>'+rotBtn(cur,e,i)+'<div class="idx">'+(i+1)+'</div></div>';
+    h+=rotCard(cur,e,i);
     if(pe.note)h+='<details class="cue"><summary>דגשים'+(client()?.solo?'':' מהמאמן')+'</summary><p>'+esc(pe.note)+'</p></details>';
     h+='<div class="shead" aria-hidden="true"><span>סט</span><span>ק״ג</span><span>חזרות</span><span>'+(prev?'פעם קודמת':'')+'</span><span></span></div>';
     h+='<div class="sets">'+e.sets.map((s,j)=>setRow(e,s,j,prev,pr)).join('')+'</div>';
@@ -1635,6 +1718,7 @@ $('#main').addEventListener('change',ev=>{const t=ev.target;if(S.tab==='daily'&&
 $('#main').addEventListener('change',ev=>{const t=ev.target;if(S.tab!=='workout'||!S.cur||!t.dataset.f)return;const i=+t.closest('[data-e]').dataset.e,j=+t.closest('[data-s]').dataset.s,s=S.cur.ex[i].sets[j];
   if(s.done&&setBad(s)){s.done=false;dirty();refreshSet(i,j)}}); // a done set changed into something unreadable
 function workoutClick(b){
+  if(rotClick(b))return;
   if(b.id==='pushon'){const P=PUSH();if(!P)return;const pr=P.enable(); // straight from the tap: iPhone asks for permission only then
     keepScroll(renderWorkout);pr.then(st=>{toast(st==='on'?'מעולה, הטלפון יתריע כשהמנוחה נגמרת':st==='denied'?'ההתראות לא אושרו. אפשר לשנות בהגדרות הטלפון':'לא הצלחתי להפעיל התראות. אפשר לנסות שוב');if(S.tab==='workout')keepScroll(renderWorkout)});return}
   if(b.dataset.pushhide){store.set('pushHide_'+b.dataset.pushhide,true);$('#pushrow')?.remove();return}
@@ -2014,7 +2098,7 @@ const UPS={}; // running upload messages (workout|exercise), kept so a redraw do
 async function uploadVid(inp){const [i,k0]=inp.dataset.vup.split('|').map(Number);let slot=Number.isInteger(k0)?k0:null,f=inp.files?.[0];if(!f||!canVid()||!S.cur)return;
   if(slot==null&&vidsOf(S.cur.ex[i]).length>=VMAX){inp.value='';toast('אפשר עד '+VMAX+' סרטונים לתרגיל');return}
   const c=S.cur,cid=S.cid,exn=c.ex[i].n,here=()=>S.cid===cid&&S.cur&&S.cur.id===c.id;
-  const say=m=>{UPS[c.id+'|'+i]=m;if(S.tab==='workout'&&here()){const s=$('[data-vst="'+i+'"]');if(s)s.textContent=m}};
+  const say=m=>{if(here()&&S.cur.ex[i]?.n!==exn)return;UPS[c.id+'|'+i]=m;if(S.tab==='workout'&&here()){const s=$('[data-vst="'+i+'"]');if(s)s.textContent=m}};
   const pk=[f.name||'',f.size].join('|');say('פותח את הסרטון…');
   {const t=await trimVid(f,'סרטון: '+exn);if(!t||t.err){inp.value='';if(t)toast(t.err);say(t?t.err:'');if(!t)delete UPS[c.id+'|'+i];return}f=t}
   say('בודק את אורך הסרטון…');
@@ -2027,7 +2111,7 @@ async function uploadVid(inp){const [i,k0]=inp.dataset.vup.split('|').map(Number
   const Q=window.APP_QUEUE;
   if(Q){say('שומר את הסרטון בטלפון…');const r=await Q.add(asUp(f),{cid,type:'video',ex:exn,day:c.date,vn:(slot!=null?slot:vidsOf(c.ex[i]).length)+1},'clients/'+cid+'/sessions/'+c.id).catch(()=>null);
     if(r){const cp=WQ[wPath(cid,c.id)]||(S.cid===cid?S.sessions.find(s=>s.id===c.id):null)||c,w=here()?S.cur:JSON.parse(JSON.stringify(cp));
-      const e=w.ex[i]?.n===exn?w.ex[i]:w.ex.find(x=>x.n===exn);if(e){const a=vidsOf(e),old=slot!=null?a[slot]:null;if(old?.q)Q.remove(old.q);
+      const e=w.ex[i]?.n===exn?w.ex[i]:rotFind(w,exn);if(e){const a=vidsOf(e),old=slot!=null?a[slot]:null;if(old?.q)Q.remove(old.q);
         const nv={id:r.id,url:r.url,q:r.qid,src,name:f.name||'',set:old?.set||'',side:old?.side||'',at:Date.now()};if(old)a[slot]=nv;else if(a.length<VMAX)a.push(nv);else{Q.remove(r.qid);toast('אפשר עד '+VMAX+' סרטונים לתרגיל');return}
         setVids(e,a);if(!w.startedAt)w.startedAt=Date.now();
         delete UPS[c.id+'|'+i];if(here())dirty();else{const {id,_cid,...data}=w;queueW(cid,c.id,data)}
@@ -2037,7 +2121,7 @@ async function uploadVid(inp){const [i,k0]=inp.dataset.vup.split('|').map(Number
   f=asUp(f);say('מעלה סרטון…');
   try{const r=await S.assets.upload(f,{cid,type:'video',ex:exn,day:c.date});
     const cp=WQ[wPath(cid,c.id)]||(S.cid===cid?S.sessions.find(s=>s.id===c.id):null)||c,w=here()?S.cur:JSON.parse(JSON.stringify(cp));
-    const e=w.ex[i]?.n===exn?w.ex[i]:w.ex.find(x=>x.n===exn);if(!e)throw new Error('');
+    const e=w.ex[i]?.n===exn?w.ex[i]:rotFind(w,exn);if(!e)throw new Error('');
     {const a=vidsOf(e),old=slot!=null?a[slot]:null,nv={id:r.id,url:r.url,src,name:f.name||'',set:old?.set||'',side:old?.side||'',at:Date.now()};if(old)a[slot]=nv;else a.push(nv);setVids(e,a)}if(!w.startedAt)w.startedAt=Date.now();
     delete UPS[c.id+'|'+i];
     if(here())dirty();else{const {id,_cid,...data}=w;queueW(cid,c.id,data)}
@@ -2339,7 +2423,7 @@ addEventListener('online',()=>{bugFlush()});
 // an uncaught error or a failed promise goes to the coach as a bug report, through the same queue. What it holds: the screen, the build, the kind of phone and
 // the error itself, cleaned (every number of 2 digits or more and every decimal becomes #, anything in quotes, mail and web addresses removed); never answers, weights, photos or food names. Each error once per
 // session, at most 5 in a session; it never shows the client anything, and a report that cannot go is retried a few times quietly and then dropped.
-window.APP_BUILD='home-ball-stops-bugreport-dec31';
+window.APP_BUILD='home-ball-stops-bugreport-rotation-micro-dec31';
 const CR={wait:(()=>{try{return JSON.parse(sessionStorage.getItem('crwait')||'[]').slice(0,5)}catch{return[]}})(),wt:0,tries:0,seen:new Set((()=>{try{return JSON.parse(sessionStorage.getItem('crseen')||'[]')}catch{return[]}})()),n:0,busy:false};
 function crDev(){const u=navigator.userAgent||'',a=/Android ([\d.]+)/.exec(u),i=/(iPhone|iPad|iPod).*? OS ([\d_]+)/.exec(u),c=/(?:Chrome|CriOS)\/(\d+)/.exec(u),f=/(?:Firefox|FxiOS)\/(\d+)/.exec(u),sa=!c&&!f&&/Version\/(\d+).*Safari/.exec(u);
   const home=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
@@ -2951,7 +3035,7 @@ function cTrain(id,s){
   h+='<div class="small muted" style="margin:0 2px 8px">השורה הראשונה בכל אימון פותחת את האימון האחרון במלואו, ומשם את הקודמים. הסימן ליד כל תרגיל: המגמה ב-'+TREND_N+' האימונים האחרונים שלו, עולה, תקוע או יורד (בלי סימן: עוד אין מספיק אימונים). לחיצה על תרגיל פותחת את הגרף וההיסטוריה שלו.</div>';
   h+=(c.days||[]).map(d=>'<div class="card"><div class="hrow"><b>'+esc(d.name)+'</b>'+(d.sub?'<span class="small muted">'+esc(d.sub)+'</span>':'')+'</div>'+sessLine(id,d.key,ss.filter(x=>x.day===d.key))+'<div class="extab">'+
     d.ex.map((e,j)=>{const t=exTrend(ss,d.key,e.n);
-      return'<button class="exrow" data-cex="'+esc(d.key)+'|'+j+'"><span class="en">'+esc(e.n)+'</span><span class="ev">'+(t.vid?CAM:'')+trMark(t.dir)+'</span></button>'}).join('')+'</div></div>').join('');
+      return'<button class="exrow" data-cex="'+esc(d.key)+'|'+j+'"><span class="en">'+esc(e.n)+(rotEdIn(d,j)?' <span class="small muted">ברוטציה</span>':'')+'</span><span class="ev">'+(t.vid?CAM:'')+trMark(t.dir)+'</span></button>'}).join('')+'</div></div>').join('');
   // exercises the client logged that are no longer in the plan (renamed, removed, or a workout type that is gone): still one tap away
   const inPlan=new Set((c.days||[]).flatMap(d=>d.ex.map(e=>d.key+'|'+e.n))),gone=new Map();
   ss.forEach(x=>(x.ex||[]).forEach(e=>{const k=x.day+'|'+e.n;if(!inPlan.has(k)&&(hasData(e)||vidsOf(e).length||(e.note||'').trim()))gone.set(k,{day:x.day,dn:x.dayName||x.day,n:e.n})}));
@@ -3008,12 +3092,12 @@ function cPlan(id,s){
     '<label class="pl">שם האימון<input data-pd="'+i+'|name" value="'+esc(d.name||'')+'" placeholder="למשל: Push"></label>'+
     '<label class="pl">תת-כותרת (לא חובה)<input data-pd="'+i+'|sub" value="'+esc(d.sub||'')+'" placeholder="למשל: דגש שרשרת אחורית"></label>'+
     '<label class="pl">דגשים לכל האימון (המתאמן רואה)<textarea rows="2" data-pd="'+i+'|note">'+esc(d.note||'')+'</textarea></label>'+
-    (d.ex||[]).map((e,j)=>'<div class="pex"><div class="hrow"><span class="small muted">תרגיל '+(j+1)+'</span><span class="pbtns"><button class="btn ghost sm" data-pemv="'+i+'|'+j+'|-1" aria-label="להזיז למעלה"'+(j?'':' disabled')+'>↑</button><button class="btn ghost sm" data-pemv="'+i+'|'+j+'|1" aria-label="להזיז למטה"'+(j<d.ex.length-1?'':' disabled')+'>↓</button><button class="btn ghost sm" data-pedel="'+i+'|'+j+'" aria-label="מחיקת התרגיל">✕</button></span></div>'+
+    (d.ex||[]).map((e,j)=>rotEdHead(id,d,j)+'<div class="pex'+(rotEdIn(d,j)?' inrot':'')+'"><div class="hrow"><span class="small muted">תרגיל '+(j+1)+'</span><span class="pbtns"><button class="btn ghost sm" data-pemv="'+i+'|'+j+'|-1" aria-label="להזיז למעלה"'+(j?'':' disabled')+'>↑</button><button class="btn ghost sm" data-pemv="'+i+'|'+j+'|1" aria-label="להזיז למטה"'+(j<d.ex.length-1?'':' disabled')+'>↓</button><button class="btn ghost sm" data-pedel="'+i+'|'+j+'" aria-label="מחיקת התרגיל">✕</button></span></div>'+
       '<input data-pe="'+i+'|'+j+'|n" value="'+esc(e.n||'')+'" aria-label="שם התרגיל" placeholder="שם התרגיל">'+((e.n||'').trim()&&!P.names[d.key+'|'+e.n]?'<div class="small" style="color:var(--mid);margin-top:2px">שם חדש: ההיסטוריה של התרגיל הזה מתחילה מאפס</div>':'')+
       '<div class="prow"><label>סטים<input data-pe="'+i+'|'+j+'|s" inputmode="numeric" dir="ltr" value="'+esc(e.s??'')+'"></label><label>טווח חזרות<input data-pe="'+i+'|'+j+'|r" dir="ltr" value="'+esc(e.r||'')+'" placeholder="8-10"></label></div>'+
       '<label class="small puni"><input type="checkbox" data-pe="'+i+'|'+j+'|uni"'+(e.uni?' checked':'')+'> חד-צדדי (סרטון לכל צד)</label>'+
       '<label class="small puni"><input type="checkbox" data-pe="'+i+'|'+j+'|pair"'+((e.pair??pairGuess(e.n))?' checked':'')+'> זוג משקוליות (המשקל נספר פעמיים)</label>'+
-      '<textarea rows="1" data-pe="'+i+'|'+j+'|note" placeholder="דגשים לתרגיל (המתאמן רואה)" aria-label="דגשים לתרגיל">'+esc(e.note||'')+'</textarea></div>').join('')+
+      '<textarea rows="1" data-pe="'+i+'|'+j+'|note" placeholder="דגשים לתרגיל (המתאמן רואה)" aria-label="דגשים לתרגיל">'+esc(e.note||'')+'</textarea>'+rotEdBtn(d,i,j)+'</div>').join('')+
     '<button class="btn ghost" data-peadd="'+i+'" style="width:100%">+ תרגיל</button></details>').join('');
   h+='<button class="btn ghost" data-pdadd="1" style="width:100%;margin-bottom:10px">+ אימון חדש</button>';
   h+='<div class="card psave"'+(pdDirty()?'':' hidden')+'>'+psaveHtml()+'</div>';
@@ -3091,10 +3175,10 @@ function showCoachSess(id,dayKey,sid){
       return'<span class="sc '+cc+'"><span class="sl">סט '+(j+1)+'</span><span class="num">'+esc(fmtKg(num(z.kg))||'–')+' ק״ג × '+esc(fmt(num(z.reps))||'–')+'</span></span>'}).join('')+'</div>'+
       (e.note?'<div class="small muted">'+esc(e.note)+'</div>':'')+
       vidsOf(e).map(v=>(vidTag(v)?'<div class="small muted hvt">סרטון: '+esc(vidTag(v))+'</div>':'')+'<video class="hvid" controls playsinline preload="metadata" src="'+esc(mediaUrl(v))+'"></video>').join('')+'</div>'}).join('');
-  $('#shT').textContent=(x.dayName||dayKey)+' · '+heDay(x.date)+' '+heDate(x.date);$('#shS').textContent=S.clients[id].name;
+  const kept=rotCoachKeep(x);$('#shT').textContent=(x.dayName||dayKey)+' · '+heDay(x.date)+' '+heDate(x.date);$('#shS').textContent=S.clients[id].name;
   h+='<div class="card"><div class="small">'+[dur?'<span class="num">'+dur+'</span> דקות':'',x.finishedAt||x.durMs!=null?'הסתיים':'לא הסתיים',ups?(ups===1?'סט אחד עם התקדמות':'<span class="num">'+ups+'</span> סטים עם התקדמות'):''].filter(Boolean).join(' · ')+'</div></div>';
   h+='<div class="legend small"><span class="pill up">התקדמות</span><span class="pill mid">ללא התקדמות</span><span class="pill dn">ירידה בביצועים</span></div>';
-  h+='<div class="card">'+(rows||'<div class="muted">לא נרשמו סטים</div>')+'</div>';
+  h+='<div class="card">'+(rows+kept||'<div class="muted">לא נרשמו סטים</div>')+'</div>';
   if(list.length>1)h+='<div class="sec">כל האימונים מהסוג הזה</div><div class="card sall">'+list.slice().reverse().map(o=>'<button class="sline'+(o.id===x.id?' on':'')+'" data-csess="'+esc(encodeURIComponent(dayKey)+'|'+encodeURIComponent(o.id))+'"'+(o.id===x.id?' aria-current="true"':'')+'><span>'+esc(heDay(o.date))+' '+esc(heDate(o.date))+(o.durMs?' · <span class="num">'+Math.round(o.durMs/60000)+'</span> דק׳':'')+(o.finishedAt||o.durMs!=null?'':' · לא הסתיים')+'</span><span class="ev">'+((o.ex||[]).some(e=>vidsOf(e).length)?CAM:'')+'</span></button>').join('')+'</div>';
   const fresh=$('#sheet').hidden;$('#shC').innerHTML=h;if(fresh)shY=scrollY;const sh=$('#sheet');sh.hidden=false;if(fresh)sh.scrollTop=0;document.body.style.overflow='hidden';$('#shBack').focus();
 }
@@ -3184,13 +3268,14 @@ async function coachClick2(b){ // the new coach controls; returns true when it h
   if(b.dataset.pddel){const i=+b.dataset.pddel;if(pdelArm!==i){pdelArm=i;keepScroll(renderCoach);return true}P.days.splice(i,1);nd();toast('האימון ירד מהטיוטה. הוא יימחק רק בשמירה');return true}
   if(b.dataset.pdadd){P.days.push({key:'d'+Date.now().toString(36),name:'',ex:[{n:'',s:3,r:'8-10',note:''}]});planOpen.add(P.cid+'|'+(P.days.length-1));nd();setTimeout(()=>{const x=$$('[data-pd$="|name"]');x[x.length-1]?.focus()},50);return true}
   if(b.dataset.pgok){for(const d of P.days)for(const e of d.ex||[])if(e.pair==null&&pairGuess(e.n))e.pair=true;nd();return true}
+  if(b.dataset.perot){const [i,j]=b.dataset.perot.split('|').map(Number);rotEdClick(P.days[i].ex,j);nd();return true}
   if(b.dataset.pemv){const [i,j,dir]=b.dataset.pemv.split('|').map(Number),k=j+dir,ex=P.days[i].ex;if(k<0||k>=ex.length)return true;[ex[j],ex[k]]=[ex[k],ex[j]];nd();return true}
   if(b.dataset.pedel){if(delTwice())return true;const [i,j]=b.dataset.pedel.split('|').map(Number);P.days[i].ex.splice(j,1);nd();return true}
   if(b.dataset.peadd){const i=+b.dataset.peadd;P.days[i].ex.push({n:'',s:3,r:'8-10',note:''});nd();setTimeout(()=>{const x=$$('[data-pe^="'+i+'|"][data-pe$="|n"]');x[x.length-1]?.focus()},50);return true}
   if(b.dataset.preset){pdInit(P.cid);nd();return true}
   if(b.dataset.prest){const x=(S.clients[P.cid].planHistory||[])[+b.dataset.prest];if(x){P.days=JSON.parse(JSON.stringify(x.days||[]));nd();toast('הגרסה נטענה לעריכה. היא תחול רק אחרי שמירה')}return true}
   if(b.dataset.psave){const id=P.cid;
-    const clean=P.days.map(d=>{const o={key:d.key,name:(d.name||'').trim(),ex:(d.ex||[]).filter(e=>(e.n||'').trim()).map(e=>({n:e.n.trim(),s:num(e.s),r:String(e.r||'').trim(),note:(e.note||'').trim(),...((e.pair??pairGuess(e.n))?{pair:true}:pairGuess(e.n)?{pair:false}:{}),...(e.uni?{uni:true}:{})}))};if((d.sub||'').trim())o.sub=d.sub.trim();if((d.note||'').trim())o.note=d.note.trim();return o});
+    const clean=P.days.map(d=>{const o={key:d.key,name:(d.name||'').trim(),ex:(d.ex||[]).filter(e=>(e.n||'').trim()).map(e=>({n:e.n.trim(),s:num(e.s),r:String(e.r||'').trim(),note:(e.note||'').trim(),...((e.pair??pairGuess(e.n))?{pair:true}:pairGuess(e.n)?{pair:false}:{}),...(e.uni?{uni:true}:{}),...(e.rot?{rot:String(e.rot)}:{})}))};rotClean(o.ex);if((d.sub||'').trim())o.sub=d.sub.trim();if((d.note||'').trim())o.note=d.note.trim();return o});
     if(!clean.length){toast('צריך לפחות אימון אחד');return true}
     if(clean.some(d=>!d.name)){toast('לכל אימון צריך שם');return true}
     if(clean.some(d=>!d.ex.length)){toast('בכל אימון צריך לפחות תרגיל אחד עם שם');return true}
