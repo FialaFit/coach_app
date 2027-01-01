@@ -730,9 +730,16 @@ html[data-mode=dark] .nsw{background:#3b4549}html[data-mode=dark] .nsw[aria-chec
 /* round 6: his back photo on the home screen (the one he marked liked on Dec 27), light and dark: whole shoulders in view at the top,
    dark at the top for the bar and behind the greeting, fading into the page where the first card starts; it scrolls away with the page */
 html body.homeph #main>.hero:first-child{position:relative;display:flex;align-items:flex-end;min-height:min(112vw,452px);margin:-12px -12px -96px;padding:0 20px 118px;background:#07090b;box-shadow:none;clip-path:none;overflow:hidden}
-/* the photo moves at 0.55 of the page's speed, so the page rises over it (his pick in the design rounds, hm_4 / hm_2b; asked again Dec 27). motion.js sets --hy and --hd */
-html body.homeph #main>.hero:first-child::before{content:"";position:absolute;inset:0;background:url(design/home.jpg) 50% 0/cover no-repeat;transform:translate3d(0,var(--hy,0px),0);will-change:transform;pointer-events:none}
-html body.homeph #main>.hero:first-child>.hsh{position:absolute;inset:0;z-index:0;background:#07090b;opacity:var(--hd,0);pointer-events:none}
+/* the photo moves at 0.55 of the page's speed, so the page rises over it (his pick in the design rounds, hm_4 / hm_2b; asked again Dec 27). the browser moves it by itself, no script: see @keyframes hphoto */
+html body.homeph #main>.hero:first-child::before{content:"";position:absolute;inset:0;background:url(design/home.jpg) 50% 0/cover no-repeat;transform:translate3d(0,0,0);will-change:transform;pointer-events:none}
+html body.homeph #main>.hero:first-child>.hsh{position:absolute;inset:0;z-index:0;background:#07090b;opacity:0;pointer-events:none}
+/* Jan 1: tied to the scroll by the browser (600 px of page = 270 px of photo), so it never waits for a script and cannot lag. Only where that runs apart from scripts:
+   Safari from 26.4 (grid-lanes came with it; -apple-system-body is Safari only) and Chrome. Elsewhere the photo scrolls with the page */
+@keyframes hphoto{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,270px,0)}}
+@keyframes hshade{from{opacity:0}to{opacity:1}}
+@supports (animation-timeline:scroll()) and ((display:grid-lanes) or (not (font:-apple-system-body))){
+html body.homeph #main>.hero:first-child>.hsh{animation:hshade linear both;animation-timeline:scroll(root block);animation-range:270px 430px}
+@media (prefers-reduced-motion:no-preference){html body.homeph #main>.hero:first-child::before{animation:hphoto linear both;animation-timeline:scroll(root block);animation-range:0px 600px}}}
 html body.homeph #main>.hero:first-child::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(7 9 11/.55),rgb(7 9 11/0) 22%,rgb(7 9 11/0) 38%,rgb(7 9 11/.72) 60%,rgb(7 9 11/.78) 72%,var(--bg) 100%);pointer-events:none}
 html body.homeph #main>.hero:first-child>*{position:relative;z-index:1}
 html body.homeph #main>.hero:first-child :is(h1,.sub){color:#fff;text-shadow:0 1px 14px rgb(0 0 0/.55)}
@@ -902,7 +909,7 @@ html[data-mode=dark] #dn .dpic{background:#c8d3ec}
 @keyframes dnk{0%,60%{transform:none}72%{transform:translateY(-16%)}86%{transform:translateY(4%)}100%{transform:none}}}
 </style>
 <style>/* trial mark: a small tag beside the logo, part of the bar, covering nothing */html header .trialmark{flex:none;font:500 11px/1 var(--f);letter-spacing:.04em;padding:3px 5px;border:1px solid rgb(255 255 255/.8);color:#fff;white-space:nowrap}</style>
-<script src="design/motion.js?v=11" defer></script>
+<script src="design/motion.js?v=12" defer></script>
 <style>/* rotation (Dec 31) */
 html .rotpick{margin:10px 0 12px;display:grid;gap:8px}html .rotpick .btn{width:100%;min-height:44px}html .rotpick .rotto{border-color:var(--acc);color:var(--acc);background:transparent}
 html .row1 .btn.lk.rotsw{flex:none;background:none!important;border:0!important;box-shadow:none!important;padding:0 2px!important;margin-top:-8px;min-height:44px;height:auto;width:auto;color:var(--acc)!important;font:500 14px var(--f);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}html .row1 .rotsw svg{width:18px;height:18px;flex:none}html .rotkeep{margin:8px 0;color:var(--mut)}html .rotkeep .lnk{min-height:44px;padding:0 4px}
@@ -2432,7 +2439,7 @@ addEventListener('online',()=>{bugFlush()});
 // an uncaught error or a failed promise goes to the coach as a bug report, through the same queue. What it holds: the screen, the build, the kind of phone and
 // the error itself, cleaned (every number of 2 digits or more and every decimal becomes #, anything in quotes, mail and web addresses removed); never answers, weights, photos or food names. Each error once per
 // session, at most 5 in a session; it never shows the client anything, and a report that cannot go is retried a few times quietly and then dropped.
-window.APP_BUILD='food-drinks-caffeine-sleep-dec31';
+window.APP_BUILD='food-drinks-caffeine-sleep-photo-jan1';
 const CR={wait:(()=>{try{return JSON.parse(sessionStorage.getItem('crwait')||'[]').slice(0,5)}catch{return[]}})(),wt:0,tries:0,seen:new Set((()=>{try{return JSON.parse(sessionStorage.getItem('crseen')||'[]')}catch{return[]}})()),n:0,busy:false};
 function crDev(){const u=navigator.userAgent||'',a=/Android ([\d.]+)/.exec(u),i=/(iPhone|iPad|iPod).*? OS ([\d_]+)/.exec(u),c=/(?:Chrome|CriOS)\/(\d+)/.exec(u),f=/(?:Firefox|FxiOS)\/(\d+)/.exec(u),sa=!c&&!f&&/Version\/(\d+).*Safari/.exec(u);
   const home=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
