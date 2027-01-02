@@ -121,6 +121,11 @@
   function doc(p){return{id:idOf(p),path:p,
     get:async()=>snapDoc(p,await fetchDoc(p)),
     set:d=>{const v=clean(d);return write(p,async()=>{const {error}=await sb.from('docs').upsert({path:p,data:v});if(error)throw error;return v})},
+    // a new document only: when another phone made it first the answer is 'exists' and nothing is overwritten (two phones saving the same new day)
+    create:d=>{const v=clean(d);return write(p,async()=>{const {error}=await sb.from('docs').insert({path:p,data:v});if(error){if(error.code==='23505'){const e=new Error('exists');e.code='exists';throw e}throw error}return v})},
+    // write the whole document only if nobody changed it since it was read (its 'at' is still the one read); else 'changed', nothing written
+    swap:(d,at)=>{const v=clean(d);return write(p,async()=>{let q=sb.from('docs').update({data:v}).eq('path',p);q=at==null?q.is('data->>at',null):q.eq('data->>at',String(at));
+      const {data,error}=await q.select('path');if(error)throw error;if(!data||!data.length){const e=new Error('changed');e.code='changed';throw e}return v})},
     update:d=>{const v=clean(d);return write(p,async()=>{const {data,error}=await sb.rpc('merge_doc',{p,patch:v});if(error)throw error;if(!data)throw new Error('not-found');
       try{return await fetchDoc(p)}catch{const c=colL.get(parent(p));return{...(c?.rows.get(p)||{}),...v}}})},
     delete:()=>write(p,async()=>{const {error}=await sb.from('docs').delete().eq('path',p);if(error)throw error;return undefined}),

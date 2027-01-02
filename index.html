@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Deadset">
@@ -35,7 +35,7 @@ const FILE_T='?t='+Math.floor(Date.now()/6e4);['config.js','backend.js'].forEach
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:66px}
-body{margin:0;padding-top:58px;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Hebrew","Segoe UI",Arial,sans-serif;overflow-x:clip;padding-bottom:calc(var(--navh,64px) + 90px)}
+body{margin:0;padding-top:58px;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Hebrew","Segoe UI",Arial,sans-serif;overflow-x:clip;padding-bottom:calc(var(--navh,64px) + 90px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:"IBM Plex Sans Hebrew","IBM Plex Sans Hebrew",sans-serif;margin:0;line-height:1.1}
 button{font:inherit;color:inherit;cursor:pointer}
 input,textarea,select{font:inherit;font-size:16px;color:var(--ink)}
@@ -232,7 +232,7 @@ table.wk tr.on td{background:var(--acc2)}table.wk tr.avg td{font-weight:700;bord
 .pl{display:block;font-size:13px;color:var(--mut);margin-top:8px}.pl input,.pl textarea,.pl select,.pex input,.pex textarea,.prow input{display:block;width:100%;margin-top:3px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:8px 10px;font-size:16px;color:var(--ink)}
 .pex{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.pex textarea{margin-top:6px}.prow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.prow label{font-size:12px;color:var(--mut)}
 .pbtns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.pday{border-width:2px}
-.psave{position:sticky;bottom:calc(var(--navh,64px) + 8px);z-index:3;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+.psave{position:sticky;bottom:calc(var(--navh,64px) + 8px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 4px 18px rgba(0,0,0,.12)}
 .daycue{margin:0 0 10px}
 .mac{width:100%;border-collapse:collapse}.mac th{font-size:12px;color:var(--mut);font-weight:600;text-align:center;padding:4px}.mac th:first-child{text-align:start}
 .mac td{padding:6px 4px;border-top:1px solid var(--line);text-align:center}.mac td:first-child{text-align:start}.mac td b{font:800 17px "IBM Plex Sans Hebrew"}
@@ -356,6 +356,11 @@ body.coachw main{max-width:1120px}
 .seg3{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 10px}.seg3 button{border:0;background:var(--card);padding:8px 14px;min-height:40px;font:inherit;color:var(--mut)}.seg3 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .cid summary,.pday summary{cursor:pointer;min-height:40px;list-style:none}.cid summary::-webkit-details-marker,.pday summary::-webkit-details-marker{display:none}.cid summary::after,.pday summary::after{content:'▾';color:var(--mut);margin-inline-start:8px}.cid[open] summary::after,.pday[open] summary::after{content:'▴'}
 .exvid.vmulti{border-top:1px solid var(--line,#333);padding-top:10px;margin-top:10px}.vnum{font-size:14px;font-weight:600;margin-bottom:4px}
+/* Dec 31: clear of the notch in landscape and of the top inset if the phone gives one (viewport-fit=cover) */
+nav{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+@media (orientation:landscape){html header{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+@supports (padding-top:env(safe-area-inset-top)){header{padding-top:calc(8px + env(safe-area-inset-top));height:calc(58px + env(safe-area-inset-top))}body{padding-top:calc(58px + env(safe-area-inset-top))}}
 </style>
 <style id="brand">
 /* Brand look (Dec 23, Omri on the call): black, crisp white, one strong accent. Change --acc to swap the accent. */
@@ -734,9 +739,16 @@ html[data-mode=dark] .nsw{background:#3b4549}html[data-mode=dark] .nsw[aria-chec
 /* round 6: his back photo on the home screen (the one he marked liked on Dec 27), light and dark: whole shoulders in view at the top,
    dark at the top for the bar and behind the greeting, fading into the page where the first card starts; it scrolls away with the page */
 html body.homeph #main>.hero:first-child{position:relative;display:flex;align-items:flex-end;min-height:min(112vw,452px);margin:-12px -12px -96px;padding:0 20px 118px;background:#07090b;box-shadow:none;clip-path:none;overflow:hidden}
-/* the photo moves at 0.55 of the page's speed, so the page rises over it (his pick in the design rounds, hm_4 / hm_2b; asked again Dec 27). motion.js sets --hy and --hd */
-html body.homeph #main>.hero:first-child::before{content:"";position:absolute;inset:0;background:url(design/home.jpg) 50% 0/cover no-repeat;transform:translate3d(0,var(--hy,0px),0);will-change:transform;pointer-events:none}
-html body.homeph #main>.hero:first-child>.hsh{position:absolute;inset:0;z-index:0;background:#07090b;opacity:var(--hd,0);pointer-events:none}
+/* the photo moves at 0.55 of the page's speed, so the page rises over it (his pick in the design rounds, hm_4 / hm_2b; asked again Dec 27). the browser moves it by itself, no script: see @keyframes hphoto */
+html body.homeph #main>.hero:first-child::before{content:"";position:absolute;inset:0;background:url(design/home.jpg) 50% 0/cover no-repeat;transform:translate3d(0,0,0);will-change:transform;pointer-events:none}
+html body.homeph #main>.hero:first-child>.hsh{position:absolute;inset:0;z-index:0;background:#07090b;opacity:0;pointer-events:none}
+/* Jan 1: tied to the scroll by the browser (600 px of page = 270 px of photo), so it never waits for a script and cannot lag. Only where that runs apart from scripts:
+   Safari from 26.4 (grid-lanes came with it; -apple-system-body is Safari only) and Chrome. Elsewhere the photo scrolls with the page */
+@keyframes hphoto{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,270px,0)}}
+@keyframes hshade{from{opacity:0}to{opacity:1}}
+@supports (animation-timeline:scroll()) and ((display:grid-lanes) or (not (font:-apple-system-body))){
+html body.homeph #main>.hero:first-child>.hsh{animation:hshade linear both;animation-timeline:scroll(root block);animation-range:270px 430px}
+@media (prefers-reduced-motion:no-preference){html body.homeph #main>.hero:first-child::before{animation:hphoto linear both;animation-timeline:scroll(root block);animation-range:0px 600px}}}
 html body.homeph #main>.hero:first-child::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(7 9 11/.55),rgb(7 9 11/0) 22%,rgb(7 9 11/0) 38%,rgb(7 9 11/.72) 60%,rgb(7 9 11/.78) 72%,var(--bg) 100%);pointer-events:none}
 html body.homeph #main>.hero:first-child>*{position:relative;z-index:1}
 html body.homeph #main>.hero:first-child :is(h1,.sub){color:#fff;text-shadow:0 1px 14px rgb(0 0 0/.55)}
@@ -761,7 +773,7 @@ html[data-mode=dark] .set .ok::before,html[data-mode=dark] .rtick::before{border
 html[data-mode=dark] .set.done .ok::before,html[data-mode=dark] .rtick.on::before{background:#1c6f7d;border-color:#1c6f7d}
 @media (prefers-reduced-motion:reduce){html .set .ok::before,html .set .ok svg,html .rtick::before,html .rtick svg{transition:none!important}}
 </style><!--/design-->
-<script src="design/motion.js?v=9" defer></script>
+<script src="design/motion.js?v=10" defer></script>
 </head>
 <body>
 <header>
@@ -862,7 +874,8 @@ const S={asClient:false,db:null,assets:null,user:null,owner:false,clients:{},cid
 // ---------- what comes from the server, made safe to show: one record with a missing part must not stop a whole screen ----------
 const arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object');
 const okS=a=>a.map(s=>({...s,date:isYmd(s.date)?s.date:String(s.id||'').slice(0,10),ex:arr(s.ex).map(e=>({...e,sets:arr(e.sets)}))})).filter(s=>isYmd(s.date));
-const okDay=o=>Object.fromEntries(Object.entries(o).filter(([k])=>isYmd(k)).map(([k,d])=>[k,isYmd(d.date)?d:{...d,date:k}]));
+const okDay=o=>Object.fromEntries(Object.entries(o).filter(([k])=>isYmd(k)).map(([k,d])=>{d=Object.fromEntries(Object.entries(d||{}).filter(([,x])=>x!==null)); // a cleared answer is saved as null (see saveDaily)
+  return[k,isYmd(d.date)?d:{...d,date:k}]}));
 const okCi=o=>Object.fromEntries(Object.entries(o).map(([k,x])=>{const y={...x,media:arr(x.media)};CIQ.forEach(([q])=>{if(y[q]!=null)y[q]=String(y[q])});return[k,y]}));
 const TRIAL_NAME='דניאל כהן'; // trial copy only: the sample client is shown under a real-looking name; on screen only, never written (his ask Dec 27)
 const okCl=o=>Object.fromEntries(Object.entries(o).map(([k,c])=>[k,{...c,_nm:c.name||'',name:window.APP_TRIAL&&c.demo?TRIAL_NAME:(c.name||'ללא שם'),days:arr(c.days).map(d=>({...d,ex:arr(d.ex)})),ciDay:c.ciDay!=null&&c.ciDay!==''&&DAYS[+c.ciDay]?c.ciDay:null}]));
@@ -984,21 +997,55 @@ function sessionFor(dayKey){
 // every change is kept on the phone (WQ: path -> workout) until the server confirms it: a dropped connection, another workout
 // picked right away, or the phone closing the app loses nothing, and it goes up by itself later
 let wqKept=true,saving=false,saveT,saveWait=0,WQ=store.get('wq',null)||{};
+const RW=new Map(); // Dec 31: workouts held back (out of range, or refused by the server) as they are now; any change to them lets them go again
+const wOut=d=>{if((d.ex||[]).length>200)return'ex';for(const e of d.ex||[]){if((e.sets||[]).length>200)return'sets';for(const s of e.sets||[]){const f=['kg','reps'].find(f=>sOut(f,s[f]));if(f)return f}}return null};
 const wPath=(cid,id)=>'clients/'+cid+'/sessions/'+id,wPend=(cid,id)=>!!WQ[wPath(cid,id)],wAny=()=>Object.keys(WQ).length>0;
 const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort((a,b)=>a[0]<b[0]?-1:1)):v); // the database returns fields in another order
 function putSession(cid,sid,data){if(cid!==S.cid)return;const x={id:sid,...JSON.parse(JSON.stringify(data))},i=S.sessions.findIndex(s=>s.id===sid);if(i<0)S.sessions.push(x);else S.sessions[i]=x}
-function queueW(cid,sid,data){data.at=Date.now();WQ[wPath(cid,sid)]=JSON.parse(JSON.stringify(data));wqKept=store.set('wq',WQ);putSession(cid,sid,data);clearTimeout(saveT);saveT=setTimeout(save,700);sync('שומר…')}
+// Two phones in the same workout: each save is joined with what the other phone saved. This phone keeps a list of the parts it changed
+// (WT: path -> list), from comparing each change with what it showed before; on saving, the server's workout is read, this phone's changed
+// parts are put on it, and it is written only if no other save came in between (else read and join again). The same set on both: the later save holds.
+let WT=store.get('wqt',null)||{};
+// The list fits a waiting workout only if it carries that workout's own time ('@'+at). A workout the earlier version of the app left waiting has no list, or an old one:
+// then nobody knows which parts changed here, so this phone's whole workout goes up, as it did before, and no waiting set is lost (Jan 2)
+for(const p in WQ)if(!(WT[p]||[]).includes('@'+WQ[p].at))WT[p]=['*','@'+WQ[p].at];
+for(const p in WT)if(!WQ[p])delete WT[p];
+const blankW=d=>({...d,startedAt:null,finishedAt:null,ex:(d.ex||[]).map(e=>({...e,note:'',sets:(e.sets||[]).map(()=>({kg:'',reps:'',done:false}))}))}); // a workout as it starts
+function wTouch(o,d,t){const k0=new Set([...Object.keys(o||{}),...Object.keys(d)]);for(const k of k0){if(k==='ex'||k==='at'||k==='id'||k==='_cid')continue;if(canon(o?.[k]??null)!==canon(d[k]??null))t.add('k:'+k)}
+  const oe=o?.ex||[],de=d.ex||[];if(oe.length!==de.length||oe.some((e,i)=>e.n!==de[i]?.n))t.add('ex');
+  for(let i=0;i<Math.min(oe.length,de.length);i++){const a=oe[i],b=de[i];for(const f of new Set([...Object.keys(a),...Object.keys(b)])){if(f==='sets')continue;if(canon(a[f]??null)!==canon(b[f]??null))t.add('e:'+i+':'+f)}
+    const as=a.sets||[],bs=b.sets||[];if(as.length!==bs.length)t.add('ss:'+i);for(let j=0;j<Math.max(as.length,bs.length);j++)if(canon(as[j]??null)!==canon(bs[j]??null))t.add('s:'+i+':'+j)}
+  return t}
+function wMerge(sv,d,T){if(!T||T.includes('*'))return d;const r=JSON.parse(JSON.stringify(sv)),L=JSON.parse(JSON.stringify(d)),has=k=>T.includes(k);
+  for(const k of T)if(k.startsWith('k:')){const f=k.slice(2);if(L[f]===undefined)delete r[f];else r[f]=L[f]}
+  if(has('ex'))r.ex=L.ex;else{r.ex=r.ex||[];(L.ex||[]).forEach((e,i)=>{const x=r.ex[i];if(!x||x.n!==e.n)return;
+    for(const k of T){const m=k.split(':');if(m[0]==='e'&&+m[1]===i){if(e[m[2]]===undefined)delete x[m[2]];else x[m[2]]=e[m[2]]}}
+    const ls=e.sets||[],ss=x.sets||[];if(has('ss:'+i))x.sets=ls.map((s,j)=>has('s:'+i+':'+j)||j>=ss.length?s:ss[j]);else x.sets=ss.map((s,j)=>has('s:'+i+':'+j)&&ls[j]?ls[j]:s)})}
+  r.at=d.at||Date.now();return r} // the time of this phone's own change
+function queueW(cid,sid,data,all){const pth=wPath(cid,sid),old=WQ[pth]||(cid===S.cid?S.sessions.find(s=>s.id===sid):null);
+  data.at=Date.now();{const t=new Set((WT[pth]||[]).filter(k=>k[0]!=='@'));t.add('@'+data.at);if(all)t.add('*');else wTouch(old?(({id,...o})=>o)(old):blankW(data),data,t);WT[pth]=[...t];store.set('wqt',WT)} // all: changed in place, so it can't be compared: this phone's whole workout wins, as before
+  WQ[pth]=JSON.parse(JSON.stringify(data));wqKept=store.set('wq',WQ);putSession(cid,sid,data);clearTimeout(saveT);saveT=setTimeout(save,700);sync('שומר…')}
 function dirty(){const {id,_cid,...data}=S.cur;S.cur.at=Date.now();queueW(_cid||S.cid,id,data)}
 // what the server sent, with this phone's unsent changes on top (unless another device saved something newer)
 function withPending(cid,list){for(const p of Object.keys(WQ)){const a=p.split('/');if(a[1]!==cid)continue;const i=list.findIndex(s=>s.id===a[3]);
-  if(i>=0&&(list[i].at||0)>(WQ[p].at||0)){delete WQ[p];store.set('wq',WQ);continue}const x={id:a[3],...JSON.parse(JSON.stringify(WQ[p]))};if(i<0)list.push(x);else list[i]=x}return list}
+  const T=WT[p];if(i>=0&&T&&!T.includes('*')){list[i]={id:a[3],...wMerge(list[i],WQ[p],T)};continue} // another phone saved meanwhile: show both, this phone's unsent parts on top
+  if(i>=0&&(list[i].at||0)>(WQ[p].at||0)){delete WQ[p];store.set('wq',WQ);delete WT[p];store.set('wqt',WT);continue}const x={id:a[3],...JSON.parse(JSON.stringify(WQ[p]))};if(i<0)list.push(x);else list[i]=x}return list}
 // leaving the app (switching apps, locking the phone) saves what's waiting at once, rather than after the short delay
 const flushWorkout=()=>{if(wAny())save()};addEventListener('online',()=>{saveWait=0;flushWorkout()});document.addEventListener('visibilitychange',()=>{if(document.hidden)flushWorkout()});addEventListener('pagehide',flushWorkout);
 async function save(){
-  clearTimeout(saveT);if(!S.db||saving)return;const p=Object.keys(WQ).find(k=>S.clients[k.split('/')[1]]);if(!p)return;
+  clearTimeout(saveT);if(!S.db||saving)return;const p=Object.keys(WQ).find(k=>S.clients[k.split('/')[1]]&&RW.get(k)!==WQ[k]);if(!p)return;
   saving=true;const d=WQ[p];let ok=false;
-  try{await S.db.doc(p).set(d);ok=true;saveWait=0;if(WQ[p]===d){delete WQ[p];store.set('wq',WQ)}sync(wAny()?'שומר…':'נשמר ✓')}
+  {const o=wOut(d);if(o){RW.set(p,d);saving=false;sync('לא נשמר: '+rLab(o)+' מחוץ לטווח');if(Object.keys(WQ).some(k=>S.clients[k.split('/')[1]]&&RW.get(k)!==WQ[k]))saveT=setTimeout(save,400);return}}
+  try{const ref=S.db.doc(p);let m=null;
+    for(let n=0;n<5&&!m;n++){const g=await ref.get();
+      if(!g.exists){try{await ref.create(d);m=d}catch(e){if(e?.code!=='exists')throw e}continue} // another phone made this workout just now: read it and join
+      const sv=g.data(),w=wMerge(sv,d,WT[p]);try{await ref.swap(w,sv.at);m=w}catch(e){if(e?.code!=='changed')throw e}} // another save came in between: read again
+    if(!m)throw new Error('busy');
+    ok=true;saveWait=0;if(WQ[p]===d){delete WQ[p];store.set('wq',WQ);delete WT[p];store.set('wqt',WT);
+      if(m!==d&&canon(m)!==canon(d)){const [,cid,,sid]=p.split('/');putSession(cid,sid,m);if(S.cur&&S.cur.id===sid&&(S.cur._cid||S.cid)===cid){const c=JSON.parse(JSON.stringify({id:sid,...m}));c._cid=cid;S.cur=c;if(S.tab==='workout')softRender()}}} // show what the other phone added
+    sync(wAny()?'שומר…':'נשמר ✓')}
   catch(e){if(WQ[p]===d){delete WQ[p];WQ[p]=d} // to the end of the line, so one refused workout doesn't hold up the others
+    if(e?.code==='23514'){RW.set(p,d);toast(refusedMsg(e));sync('לא נשמר: ערך מחוץ לטווח');saving=false;if(Object.keys(WQ).some(k=>S.clients[k.split('/')[1]]&&RW.get(k)!==WQ[k]))saveT=setTimeout(save,400);return} // the server won't take it as it is: kept here until the client changes it
     if(!saveWait)toast(e?.code==='quota_exceeded'?'אין מקום לשמור: '+e.message:!wqKept?'אין חיבור, ובטלפון אין מקום לשמור. כדאי להשאיר את האפליקציה פתוחה עד שהחיבור יחזור':'אין חיבור כרגע. האימון שמור בטלפון ויעלה לבד כשהחיבור יחזור');
     saveWait=Math.min(30000,(saveWait||1500)*2);sync(wqKept?'שמור בטלפון':'עוד לא נשמר')}
   saving=false;if(wAny())saveT=setTimeout(save,ok?400:saveWait);
@@ -1314,7 +1361,7 @@ $('#main').addEventListener('input',ev=>{
   if(t.dataset.note!=null){S.cur.ex[+t.dataset.note].note=t.value;dirty();return}
   const f=t.dataset.f;if(!f)return;const i=+t.closest('[data-e]').dataset.e,j=+t.closest('[data-s]').dataset.s;
   const s=S.cur.ex[i].sets[j];s[f]=t.value.trim();
-  if(s.done&&setBad(s)){s.done=false;toast('זה לא נראה כמו מספר. אפשר לתקן ולסמן שוב')} // a set already marked done never keeps (or saves) a value no history could read
+  if(s.done&&setBad(s)){const bm=setBadMsg(s);s.done=false;toast(bm)} // a set already marked done never keeps (or saves) a value no history could read
   dirty();refreshSet(i,j);
 });
 $('#main').addEventListener('click',ev=>{
@@ -1368,9 +1415,10 @@ function pushRow(){const P=PUSH();if(!P)return'';const st=P.state();if(st==='on'
   return'<div class="pushrow card" id="pushrow"><div class="small">'+t+'</div><div class="pushbtns">'+(st==='off'?'<button class="btn pri" id="pushon">הפעלת התראה</button>':'')+
     (st!=='busy'?'<button class="lnk small" data-pushhide="'+st+'">'+(st==='off'?'לא עכשיו':'הבנתי')+'</button>':'')+'</div></div>'}
 // a set field that no history, record or graph could read ("80..5", "8-10"); minus is allowed only in the weight (an assisted machine)
-const setBad=s=>['kg','reps'].find(f=>String(s[f]??'').replace(NUMWS,'')!==''&&(num(s[f])==null||f==='reps'&&num(s[f])<0));
+const setBad=s=>['kg','reps'].find(f=>String(s[f]??'').replace(NUMWS,'')!==''&&(num(s[f])==null||f==='reps'&&num(s[f])<0||sOut(f,s[f])));
+const setBadMsg=s=>{const f=setBad(s);return f&&sOut(f,s[f])?rLab(f)+': צריך מספר '+rTxt(RLIM['sessions.'+f])+'. אפשר לתקן ולסמן שוב':'זה לא נראה כמו מספר. אפשר לתקן ולסמן שוב'};
 $('#main').addEventListener('change',ev=>{const t=ev.target;if(S.tab!=='workout'||!S.cur||!t.dataset.f)return;const i=+t.closest('[data-e]').dataset.e,j=+t.closest('[data-s]').dataset.s,s=S.cur.ex[i].sets[j];
-  if(s.done&&setBad(s)){s.done=false;dirty();refreshSet(i,j);toast('זה לא נראה כמו מספר. אפשר לתקן ולסמן שוב')}}); // a done set changed into something unreadable
+  if(s.done&&setBad(s)){const bm=setBadMsg(s);s.done=false;dirty();refreshSet(i,j);toast(bm)}}); // a done set changed into something unreadable
 function workoutClick(b){
   if(b.id==='pushon'){const P=PUSH();if(!P)return;const pr=P.enable(); // straight from the tap: iPhone asks for permission only then
     keepScroll(renderWorkout);pr.then(st=>{toast(st==='on'?'מעולה, הטלפון יתריע כשהמנוחה נגמרת':st==='denied'?'ההתראות לא אושרו. אפשר לשנות בהגדרות הטלפון':'לא הצלחתי להפעיל התראות. אפשר לנסות שוב');if(S.tab==='workout')keepScroll(renderWorkout)});return}
@@ -1387,7 +1435,7 @@ function workoutClick(b){
       const row=b.closest('.set'),ins=row.querySelectorAll('input');
       ins.forEach(inp=>{if(!inp.value&&inp.placeholder&&!isNaN(Number(inp.placeholder))){inp.value=inp.placeholder;s[inp.dataset.f]=inp.placeholder}});
       if(num(s.kg)==null&&num(s.reps)==null&&!setBad(s)){toast('צריך לרשום ק״ג או חזרות');ins[0].focus();return}
-      const bf=setBad(s);if(bf){toast('זה לא נראה כמו מספר. אפשר לתקן ולסמן שוב');row.querySelector('[data-f='+bf+']').focus();return}
+      const bf=setBad(s);if(bf){toast(setBadMsg(s));row.querySelector('[data-f='+bf+']').focus();return}
       s.done=true;if(!S.cur.startedAt){S.cur.startedAt=Date.now();refreshWtime()}dirty();refreshSet(i,j);
       const last=i===S.cur.ex.length-1&&j===e.sets.length-1;
       const all=S.cur.ex.every(x=>x.sets.every(y=>y.done));
@@ -1699,7 +1747,7 @@ function qSwap(o,ph,id,url){let n=0;(function walk(x){if(!x||typeof x!=='object'
 function qApply(qid,id,url){const ph='queue:'+qid;let wrote=false;
   if(S.cur&&qSwap(S.cur,ph,id,url)){dirty();wrote=true}
   for(const k in WQ){if(qSwap(WQ[k],ph,id,url)){store.set('wq',WQ);wrote=true}}
-  (S.sessions||[]).forEach(x=>{if(S.cur&&x.id===S.cur.id){qSwap(x,ph,id,url);return}if(qSwap(x,ph,id,url)){const {id:sid,_cid,...data}=x;queueW(S.cid,sid,data);wrote=true}});
+  (S.sessions||[]).forEach(x=>{if(S.cur&&x.id===S.cur.id){qSwap(x,ph,id,url);return}if(qSwap(x,ph,id,url)){const {id:sid,_cid,...data}=x;queueW(S.cid,sid,data,true);wrote=true}});
   qSwap(S.checkins,ph,id,url); // a check-in already sent: the site fixes the stored copy
   const cd=store.get('cdrafts',null);if(cd&&qSwap(cd,ph,id,url))store.set('cdrafts',cd);
   const d=S.ciDraft;if(d&&qSwap(d,ph,id,url)){const c=d._cid===S.cid&&S.checkins[d._wk];
@@ -1844,7 +1892,7 @@ function todoEdit(){const D=S.tdDraft;
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset)return;if(t.dataset.tde!=null&&S.tdDraft){const x=S.tdDraft[+t.dataset.tde];if(x)x.t=t.value}else if(t.id==='tdnew')S.tdNewTxt=t.value});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t||t.id!=='tdnew')return;e.preventDefault();const b=document.querySelector('[data-tdadd]');if(b)b.click()});
 async function saveTodo(date,doc){if(!S.db){toast('אין חיבור לשמירה');return}const cid=S.cid;S.todo[date]=doc;keepScroll(render);
-  try{await S.db.doc('clients/'+cid+'/todo/'+date).set(doc)}catch(e){toast('השמירה נכשלה, אפשר לנסות שוב')}}
+  try{await S.db.doc('clients/'+cid+'/todo/'+date).set(doc)}catch(e){toast(refusedMsg(e)||'השמירה נכשלה, אפשר לנסות שוב')}}
 // ---------- reminders on the phone, turned on by the client himself (real site only) ----------
 // defaults are simple on purpose: water every two hours from 10 to 20, the daily log at 21 (only if it isn't filled yet)
 const REM=[['water','שתיית מים',[10,12,14,16,18,20]],['daily','למלא את היומן היומי',[21]]];
@@ -2064,9 +2112,21 @@ $('#main').addEventListener('input',ev=>{
   if(S.tab==='checkin'&&t.dataset.ck){S.ciDraft[t.dataset.ck]=t.value;snap();ciKeep();missMark()}
 });
 // a number field that holds something else, or less than zero: said at the field, and nothing is saved. Every way to save goes through here
-function dBad(){const v=S.dailyDraft,bad=QS.find(q=>q[0]==='num'&&applies(q[1],v)&&v[q[1]]!=null&&String(v[q[1]]).replace(NUMWS,'')!==''&&noNum(v[q[1]]));if(!bad)return false;
+// Dec 31: the same limits as the server (supabase/checks_dec31.sql), checked on the phone before saving; a save the server refuses names the value and the range
+const RLIM={'daily.weight':[20,400,'ק״ג'],'daily.protein':[0,2000,'גרם'],'daily.carbs':[0,3000,'גרם'],'daily.fat':[0,1000,'גרם'],'daily.steps':[0,200000,''],'daily.sleepH':[0,24,'שעות'],'sessions.kg':[-500,2000,'ק״ג'],'sessions.reps':[0,10000,'']};
+const RLAB={kg:'המשקל בסט',reps:'מספר החזרות',ex:'מספר התרגילים',sets:'מספר הסטים'};
+const rLab=k=>RLAB[k]||((QS.find(q=>q[1]===k)||[])[2]||k).replace(/\s*\(.*\)$/,'');
+const rTxt=r=>'בין '+r[0].toLocaleString('en-US')+' ל-'+r[1].toLocaleString('en-US')+(r[2]?' '+r[2]:'');
+const dOut=(k,v)=>{const r=RLIM['daily.'+k];if(!r)return false;const n=k==='steps'?stepsN(v):num(v);return n!=null&&(n<r[0]||n>r[1])};
+const dOutNew=(v,k)=>{if(!dOut(k,v[k]))return false;const o=v._cid===S.cid?S.daily[v._date]?.[k]:null;return o==null||String(o)!==String(k==='steps'?stepsN(v[k]):num(v[k]))}; // a value already stored that way, from before the limits, doesn't hold up the other answers: the server takes it too
+const sOut=(f,v)=>{const r=RLIM['sessions.'+f];if(!r)return false;const n=num(v);return n!=null&&(n<r[0]||n>r[1])};
+const dRangeLine=k=>'<div class="nbad small" role="alert">צריך מספר '+rTxt(RLIM['daily.'+k])+'</div>';
+function refusedMsg(e){if(!e||e.code!=='23514')return'';const m=/impossible value (\w+) (\w+)=(-?[\d.]+)/.exec(e.message||'');
+  if(m){const r=RLIM[m[1]+'.'+m[2]];return rLab(m[2])+' '+m[3]+' לא נשמר: '+(r?'צריך מספר '+rTxt(r):'הערך מחוץ לטווח האפשרי')+'. אפשר לתקן ולשמור שוב'}
+  return(e.hint||'הנתון לא נשמר')+'. אפשר לתקן ולשמור שוב'}
+function dBad(){const v=S.dailyDraft,bad=QS.find(q=>q[0]==='num'&&applies(q[1],v)&&v[q[1]]!=null&&String(v[q[1]]).replace(NUMWS,'')!==''&&(noNum(v[q[1]])||dOutNew(v,q[1])));if(!bad)return false;
   const f=document.querySelector('[data-k="'+bad[1]+'"]');document.querySelectorAll('.nbad').forEach(x=>x.remove());
-  if(f){f.insertAdjacentHTML('afterend','<div class="nbad small" role="alert">זה לא נראה כמו מספר. אפשר לתקן ולשמור שוב.</div>');f.setAttribute('aria-invalid','true');f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return true}
+  if(f){f.insertAdjacentHTML('afterend',noNum(v[bad[1]])?'<div class="nbad small" role="alert">זה לא נראה כמו מספר. אפשר לתקן ולשמור שוב.</div>':dRangeLine(bad[1]));f.setAttribute('aria-invalid','true');f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return true}
 function dailyClick(b){
   if(b.dataset.k&&b.dataset.v!=null){const k=b.dataset.k,cur=S.dailyDraft[k];S.dailyDraft[k]=cur===b.dataset.v?'':b.dataset.v;S.dailyDraft._edited=1;
     b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',S.dailyDraft[k]===x.dataset.v));snap();dMark();
@@ -2084,13 +2144,23 @@ function dailyClick(b){
 async function saveDaily(b){
   if(!S.db){toast('אין חיבור לשמירה');return false}
   const v0=S.dailyDraft,{_date,_cid}=v0,out={date:_date,savedAt:Date.now()};b.disabled=true;b.textContent='שומר…';
-  try{const g=await S.db.doc('clients/'+_cid+'/daily/'+_date).get();dRebase(v0,g.exists?g.data():{});const data={...v0},was=JSON.stringify(v0);
-  for(const q of QS){if(q[0]==='sec')continue;if(!applies(q[1],data))continue; // answers left from before switching the workout answer are not kept
-    const v=data[q[1]];if(v!==''&&v!=null)out[q[1]]=q[0]==='num'?((q[1]==='steps'?stepsN(v):num(v))??String(v)):String(v)}
-  await S.db.doc('clients/'+_cid+'/daily/'+_date).set(out);S.daily[_date]=out;toast('היומן נשמר ✓');
+  // Two phones of the same person can save the same day at the same moment. So the day is not written whole: only the answers this
+  // phone changed go up, and the server adds them to what is there (merge_doc), so the other phone's answers stay. A new day is made
+  // only if no other phone made it first; if one did, this phone's changes are added to it. The same answer on both: the later save holds.
+  try{const dref=S.db.doc('clients/'+_cid+'/daily/'+_date);let was,saved=null;
+  for(let n=0;n<4&&!saved;n++){const g=await dref.get(),sv=g.exists?g.data():{};dRebase(v0,sv);const data={...v0};was=JSON.stringify(v0);
+    for(const k in out)if(k!=='date'&&k!=='savedAt')delete out[k];
+    for(const q of QS){if(q[0]==='sec')continue;if(!applies(q[1],data))continue; // answers left from before switching the workout answer are not kept
+      const v=data[q[1]];if(v!==''&&v!=null)out[q[1]]=q[0]==='num'?((q[1]==='steps'?stepsN(v):num(v))??String(v)):String(v)}
+    if(!g.exists){try{await dref.create(out);saved={...out}}catch(e){if(e?.code!=='exists')throw e}continue} // another phone made the day just now: read it again and add to it
+    const patch={date:_date,savedAt:out.savedAt};for(const q of QS){if(q[0]==='sec')continue;const k=q[1];
+      if(k in out){if(JSON.stringify(out[k])!==JSON.stringify(sv[k]))patch[k]=out[k]}else if(sv[k]!=null)patch[k]=null} // a cleared answer goes up as null
+    try{await dref.update(patch);saved={...sv,...patch};for(const k in saved)if(saved[k]===null)delete saved[k]}catch(e){if(e?.message!=='not-found')throw e}} // the day was removed meanwhile: make it again
+  if(!saved)throw new Error('busy');
+  S.daily[_date]=saved;toast('היומן נשמר ✓');
     if(S.dailyDraft&&S.dailyDraft._cid===_cid&&S.dailyDraft._date===_date&&JSON.stringify(S.dailyDraft)!==was){b.disabled=false;b.textContent='שמירה';dMark();return true} // typed something more while it was saving: keep it, still marked as unsaved
     S.dailyDraft=null;{const ld=store.get('dd',null);if(ld&&ld.cid===_cid&&ld.date===_date)store.set('dd',null)}snap();if(S.tab==='daily')keepScroll(renderDaily);return true}
-  catch(e){toast('השמירה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שמירה';return false}
+  catch(e){toast(refusedMsg(e)||'השמירה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שמירה';if(e?.code==='23514'&&S.tab==='daily')setTimeout(dBad,0);return false}
 }
 
 // ---------- CHECK-IN ----------
@@ -2203,7 +2273,7 @@ async function saveCheckin(b){
   await S.db.doc('clients/'+_cid+'/checkins/'+_wk).set(out);S.checkins[_wk]=out;
     if(S.ciDraft&&S.ciDraft._cid===_cid&&S.ciDraft._wk===_wk&&JSON.stringify(S.ciDraft)!==was){b.disabled=false;b.textContent='שליחת הצ\'ק אין';toast('הצ\'ק אין נשלח ✓'+(ciSent[uk]&&CIQ.every(([k])=>(S.ciDraft[k]||'')===(out[k]||''))?'':' מה שנכתב אחרי הלחיצה עוד לא נשלח'));return}
     if(!ciUp[uk])delete UPS['ci|'+uk];S.ciDraft=null;ciForget(_cid,_wk);snap();setTimeout(ckSweep,500);toast('הצ\'ק אין נשלח ✓'+(ciUp[uk]?' הקובץ שעוד עולה יתווסף אליו לבד':''));keepScroll(renderCheckin)}
-  catch(e){delete ciSent[uk];toast('השליחה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שליחת הצ\'ק אין'}
+  catch(e){delete ciSent[uk];toast(refusedMsg(e)||'השליחה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שליחת הצ\'ק אין'}
 }
 
 // ---------- COACH ----------
@@ -2847,7 +2917,7 @@ async function start(prev){
   },e=>{clearTimeout(ct);$('#main').innerHTML='<div class="empty">הנתונים לא נטענים כרגע.</div>'});
 }
 // keep floating buttons right above the bottom bar, whatever its real height on the phone
-{const nv=document.querySelector('nav'),setH=()=>document.documentElement.style.setProperty('--navh',(nv.hidden?0:nv.offsetHeight||64)+'px');setH();nv.addEventListener('navshow',()=>setTimeout(setH,0));try{new ResizeObserver(setH).observe(nv)}catch{}addEventListener('resize',setH)}
+{const nv=document.querySelector('nav'),setH=()=>document.documentElement.style.setProperty('--navh',(nv.hidden?0:(nv.offsetHeight||64)-(parseFloat(getComputedStyle(nv).paddingBottom)||0))+'px');setH();nv.addEventListener('navshow',()=>setTimeout(setH,0));try{new ResizeObserver(setH).observe(nv)}catch{}addEventListener('resize',setH)}
 const H=window.claude?.hot;
 H?.ready?H.ready(d=>start(d)):start(H?.data??{});
 }

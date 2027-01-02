@@ -188,11 +188,8 @@
   // only on the client's home: the photo sits behind the greeting and the first card, and scrolls away with the page
   function homePhoto(){const on=!!document.querySelector('nav [data-tab=home][aria-current=page]')&&!!document.querySelector('#main>.hero:first-child')&&!document.querySelector('#main .nscr');
     if(document.body.classList.contains('homeph')!==on)document.body.classList.toggle('homeph',on);
-    if(on){const h=document.querySelector('#main>.hero:first-child');if(h&&!h.querySelector(':scope>.hsh')){const i=document.createElement('i');i.className='hsh';i.setAttribute('aria-hidden','true');h.insertBefore(i,h.firstChild)}heroMove()}}
-  // the photo scrolls slower than the page (0.55 of its speed) and darkens after 270 px, so the page rises over it; with less motion asked for, it simply scrolls
-  let hf=0;function heroMove(){if(!document.body.classList.contains('homeph'))return;const h=document.querySelector('#main>.hero:first-child');if(!h)return;
-    const s=Math.max(0,scrollY);h.style.setProperty('--hy',(reduce()?0:s*.45).toFixed(1)+'px');h.style.setProperty('--hd',Math.min(1,Math.max(0,(s-270)/160)).toFixed(2))}
-  addEventListener('scroll',()=>{if(!hf&&document.body.classList.contains('homeph'))hf=requestAnimationFrame(()=>{hf=0;heroMove()})},{passive:true});
+    if(on){const h=document.querySelector('#main>.hero:first-child');if(h&&!h.querySelector(':scope>.hsh')){const i=document.createElement('i');i.className='hsh';i.setAttribute('aria-hidden','true');h.insertBefore(i,h.firstChild)}}}
+  // the photo moves slower than the page and darkens in the page's own styles (@keyframes hphoto, hshade), never from here: a script comes late to the scroll
   // Each part runs only when its own piece of the screen changed (it used to run all of them over the whole screen after every change,
   // its own small changes included, which then started a second pass for nothing). A resize, the fonts arriving and the first pass run all.
   const ALL=['sw','login','bar','skel','hold','up','marks'];
