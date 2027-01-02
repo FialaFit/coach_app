@@ -22,17 +22,20 @@
     '#login button{width:100%;min-height:50px;border:0;border-radius:14px;font:700 17px Heebo,sans-serif;margin-top:16px;cursor:pointer}#login .pri{background:var(--acc,#ff5a1f);color:#fff}#login .lnk{background:none;color:var(--acc,#ff5a1f);margin-top:10px;min-height:40px;font-weight:600}'+
     '#login .eye{width:auto;min-height:44px;margin-top:0;padding:0 4px;font-size:15px}#login .err{color:var(--dn,#c62828);font-size:14px;min-height:20px;margin-top:8px}#logout,#chpw{background:none;border:0;color:var(--mut,#666);font-size:13px;padding:6px;cursor:pointer;white-space:nowrap}';
   function css(){if(!document.getElementById('logincss')){const st=document.createElement('style');st.id='logincss';st.textContent=CSS;document.head.appendChild(st)}}
+  const EYE='<button class="eye" type="button" id="leye" aria-pressed="false" aria-label="הצגת הסיסמה"></button>';
+  const EY=on=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'+(on?'':'<path d="M4 4l16 16"/>')+'</svg>';
+  // closed at the bottom of the sign-up. A DRAFT: what the app keeps, in plain words. The legal wording itself waits for a lawyer
+  const LEGAL='<details class="lgl"><summary>מה נשמר ומי רואה</summary><p>האפליקציה שומרת את מה שממלאים בה: משקל, תזונה, שינה, אימונים, תשובות, תמונות וסרטונים. המאמן רואה את המידע כדי ללוות אותך. אפשר לבקש מהמאמן לראות, לתקן או למחוק אותו. זו טיוטה, הנוסח המלא עוד לא מוכן.</p></details>';
   function signInScreen(){
     css();
     return new Promise(done=>{
       let mode=pendingKey()?'up':'in';
-      const draw=(msg)=>{const up=mode==='up',em0=document.getElementById('lem')?.value||'';const o=overlay('<form class="box" novalidate><h1>'+(up?'הרשמה':'כניסה')+'</h1><p>'+(up?'פעם אחת בלבד. אחר כך האפליקציה זוכרת אותך בטלפון הזה.':'עם האימייל והסיסמה שבחרת בהרשמה.')+'</p>'+
+      const draw=(msg)=>{const up=mode==='up',em0=document.getElementById('lem')?.value||'';const o=overlay('<form class="box" novalidate><h1>'+(up?'הרשמה':'כניסה')+'</h1>'+(up?'':'<p>עם האימייל והסיסמה שבחרת בהרשמה.</p>')+
         '<label for="lem">אימייל</label><input id="lem" type="email" autocomplete="email" inputmode="email" dir="ltr" required>'+
-        '<label for="lpw">סיסמה'+(up?' (לפחות 6 תווים)':'')+'</label><input id="lpw" type="password" autocomplete="'+(up?'new-password':'current-password')+'" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" required>'+
-        '<button class="lnk eye" type="button" id="leye" aria-pressed="false">הצגת הסיסמה</button>'+
+        '<label for="lpw">סיסמה'+(up?', לפחות 6 תווים':'')+'</label><div class="pwf"><input id="lpw" type="password" autocomplete="'+(up?'new-password':'current-password')+'" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" required>'+EYE+'</div>'+
         '<div class="err" role="alert">'+esc(msg||'')+'</div><button class="pri" type="submit">'+(up?'הרשמה וכניסה':'כניסה')+'</button>'+
-        '<button class="lnk" type="button" id="lsw">'+(up?'כבר נרשמתי, לכניסה':'עוד לא נרשמתי, להרשמה')+'</button>'+
-        (up?'':'<button class="lnk" type="button" id="lforgot" style="margin-top:0">שכחתי סיסמה</button>')+'</form>');
+        '<button class="lnk" type="button" id="lsw">'+(up?'יש לי כבר חשבון, כניסה':'עוד לא נרשמתי, להרשמה')+'</button>'+
+        (up?'':'<button class="lnk" type="button" id="lforgot" style="margin-top:0">שכחתי סיסמה</button>')+(up?LEGAL:'')+'</form>');
         eye(o);o.querySelector('#lem').value=em0; // the address typed before switching between sign-in and sign-up stays
         const fg=o.querySelector('#lforgot');if(fg)fg.onclick=async()=>{const em=o.querySelector('#lem').value.trim(),er=o.querySelector('.err');
           if(!em){er.textContent='קודם כותבים את האימייל, ואז לוחצים שוב על "שכחתי סיסמה".';o.querySelector('#lem').focus();return}
@@ -51,11 +54,10 @@
       draw(RESET_BAD?'הקישור לאיפוס כבר לא תקף. אפשר לבקש קישור חדש ב"שכחתי סיסמה".':'');
     });
   }
-  function eye(o){o.querySelector('#leye').onclick=()=>{const i=o.querySelector('#lpw'),b=o.querySelector('#leye'),show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'הסתרת הסיסמה':'הצגת הסיסמה';b.setAttribute('aria-pressed',show)}}
+  function eye(o){o.querySelector('#leye').onclick=()=>{const i=o.querySelector('#lpw'),b=o.querySelector('#leye'),show=i.type==='password';i.type=show?'text':'password';b.setAttribute('aria-label',show?'הסתרת הסיסמה':'הצגת הסיסמה');b.innerHTML=EY(show);b.setAttribute('aria-pressed',show)};o.querySelector('#leye').innerHTML=EY(false)}
   // after a reset link: choose a new password, then go on into the app
   function newPasswordScreen(inApp){css();return new Promise(done=>{
-    const o=overlay('<form class="box" novalidate><h1>סיסמה חדשה</h1><p>'+(inApp?'מהיום נכנסים עם הסיסמה הזו בכל מכשיר.':'בוחרים סיסמה חדשה וממשיכים לאפליקציה.')+'</p><label for="lpw">סיסמה (לפחות 6 תווים)</label><input id="lpw" type="password" autocomplete="new-password" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" required>'+
-      '<button class="lnk eye" type="button" id="leye" aria-pressed="false">הצגת הסיסמה</button><div class="err" role="alert"></div><button class="pri" type="submit">'+(inApp?'שמירת הסיסמה':'שמירה וכניסה')+'</button>'+(inApp?'<button class="lnk" type="button" id="lback">ביטול</button>':'')+'</form>');
+    const o=overlay('<form class="box" novalidate><h1>סיסמה חדשה</h1><p>'+(inApp?'מהיום נכנסים עם הסיסמה הזו בכל מכשיר.':'בוחרים סיסמה חדשה וממשיכים לאפליקציה.')+'</p><label for="lpw">סיסמה (לפחות 6 תווים)</label><div class="pwf"><input id="lpw" type="password" autocomplete="new-password" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" required>'+EYE+'</div><div class="err" role="alert"></div><button class="pri" type="submit">'+(inApp?'שמירת הסיסמה':'שמירה וכניסה')+'</button>'+(inApp?'<button class="lnk" type="button" id="lback">ביטול</button>':'')+'</form>');
     eye(o);if(inApp)o.querySelector('#lback').onclick=()=>{o.remove();done(false)};
     o.querySelector('form').onsubmit=async e=>{e.preventDefault();const pw=o.querySelector('#lpw').value,b=o.querySelector('.pri'),er=o.querySelector('.err');
       if(pw.length<6){er.textContent='הסיסמה צריכה להיות לפחות 6 תווים.';return}b.disabled=true;let x;try{x=(await sb.auth.updateUser({password:pw})).error}catch(y){x=y}

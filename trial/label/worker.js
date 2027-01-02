@@ -2,7 +2,7 @@
    Jan 2 2027: a second, smaller worker (?help) computes half of the work at the same time where the phone allows it; if it fails or is missing, everything is done here as before. */
 'use strict';let S=null;
 const V=self.location.search.replace(/[?&]help=1/,''),HELP=/[?&]help=1/.test(self.location.search);
-importScripts('ort.wasm.min.js'+V,'reader.js'+V,'parse.js'+V,'fast.js'+V);const L=self.LabelReader;
+importScripts('store.js'+V,'ort.wasm.min.js'+V,'reader.js'+V,'parse.js'+V,'fast.js'+V);const L=self.LabelReader;
 const get=async f=>{const r=await fetch(f+V);if(!r.ok)throw new Error('label '+r.status);return new Uint8Array(await r.arrayBuffer())};
 const mem=self.navigator?.deviceMemory,two=!HELP&&typeof Worker!=='undefined'&&(self.navigator?.hardwareConcurrency||2)>=4&&!(mem&&mem<4);
 // if the page died in the middle of a reading twice (an old phone with little memory), the second worker is not started on this phone any more
