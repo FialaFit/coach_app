@@ -2577,7 +2577,7 @@ addEventListener('online',()=>{bugFlush()});
 // an uncaught error or a failed promise goes to the coach as a bug report, through the same queue. What it holds: the screen, the build, the kind of phone and
 // the error itself, cleaned (every number of 2 digits or more and every decimal becomes #, anything in quotes, mail and web addresses removed); never answers, weights, photos or food names. Each error once per
 // session, at most 5 in a session; it never shows the client anything, and a report that cannot go is retried a few times quietly and then dropped.
-window.APP_BUILD='clean-remarks-jan2';
+window.APP_BUILD='rec-test-jan2';
 const CR={wait:(()=>{try{return JSON.parse(sessionStorage.getItem('crwait')||'[]').slice(0,5)}catch{return[]}})(),wt:0,tries:0,seen:new Set((()=>{try{return JSON.parse(sessionStorage.getItem('crseen')||'[]')}catch{return[]}})()),n:0,busy:false};
 function crDev(){const u=navigator.userAgent||'',a=/Android ([\d.]+)/.exec(u),i=/(iPhone|iPad|iPod).*? OS ([\d_]+)/.exec(u),c=/(?:Chrome|CriOS)\/(\d+)/.exec(u),f=/(?:Firefox|FxiOS)\/(\d+)/.exec(u),sa=!c&&!f&&/Version\/(\d+).*Safari/.exec(u);
   const home=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
@@ -2767,7 +2767,7 @@ function dBad(){const v=S.dailyDraft,bads=QS.filter(q=>q[0]==='num'&&applies(q[1
   bads.forEach(q=>{const f=document.querySelector('#main [data-k="'+q[1]+'"]');if(f)dBadAt(f)});
   const f=document.querySelector('#main [data-k="'+bads[0][1]+'"]');if(f){f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return true}
 function dailyClick(b){
-  if(b.dataset.voice){VL.open();return}
+  if(b.dataset.voice){VL.tap(b.dataset.voice);return}
   if(b.dataset.goday){const nd=b.dataset.goday;if(nd!==S.dailyDate&&dDirty()){askLeave(()=>goDay(nd));return}goDay(nd);return}
   if(b.dataset.dopen){S.dOpen=[...(S.dOpen||[]),b.dataset.dopen];keepScroll(renderDaily);return}
   if(b.dataset.djump!=null){const ms=S.dailyDraft?dMissing(S.dailyDraft):[],L=$$('#main .q[data-q]').filter(e=>ms.includes(e.dataset.q));if(!L.length)return; // the nearest field that is still empty, from here down
@@ -3098,110 +3098,78 @@ function parse(text,cx){cx=cx||{};const {O,R,N}=read(text),v={},L=O.length;if(!L
   return{v}}
 const ANY='ו?ש?[בלה]?ה?(?:תזונה|איכות|מיינדסט|מוכנות|לחץ|אנרגיה|חלבון|פחמימות|פחמימה|שומן|צעדים|משקל|שעות|ישנתי)';
 return{parse,_read:read}})();
-// VOICE begin (Jan 2): the daily log by voice. Built by coach-site/voice-log/voice_patch.py; the reader of the words is VLP above
-// On the phone only: the words stay in this page's memory until the sheet is done, and what reaches the database is the same answers a client types.
-// iPhone: the microphone of its own keyboard (the browser's recognition doesn't work in an app opened from the home screen). Elsewhere: the browser's recognition, and the same text box when it can't.
+// VOICE begin (Jan 2): the recording test, built by coach-site/voice-log/rec_test_patch.py
+// The microphone itself. Nothing leaves the phone from here and nothing is kept: the sound is one object in this page's memory.
+// Way 1 is the browser's recorder. Way 2 reads the microphone directly and makes a wav file; it is used after way 1 gave nothing.
+const VR=(()=>{'use strict';
+let cur=null;
+const as=()=>{try{return navigator.audioSession||null}catch{return null}};
+const err=(code,e)=>({code,why:e?String(e.name||'')+(e.message?': '+e.message:''):''});
+function wav(ch,rate){const n=ch.length,b=new ArrayBuffer(44+n*2),d=new DataView(b),s=(o,t)=>{for(let i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i))};
+  s(0,'RIFF');d.setUint32(4,36+n*2,true);s(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,rate,true);d.setUint32(28,rate*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);s(36,'data');d.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,ch[i]));d.setInt16(44+i*2,x<0?x*32768:x*32767,true)}return new Blob([b],{type:'audio/wav'})}
+const mime=()=>{const M=window.MediaRecorder;if(!M)return null;for(const t of['audio/mp4','audio/webm;codecs=opus','audio/webm'])try{if(M.isTypeSupported(t))return t}catch{}return''};
+function free(c){clearTimeout(c.slow);clearTimeout(c.end);try{c.stream&&c.stream.getTracks().forEach(t=>{t.onended=null;t.stop()})}catch{}try{c.src&&c.src.disconnect();c.node&&c.node.disconnect()}catch{}try{c.ctx&&c.ctx.close()}catch{}
+  // the rest timer sets the sound of the app to "playback", and then an iPhone refuses a microphone: set for the recording, and back again
+  const a=as();if(a&&c.was)try{a.type=c.was}catch{}if(cur===c)cur=null}
+// on(event,data): 'on' the sound is being taken, 'slow' no answer yet, 'done' {blob,ms,way}, 'fail' {code,why}
+function start(way,on,max){if(cur)return false;const c=cur={way,on,st:'open',chunks:[],t0:0};const fail=(code,e)=>{if(cur!==c)return;free(c);on('fail',err(code,e))};c.fail=fail;
+  const md=navigator.mediaDevices;if(!md||!md.getUserMedia){setTimeout(()=>fail('none'));return true}
+  const a=as();if(a)try{c.was=a.type;a.type='play-and-record'}catch{}
+  if(way===2)try{c.ctx=new(window.AudioContext||window.webkitAudioContext)();c.ctx.resume&&c.ctx.resume().catch(()=>{})}catch(e){setTimeout(()=>fail('open',e));return true}
+  c.slow=setTimeout(()=>{if(cur===c&&c.st==='open')on('slow')},7000);
+  let p;try{p=md.getUserMedia({audio:true})}catch(e){setTimeout(()=>fail('open',e));return true}
+  p.then(s=>{if(cur!==c){s.getTracks().forEach(t=>t.stop());return}c.stream=s;const t=s.getAudioTracks()[0];if(!t){fail('open');return}t.onended=()=>{if(cur===c)stop()}; // a phone call, or the phone took the microphone
+    const live=()=>{if(cur!==c||c.st!=='open')return;clearTimeout(c.slow);c.st='on';c.t0=Date.now();if(max)c.end=setTimeout(()=>stop(),max);on('on')};
+    if(way===2){const x=c.ctx;c.src=x.createMediaStreamSource(s);c.node=x.createScriptProcessor(4096,1,1);c.node.onaudioprocess=e=>{if(cur!==c)return;live();c.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};c.src.connect(c.node);c.node.connect(x.destination);return}
+    const m=mime();if(m===null){fail('norec');return}
+    const r=c.rec=new MediaRecorder(s,{...(m?{mimeType:m}:{}),audioBitsPerSecond:32000});r.ondataavailable=e=>{if(e.data&&e.data.size)c.chunks.push(e.data)};r.onerror=e=>fail('rec',e.error||e);r.onstart=live;
+    r.onstop=()=>{if(cur!==c)return;const b=new Blob(c.chunks,{type:(r.mimeType||m||'').split(';')[0]}),ms=c.t0?Date.now()-c.t0:0;if(!b.size){fail('empty');return}free(c);on('done',{blob:b,ms,way})};
+    r.start();setTimeout(()=>{if(r.state==='recording')live()},1200)}).catch(e=>fail(/NotAllowed|Security/.test(e&&e.name)?'deny':/NotFound/.test(e&&e.name)?'nomic':'open',e));
+  return true}
+function stop(){const c=cur;if(!c||c.st==='stop')return;if(c.st==='open'){free(c);c.on('fail',{code:'cancel',why:''});return}c.st='stop';
+  if(c.way===2){let n=0;c.chunks.forEach(x=>n+=x.length);const all=new Float32Array(n);n=0;for(const x of c.chunks){all.set(x,n);n+=x.length}const rate=c.ctx.sampleRate,ms=Date.now()-c.t0;free(c);if(!all.length){c.on('fail',{code:'empty',why:''});return}c.on('done',{blob:wav(all,Math.round(rate)),ms,way:2});return}
+  setTimeout(()=>{if(cur===c)c.fail('nostop')},5000);try{if(c.rec.state==='inactive')c.rec.onstop();else c.rec.stop()}catch(e){c.fail('rec',e)}}
+function drop(){const c=cur;if(!c)return;if(c.rec)c.rec.onstop=null;try{c.rec&&c.rec.state!=='inactive'&&c.rec.stop()}catch{}free(c)}
+// reads the recording back: the strongest sound in it, and the same sound as 16,000 samples a second
+async function read(blob){const b=await blob.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext;const x=new O(1,1,16000);const a=await new Promise((ok,no)=>{const p=x.decodeAudioData(b,ok,no);p&&p.catch&&p.catch(no)});
+  const d=a.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v}return{pk,sec:a.duration,data:d,rate:a.sampleRate}}
+return{start,stop,drop,read,wav,mime,on:()=>!!cur}})();
+// The recording test (Jan 2): one press records, a second stops, and it plays back. Only on this phone, nothing is sent and the recording isn't kept.
 const VL=(()=>{'use strict';
-const ua=navigator.userAgent||'',IOS=/iPhone|iPad|iPod/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1,SR=()=>IOS?null:window.SpeechRecognition||window.webkitSpeechRecognition||null;
-const X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
-let el=null,st=null,keep=null,rec=null,live='',on=false,quiet=0,wd=0,pT=0,busy=false,backTo=null;
-const Q=k=>QS.find(q=>q[1]===k),fields=()=>QS.filter(q=>q[0]!=='sec').map(q=>q[1]);
-const shown=(k,x)=>k==='steps'?fmtN(stepsN(x)):String(x);
-const same=(k,a,b)=>Q(k)[0]==='num'&&num(a)!=null&&num(b)!=null?(k==='steps'?stepsN(a)===stepsN(b):num(a)===num(b)):dNorm(a)===dNorm(b);
-function lastW(){const a=Object.keys(S.daily||{}).filter(d=>d!==st.date&&d>=addDays(st.date,-45)&&d<=addDays(st.date,45)&&num(S.daily[d]?.weight)!=null).sort();return a.length?num(S.daily[a[a.length-1]].weight):null}
-// each recording is read by itself, and what was said later wins
-function readAll(){const v={};for(const p of String(st.text).split('\n')){if(!p.trim())continue;const r=VLP.parse(p,{lastWeight:lastW(),mindAlways:applies('mindset',{})}).v;for(const k in r)v[k]=k==='notes'&&v.notes?v.notes+'. '+r[k]:r[k]}
-  for(const k in v){const q=Q(k);if(!q||q[0]==='num'&&(noNum(v[k])||dOut(k,v[k])))delete v[k]} // the same limits as typing
-  return v}
-// what will be written: what was heard, over it what the client fixed here, without what the client took off
-function vals(){const v={...st.v};for(const k of st.cut)delete v[k];for(const k in st.fix)if(dNorm(st.fix[k])!=='')v[k]=st.fix[k];else delete v[k];return v}
-const merged=()=>({...(S.dailyDraft||{}),...vals()});
-const needTr=()=>{const v=vals(),m=merged();return!didTrain(m)&&(v.tquality!=null||v.mindset!=null&&!applies('mindset',m))&&dNorm(m.trained)===''};
-function rows(){const v=vals(),m=merged(),d=S.dailyDraft||{},L=[];if(needTr()||st.ask&&dNorm(m.trained)===''){st.ask=1;L.push({k:'trained',need:1})}
-  for(const k of fields()){if(v[k]==null&&!(st.open===k||k in st.fix))continue;if(!applies(k,m)&&!(needTr()&&TRAIN_ONLY.includes(k)))continue;if(L.some(x=>x.k===k))continue;
-    const was=dNorm(d[k]);if(v[k]!=null&&was!==''&&same(k,d[k],v[k])&&!(k in st.fix)&&st.open!==k){L.push({k,x:v[k],eq:1});continue}L.push({k,x:v[k],was:was!==''&&v[k]!=null&&!same(k,d[k],v[k])?d[k]:null})}return L}
-function editor(k,x){const q=Q(k),lab=esc(dLab(q));if(q[0]==='num')return'<input type="text" inputmode="decimal" dir="ltr" data-vin="'+k+'" aria-label="'+lab+'" value="'+esc(x??'')+'">';
-  if(q[0]==='text'||q[0]==='area')return'<input type="text" data-vin="'+k+'" aria-label="'+lab+'" value="'+esc(x??'')+'">';
-  return'<div class="seg" role="group" aria-label="'+lab+'">'+(q[0]==='scale'?['1','2','3','4','5']:q[3]).map(o=>'<button type="button" data-vset="'+k+'" data-v="'+esc(o)+'" aria-pressed="'+(String(x)===o)+'">'+esc(o)+'</button>').join('')+'</div>'+(q[0]==='scale'?'<div class="scale-l"><span>1 = '+esc(q[3])+'</span><span>5 = '+esc(q[4])+'</span></div>':'')}
-const bad=k=>{const q=Q(k),x=vals()[k];if(!q||q[0]!=='num'||x==null)return'';return noNum(x)?'צריך מספר, למשל '+(DB_EX[k]||'7'):dOut(k,x)?'צריך מספר '+rTxt(RLIM['daily.'+k]):''};
-function draw(){if(!el||!st)return;const L=rows(),n=L.filter(r=>!r.eq&&r.x!=null).length,m=merged(),box=el.querySelector('#vlr');
-  const miss=L.length?fields().filter(k=>dReq(k,m)&&dNorm(m[k])===''&&!L.some(r=>r.k===k)):[];
-  const h=L.map(r=>{const q=Q(r.k),lab=esc(dLab(q)),op=st.open===r.k||r.need,er=bad(r.k);
-    return'<div class="vlrow'+(op?' op':'')+(r.need?' need':'')+'"><div class="vll"><button type="button" class="vlv" data-vopen="'+r.k+'" aria-expanded="'+op+'"><span>'+lab+'</span><b'+(q[0]==='num'?' class="num"':'')+'>'+(r.x!=null?esc(shown(r.k,r.x)):'')+'</b>'+(r.was!=null?'<small>במקום '+esc(shown(r.k,r.was))+'</small>':r.eq?'<small>כבר רשום</small>':'')+'</button>'+(r.need?'':'<button type="button" class="vlx" data-vcut="'+r.k+'" aria-label="להוריד: '+lab+'">'+X+'</button>')+'</div>'+(op?'<div class="vle">'+editor(r.k,r.x)+(er?'<div class="nbad small" role="alert">'+esc(er)+'</div>':'')+'</div>':er?'<div class="nbad small" role="alert">'+esc(er)+'</div>':'')+'</div>'}).join('')+
-    (miss.length?'<div class="vlm"><span>לא נאמר או לא הובן:</span>'+miss.map(k=>'<button type="button" class="chip" data-vopen="'+k+'">'+esc(dLab(Q(k)))+'</button>').join('')+'</div>':'');
-  if(box._t!==h){const a=document.activeElement,k=a&&a.dataset?a.dataset.vin:null,c=k?a.selectionStart:0;box.innerHTML=box._t=h;if(k){const i=box.querySelector('[data-vin="'+k+'"]');if(i){i.focus({preventScroll:true});try{i.setSelectionRange(c,c)}catch{}}}}
-  const ok=el.querySelector('#vlok');ok.hidden=!n;ok.disabled=busy||on;ok.textContent=busy?'שומר…':'אישור ושמירה';
-  const no=el.querySelector('#vlno');no.hidden=!!L.length||on||!st.text.trim()}
-function paint(){if(!el)return;const s=!!SR()&&!st.typing;el.classList.toggle('on',on);el.classList.toggle('sp',s);const b=el.querySelector('#vlmic');b.hidden=!s;b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'סיימתי':st.text.trim()?'להוסיף בדיבור':'לדבר';
-  const t=el.querySelector('#vlt');t.hidden=s&&!st.text.trim()&&!on;t.readOnly=on;t.placeholder=s?'מקשיב…':'למשל: ישנתי 7 וחצי שעות, משקל 80.3, אימון מלא, איכות אימון 4';
-  el.querySelector('#vlh').hidden=s||st.nt||!!st.text.trim();
-  el.querySelector('#vlg').textContent=s?'ההקלטה עוברת ל-Google לתמלול. ביומן נשמר רק מה שאישרת.':IOS?'ההכתבה היא של Apple. ביומן נשמר רק מה שאישרת.':'ההכתבה היא של המקלדת בטלפון. ביומן נשמר רק מה שאישרת.';
-  const k=el.querySelector('#vlk');k.hidden=!s||on||!!st.text.trim();draw()}
-const note=t=>{const n=el&&el.querySelector('#vln');if(n){n.textContent=t||'';n.hidden=!t;st.nt=!!t}};
-function setText(t){st.text=t;const a=el.querySelector('#vlt');if(a.value!==t)a.value=t;grow();a.scrollTop=a.scrollHeight}
-function grow(){const a=el.querySelector('#vlt');a.style.height='auto';a.style.height=Math.min(a.scrollHeight+2,(window.visualViewport?.height||innerHeight)*.28)+'px'}
-function reread(){clearTimeout(pT);st.v=readAll();
-  // a field that was taken off or fixed here, and then said again in a new recording, follows the new words
-  draw()}
-function toText(msg){stop(true);st.typing=true;note(msg);paint();const a=el.querySelector('#vlt');a.hidden=false;if(!IOS||!msg)a.focus({preventScroll:true})}
-// ---- the browser's recognition: short sessions one after the other until the client is done (one long session repeats words on some Android phones) ----
-function start(){const R=SR();if(on||!R||busy)return;if(navigator.onLine===false){toText('אין חיבור כרגע. אפשר לכתוב כאן.');return}
-  store.set('vlok',1);on=true;quiet=0;live='';st.base=st.text.trim()?st.text.replace(/\s+$/,'')+'\n':'';st.said='';note('');paint();run(R)}
-function run(R){let got='',alive=false;const r=new R(),me=r;rec=r;r.lang='he-IL';r.continuous=false;r.interimResults=true;r.maxAlternatives=1;
-  clearTimeout(wd);wd=setTimeout(()=>{if(rec===me&&!alive){try{r.abort()}catch{}toText('ההקלטה לא נפתחה כאן. אפשר להכתיב מהמיקרופון של המקלדת, או לכתוב.')}},6000);
-  r.onstart=r.onaudiostart=()=>{alive=true;clearTimeout(wd)};
-  r.onresult=e=>{if(rec!==me)return;alive=true;let t='';for(let i=0;i<e.results.length;i++){const x=(e.results[i][0].transcript||'').trim();if(!x)continue;t=t&&x.startsWith(t)?x:(t?t+' ':'')+x}got=t;quiet=0;setText(st.base+[st.said,got].filter(Boolean).join(' '))};
-  r.onerror=e=>{if(rec!==me)return;alive=true;clearTimeout(wd);const c=e.error;if(c==='no-speech'||c==='aborted')return;rec=null;done(got);
-    toText(c==='not-allowed'||c==='service-not-allowed'?'אין גישה למיקרופון. אפשר להכתיב מהמיקרופון של המקלדת, או לכתוב.':c==='network'?'אין חיבור לתמלול. מה שכבר נאמר נשאר, ואפשר להמשיך בכתיבה.':c==='audio-capture'?'המיקרופון תפוס או לא נמצא. אפשר לכתוב כאן.':'התמלול לא עובד כאן. אפשר להכתיב מהמיקרופון של המקלדת, או לכתוב.')};
-  r.onend=()=>{if(rec!==me)return;clearTimeout(wd);if(got)st.said=[st.said,got].filter(Boolean).join(' ');else quiet++;rec=null;
-    if(on&&quiet<2&&!document.hidden&&el&&!el.hidden){setTimeout(()=>{if(on&&!rec)try{run(R)}catch{stop()}},60);return}stop()};
-  try{r.start()}catch{rec=null;toText('ההקלטה לא נפתחה כאן. אפשר לכתוב.')}}
-function done(got){if(got&&st)st.said=[st.said,got].filter(Boolean).join(' ')}
-function stop(hard){clearTimeout(wd);const r=rec,was=on;on=false;if(r&&!hard){const t=setTimeout(()=>{if(rec===r)rec=null;try{r.abort()}catch{}},2500);const o=r.onend;r.onend=()=>{clearTimeout(t);o&&o();if(st&&el&&!el.hidden){reread();paint()}};try{r.stop()}catch{}}else{rec=null;if(r)try{r.abort()}catch{}}
-  if(!was&&!hard)return;if(st&&el&&!el.hidden){fresh();reread();paint();if(was&&!hard&&!st.text.trim())note('לא שמעתי כלום. אפשר לנסות שוב.')}}
-// after a new recording its words win over what was fixed or taken off before
-function fresh(){if(!st.said)return;const v=VLP.parse(st.said,{}).v;for(const k in v){delete st.fix[k];st.cut=st.cut.filter(x=>x!==k)}}
-// ---- the sheet ----
-function make(){el=document.createElement('div');el.id='vlw';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','vltt');
-  el.innerHTML='<div id="vls"><div class="vlh"><h2 id="vltt"></h2><button type="button" id="vlc" aria-label="סגירה">'+X+'</button></div>'+
-    '<p id="vlh">לוחצים על המיקרופון במקלדת ומדברים.</p><p id="vln" role="status" hidden></p><textarea id="vlt" rows="2" aria-label="מה שנאמר" dir="rtl" autocomplete="off"></textarea>'+
-    '<div class="vlb"><button type="button" id="vlmic">'+MIC+'<span>לדבר</span></button><button type="button" class="lnk" id="vlk">לכתוב במקום</button></div>'+
-    '<div id="vlr" aria-live="polite"></div><p id="vlno" hidden>לא הצלחתי להבין מזה תשובה ליומן. אפשר לומר למשל "משקל 80.3, ישנתי 7 שעות".</p>'+
-    '<div class="vlf"><p id="vlg"></p><button type="button" class="btn pri" id="vlok" hidden>אישור ושמירה</button></div></div>';
-  document.body.appendChild(el);
-  el.addEventListener('click',e=>{const t=e.target;if(t===el){if(!st.text.trim()&&!on)close();return}const b=t.closest('button');if(!b)return;const d=b.dataset;
-    if(b.id==='vlc'){close();return}if(busy)return;
-    if(b.id==='vlmic'){if(Date.now()-(st.tap||0)<450)return;st.tap=Date.now();on?stop():start();return}
-    if(b.id==='vlk'){toText('');return}
-    if(b.id==='vlok'){save();return}
-    if(d.vopen){st.open=st.open===d.vopen?null:d.vopen;draw();const i=el.querySelector('[data-vin="'+st.open+'"]');if(i){i.focus({preventScroll:true});i.select()}el.querySelector('.vlrow.op')?.scrollIntoView({block:'nearest'});return}
-    if(d.vcut){if(delTwice())return;const k=d.vcut;delete st.fix[k];if(!st.cut.includes(k))st.cut.push(k);if(st.open===k)st.open=null;draw();return}
-    if(d.vset){st.fix[d.vset]=d.v;st.cut=st.cut.filter(x=>x!==d.vset);st.open=null;draw();return}});
-  el.addEventListener('input',e=>{const t=e.target;if(t.id==='vlt'){st.text=t.value;grow();clearTimeout(pT);pT=setTimeout(()=>{reread();paint()},250);return}if(t.dataset.vin){st.fix[t.dataset.vin]=t.value;st.cut=st.cut.filter(x=>x!==t.dataset.vin);draw()}});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.hidden){e.stopPropagation();close()}},true);
-  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.vin){e.preventDefault();st.open=null;e.target.blur();draw()}
-    else if(e.key==='Tab'){const f=[...el.querySelectorAll('button,textarea,input')].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}});
-  const vv=window.visualViewport;if(vv){const fit=()=>{if(el.hidden)return;el.style.top=vv.offsetTop+'px';el.style.height=vv.height+'px';el.style.bottom='auto';el.classList.toggle('low',vv.height<520);grow()};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);el._fit=fit}}
-function open(){if(!S.dailyDraft||S.tab!=='daily')return;if(!el)make();if(!el.hidden)return;const date=S.dailyDate,cid=S.cid;backTo=document.activeElement;
-  st=keep&&keep.cid===cid&&keep.date===date?keep:{cid,date,text:'',v:{},fix:{},cut:[],open:null};keep=null;st.typing=false;st.open=null;on=false;busy=false;
-  el.querySelector('#vltt').textContent=date===today()?'היום שלי':heDay(date)+' '+heDate(date);el.hidden=false;document.documentElement.classList.add('vlon');note('');const a=el.querySelector('#vlt');a.value=st.text;
-  paint();reread();grow();el._fit&&el._fit();
-  if(!SR())a.focus({preventScroll:true}); // straight from the tap, so the keyboard with its microphone opens
-  else if(store.get('vlok',0)&&!st.text.trim())start();else el.querySelector('#vlmic').focus({preventScroll:true})}
-function close(drop){if(!el||el.hidden)return;stop(true);keep=!drop&&st&&st.text.trim()?st:null;el.hidden=true;document.documentElement.classList.remove('vlon');st=null;const b=document.getElementById('vlbtn');(b||backTo)?.focus?.({preventScroll:true})}
-async function save(){if(busy||on||!st)return;const mine=st;if(S.cid!==st.cid||S.dailyDate!==st.date||!S.dailyDraft){close();return}
-  clearTimeout(pT);const b4=el.querySelector('#vlr')._t;reread();
-  if(el.querySelector('#vlr')._t!==b4){toast('משהו השתנה ביומן. כדאי להסתכל שוב ולאשר');return} // another phone saved meanwhile, or the words were just edited
-  if(needTr()){st.ask=1;draw();el.querySelector('.vlrow.need')?.scrollIntoView({block:'center'});toast('האימון היה מלא או חלקי?');return}
-  const L=rows(),e=L.find(r=>r.x!=null&&bad(r.k));if(e){st.open=e.k;draw();el.querySelector('.vlrow.op')?.scrollIntoView({block:'center'});return}
-  const v=S.dailyDraft;for(const r of L)if(r.x!=null&&!r.eq){v[r.k]=Q(r.k)[0]==='num'&&r.k==='steps'?String(stepsN(r.x)):String(r.x).trim();if(v._sug)delete v._sug[r.k]}v._edited=1;snap();
-  busy=true;draw();keepScroll(renderDaily);dMark();let ok=false;
-  // a number typed by hand before, that can't be read: the log shows it, and nothing is lost
-  if(dBad()){busy=false;close(true);return}
-  const btn=$('#dsave')||document.createElement('button');try{ok=await saveDaily(btn)}catch{}busy=false;if(st!==mine)return;
-  close(true)} // refused or no connection: the answers stay in the log as unsaved changes, and the log says so
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)stop()});
-return{open,close,_st:()=>st,btn:()=>'<button type="button" id="vlbtn" data-voice="1">'+MIC+'<span>למלא בדיבור</span></button>'}})();
+const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>',STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" class="f"/></svg>';
+// did this opening of the app start after an earlier one in which a recording worked? Only "worked" is kept on the phone, never the sound
+let again=false;try{again=!sessionStorage.getItem('vrs')&&!!store.get('vrok',0);if(sessionStorage.getItem('vrs')==='2')again=true;sessionStorage.setItem('vrs',again?'2':'1')}catch{}
+let st='idle',way=1,t0=0,clk=0,say='',bad=false,det='',url=null,au=null,playing=false,last=0;
+const home=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const first=()=>again?'פעם שנייה, אחרי פתיחה מחדש. לוחצים על המיקרופון ומדברים.':'לוחצים על המיקרופון ומדברים.';
+const MSG={deny:'לא עבד. הטלפון לא נתן גישה למיקרופון.',nomic:'לא עבד. הטלפון לא מצא מיקרופון.',none:'לא עבד. אין כאן גישה למיקרופון.',cancel:'נעצר לפני שהמיקרופון נפתח.'};
+const secs=()=>{const s=Math.floor((Date.now()-t0)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function inner(){const on=st==='on'||st==='open';
+  return'<div class="vrr"><button type="button" id="vrm" class="'+(st==='on'?'on':'')+'" data-voice="mic" aria-pressed="'+on+'" aria-label="'+(on?'לעצור את ההקלטה':'להקליט')+'"'+(st==='read'?' disabled':'')+'>'+(on?STOP:MIC)+'</button>'+
+    '<div class="vrx"><b>בדיקת הקלטה</b><p id="vrs" role="status"'+(bad?' class="bad"':'')+'>'+(st==='open'?esc(say||'פותח את המיקרופון…'):st==='on'?'מקליט <span id="vrc" class="num">'+secs()+'</span>. לוחצים שוב לעצירה.':st==='read'?'רגע…':esc(say||first()))+'</p></div></div>'+
+    (url&&!on&&st!=='read'?'<button type="button" class="btn" id="vrp" data-voice="play">'+(playing?'לעצור':'להשמיע')+'</button>':'')+(det&&!on?'<small class="vrd" dir="ltr">'+esc(det)+'</small>':'')}
+function paint(){const e=document.getElementById('vrt');if(!e)return;const a=document.activeElement,id=a&&e.contains(a)?a.id:'';e.innerHTML=inner();if(id){const n=document.getElementById(id);n&&n.focus({preventScroll:true})}}
+function quiet(){playing=false;if(au){au.onended=au.onerror=null;try{au.pause()}catch{}au.removeAttribute('src');au=null}}
+function line(x){const v=(navigator.userAgent.match(/OS (\d+[_\d]*) like/)||navigator.userAgent.match(/(Android [\d.]+)/)||[])[1]||'';det=[x,'way '+way,home()?'icon':'browser',again?'reopened':'first',v.replace(/_/g,'.')].filter(Boolean).join(' · ')}
+function ev(k,d){if(k==='slow'){say='המיקרופון עוד לא נפתח. אם לא קופצת שאלה מהטלפון, זה לא עובד.';paint();return}
+  if(k==='on'){st='on';t0=Date.now();say='';clearInterval(clk);clk=setInterval(()=>{const c=document.getElementById('vrc');if(c)c.textContent=secs();else if(!document.getElementById('vrt')){clearInterval(clk);VR.drop();st='idle';say=''}},250);paint();return}
+  clearInterval(clk);
+  if(k==='fail'){st='idle';bad=d.code!=='cancel';say=MSG[d.code]||'לא עבד. '+(d.code==='open'?'המיקרופון לא נפתח.':'המיקרופון נפתח, אבל לא הוקלט כלום.');line(d.code+(d.why?' '+d.why.slice(0,90):''));
+    if(/^(rec|empty|nostop|norec)$/.test(d.code)){if(way===1){way=2;say+=' אפשר ללחוץ שוב, זה ינסה בדרך אחרת.'}}paint();return}
+  st='read';paint();VR.read(d.blob).then(r=>({pk:r.pk,sec:r.sec}),()=>null).then(r=>{st='idle';url=URL.createObjectURL(d.blob);const kb=Math.max(1,Math.round(d.blob.size/1024)),s=Math.round(r?r.sec:d.ms/1000);
+    line([d.blob.type.replace('audio/',''),s+'s',kb+'KB',r?'peak '+r.pk.toFixed(2):'not read'].join(' '));
+    if(r&&r.pk<.004){bad=true;say='לא עבד. המיקרופון נפתח, אבל ההקלטה שקטה לגמרי.';if(way===1){way=2;say+=' אפשר ללחוץ שוב, זה ינסה בדרך אחרת.'}}
+    else if(!r){bad=false;say='הוקלט. לוחצים "להשמיע" כדי לשמוע אם יש קול.'}
+    else{bad=false;const sec=s===1?'שנייה אחת':s+' שניות';store.set('vrok',1);say=again?'עבד גם אחרי פתיחה מחדש! הוקלטו '+sec+'.':'עבד! הוקלטו '+sec+'. עכשיו סוגרים את האפליקציה לגמרי, פותחים שוב ומקליטים עוד פעם.'}
+    paint()})}
+function mic(){if(Date.now()-last<400)return;last=Date.now();if(st==='read')return;if(st==='on'||st==='open'){VR.stop();return}
+  quiet();if(url){URL.revokeObjectURL(url);url=null}say='';bad=false;det='';st='open';VR.start(way,ev,120000);paint()}
+function play(){if(playing){quiet();paint();return}if(!url)return;quiet();const a=au=new Audio();let was=null;try{if(navigator.audioSession){was=navigator.audioSession.type;navigator.audioSession.type='playback'}}catch{}
+  const end=()=>{if(au!==a)return;quiet();paint()};a.onended=end;a.onerror=()=>{if(au!==a)return;quiet();say='ההקלטה עבדה, אבל הטלפון לא הצליח להשמיע אותה.';paint()};a.src=url;playing=true;paint(); // the source is set again before each play: an iPhone app that was reopened plays nothing otherwise (WebKit 295518)
+  const p=a.play();p&&p.catch(()=>a.onerror&&a.onerror())}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='on')VR.stop()});
+return{tap:k=>k==='play'?play():mic(),btn:()=>'<div id="vrt">'+inner()+'</div>',_s:()=>({st,way,again,say,det,playing}),_way:w=>{way=w}}})();
 window.VL=VL;
 // VOICE end
 // ---------- CHECK-IN ----------
@@ -5334,32 +5302,11 @@ html.fclean #fs .clst .crw .cr:only-child{display:flex;justify-content:space-bet
 </style>
 <!-- VOICE style (Jan 2): the daily log by voice, coach-site/voice-log -->
 <style>
-html #vlbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin:0 0 12px;padding:0 16px;border:1px solid var(--acc);border-radius:999px!important;background:var(--card);color:var(--acc);font:600 17px var(--f);cursor:pointer;touch-action:manipulation}
-html :is(#vlbtn,#vlmic) svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-html #vlw{position:fixed;inset:0;z-index:48;background:#0008;display:flex;align-items:flex-end;justify-content:center}html #vlw[hidden],html #vlw [hidden]{display:none!important}
-html.vlon body{overflow:hidden}
-html #vls{box-sizing:border-box;width:100%;max-width:560px;max-height:calc(100% - env(safe-area-inset-top) - 10px);display:flex;flex-direction:column;gap:10px;background:var(--card);color:var(--ink);border-radius:24px 24px 0 0!important;padding:12px 16px calc(12px + env(safe-area-inset-bottom));overflow:hidden}
-html #vls>*{flex:none}html #vls p{margin:0}
-html #vls .vlh{display:flex;align-items:center;justify-content:space-between;min-height:44px}html #vls h2{margin:0;font-size:20px;font-weight:600}
-html #vlc{width:44px;height:44px;margin-inline-end:-10px;padding:0;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}html #vlw .vlx svg,html #vlc svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-html #vlh{font-size:17px;font-weight:500}html #vln{font-size:15px;color:var(--ink);background:var(--field);border-radius:12px;padding:10px 12px}html #vlno{font-size:15px;color:var(--mut)}
-html #vlt{box-sizing:border-box;width:100%;min-height:56px;resize:none;border:1px solid var(--line);border-radius:14px!important;background:var(--field);color:var(--ink);font:400 16px/1.45 var(--f);padding:10px 12px;overflow-y:auto}
-html #vls .vlb{display:flex;flex-direction:column;align-items:center;gap:4px}html #vls .vlb:not(:has(>:not([hidden]))){display:none}
-html #vlmic{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border:1px solid var(--acc);border-radius:999px!important;background:var(--card);color:var(--acc);font:600 17px var(--f);cursor:pointer;touch-action:manipulation}
-html #vlw:not(.on) #vlr:empty~.vlx,html #vlw.sp:not(.on) #vls:has(#vlr:empty) #vlmic{background:var(--acc);color:var(--onacc)}
-html #vlw.on #vlmic{background:var(--acc);color:var(--onacc);animation:vlp 1.6s ease-out infinite}@keyframes vlp{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 55%,transparent)}to{box-shadow:0 0 0 18px transparent}}
-@media (prefers-reduced-motion:reduce){html #vlw.on #vlmic{animation:none}}
-html #vlk{min-height:44px;color:var(--mut)}
-html #vls #vlr{margin-inline-end:-10px;padding-inline-end:10px;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}html #vlr:empty{display:none}
-html .vlrow{border-bottom:1px solid var(--line)}html .vlrow:last-of-type{border-bottom:0}html .vlrow .vll{display:flex;align-items:center}
-html .vlrow .vlv{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:46px;padding:10px 0;border:0;background:none;color:var(--ink);font:400 16px/1.35 var(--f);text-align:start;cursor:pointer;touch-action:manipulation}
-html .vlrow .vlv>span{color:var(--mut)}html .vlrow .vlv b{font-weight:700;font-size:17px;overflow-wrap:anywhere}html .vlrow .vlv small{font-size:14px;color:var(--mut)}
-html .vlrow .vlx{flex:none;width:44px;height:44px;margin-inline-end:-10px;padding:0;border:0;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer}html .vlrow .vlx svg{width:15px;height:15px}
-html .vlrow .vle{padding:0 0 12px}html #vlw .vlrow .vle input{box-sizing:border-box;width:calc(100% - 4px);margin:0 2px;min-height:48px;text-align:right;font:400 17px var(--f);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:12px!important;padding:0 12px;outline:0}html #vlw .vlrow .vle input:focus{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}html #vlw:not(.on):has(#vlr:not(:empty)) #vlmic{min-height:44px;font-size:16px}html .vlrow.need .vlv>span{color:var(--ink);font-weight:600}
-html .vlrow .vle .seg{display:flex;flex-wrap:wrap}html .vlrow .vle .seg button{min-height:46px;flex:1 1 auto}
-html #vlr .vlm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0 4px;font-size:14.5px;color:var(--mut)}html #vlr .vlm>span{width:100%}html #vlr .vlm .chip{min-height:40px}
-html #vls .vlf{display:flex;flex-direction:column;gap:8px}html #vlg{font-size:13px;line-height:1.35;color:var(--mut)}html #vlok{width:100%;min-height:52px;font-size:18px}
-html #vlw.low:has(#vlr:not(:empty)) #vlg{display:none}html #vlw.low #vls{gap:6px;padding-top:6px;padding-bottom:8px}html #vlw.low #vlok{min-height:46px}html #vlw.low #vlt{min-height:46px}
+html #vrt{display:flex;flex-direction:column;gap:10px;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:20px!important;background:var(--card);color:var(--ink)}
+html #vrt .vrr{display:flex;align-items:center;gap:12px}html #vrt .vrx{flex:1;min-width:0}html #vrt .vrx b{font-weight:600;font-size:16px}html #vrs{margin:2px 0 0;font-size:16px;line-height:1.4}html #vrs.bad{font-weight:600}
+html #vrm{flex:none;width:56px;height:56px;padding:0;border:1px solid var(--acc);border-radius:999px!important;background:var(--card);color:var(--acc);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+html #vrm.on{background:var(--acc);color:var(--onacc)}html #vrm svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}html #vrm svg .f{fill:currentColor}
+html #vrp{width:100%;min-height:48px;font-size:17px}html #vrt .vrd{font-size:12px;line-height:1.35;color:var(--mut);text-align:left;overflow-wrap:anywhere}
 </style>
 <style id="remarks">
 /* ===== his five remarks from the phone, Jan 2: fewer words, details after a press ===== */
