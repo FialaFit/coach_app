@@ -23,7 +23,7 @@ const SIZE={'מדיומ':'M','בינונית':'M','בינוני':'M','m':'M','ג
 const UW={'גרמ':'g','גר':'g','ג':'g','g':'g','קילו':'kg','קג':'kg','kg':'kg','מל':'ml','ml':'ml','מיליליטר':'ml','ליטר':'lt','ליטרימ':'lt','יחידה':'יחידה','יחידות':'יחידה','יח':'יחידה','כפ':'כף','כפות':'כף','כפית':'כפית','כפיות':'כפית','כוס':'כוס','כוסות':'כוס','פרוסה':'פרוסה','פרוסות':'פרוסה','פרוסת':'פרוסה','כוסת':'כוס','גביע':'גביע','גביעימ':'גביע'};
 const NUMW={'חצי':.5,'רבע':.25,'אחד':1,'אחת':1,'שני':2,'שתי':2,'שניימ':2,'שתימ':2,'שלוש':3,'שלושה':3,'ארבע':4,'ארבעה':4,'חמש':5,'חמישה':5,'שש':6};
 // "200 גרם אורז מבושל", "2 ביצים", "ביצה מדיום": the amount is taken out of the text, the rest is searched
-F.parse=txt=>{let q=null,u=null,size=null;const out=[];let s=' '+norm(String(txt??'').replace(/½/g,' 0.5 ').replace(/¼/g,' 0.25 ').replace(/(\d),(\d)/g,'$1.$2').replace(/(\d)([^\d.%\s])/g,'$1 $2'))+' ';
+F.parse=txt=>{let q=null,u=null,size=null;const out=[];let s=' '+norm(String(txt??'').replace(/(\d)\s*אחוז(ים|י)?(?![א-ת])/g,'$1%').replace(/%\s?(\d+(?:\.\d+)?)(?![\d%])/g,'$1%').replace(/½/g,' 0.5 ').replace(/¼/g,' 0.25 ').replace(/(\d),(\d)/g,'$1.$2').replace(/(\d)([^\d.%\s])/g,'$1 $2'))+' ';
   const w=s.split(/\s+/).filter(Boolean);
   for(let i=0;i<w.length;i++){const x=w[i],nx=w[i+1];if(/^\d+(\.\d+)?$/.test(x)&&nx!=='%'){if(q==null){q=+x;continue}}
     if(NUMW[x]!=null&&q==null&&w.length>1){q=NUMW[x];continue}
@@ -35,23 +35,30 @@ F.parse=txt=>{let q=null,u=null,size=null;const out=[];let s=' '+norm(String(txt
 // two names for one thing: either finds the other
 const SYN={};[['מחמצת','שאור'],['זוקיני','קישוא','קישואימ'],['סגול','אדומ'],['חמוצ','כבוש'],['קופסא','קופסה','משומר'],['משומרת','קופסה','קופסא'],['שרימפס','חסילונימ'],['ארטיק','שלגונ'],['טוסט','קלוי'],['ציפס','טוגנימ'],['נוטלה','לוז'],['שאורמה','שוארמה'],['קשקבל','צהובה'],['פסטרמה','פסטרמת'],['עגבניה','עגבנייה']].forEach(g=>{const s=g.map(x=>norm(x));s.forEach(x=>SYN[x]=[...(SYN[x]||[]),...s.filter(y=>y!==x)])});
 F.idx=[];// {id,src,n,h,hw,nu,v,us,cm,vf,fl,b}
-F.mk=(o)=>{const nn=norm(o.n),all=norm([o.n,o.full,o.al,o.b].filter(Boolean).join(' '));o._n=nn;o._h=' '+all+' ';o._w=all.split(' ').map(stem);return o};
+const ST=x=>x.split(' ').map(stem).join(' ');const HE=(a,b)=>a+'ה'!==b&&b+'ה'!==a; // milk is not halva
+F.mk=(o)=>{const nn=norm(o.n),all=norm([o.n,o.full,o.al,...(o.ax||[]),o.b].filter(Boolean).join(' '));o._n=nn;o._h=' '+all+' ';o._w=all.split(' ').map(stem);o._s=ST(nn);if(o.ax){o._a=new Set(o.ax.map(norm));o._as=new Set([...o._a].map(ST))}return o};
 F.score=(o,P,use)=>{if(o.hid&&!(use&&use[o.src+':'+o.id]))return null;let sc=o.src==='off'?-10:0,size=null; // the same product under another barcode shows once; a plain food comes before a packaged one
   const hit=t=>{const st=stem(t);return o._h.includes(' '+t+' ')?12:o._w.includes(st)?10:o._h.includes(' '+t)?7:o._w.some(w=>w.startsWith(st)&&st.length>1)?5:0};
   for(const t0 of P.w){const isSize=t0[0]==='~',t=isSize?t0.slice(1):t0,st=stem(t);
     if(SYN[t]&&!isSize){const a=Math.max(hit(t),...SYN[t].map(x=>hit(x)-1));if(a>0){sc+=a;continue}}
     if(o._h.includes(' '+t+' '))sc+=12;else if(o._w.includes(st))sc+=10;else if(o._h.includes(' '+t))sc+=7;else if(o._w.some(w=>w.startsWith(st)&&st.length>1))sc+=5;
     else if(isSize){const u=(o.us||[]).find(x=>unitSize(x[0])===P.size);if(!u)return null;size=u[0];sc+=6}
-    else if(t.length>3&&o._h.includes(t))sc+=2;else return null}
+    else if(t.length>3&&o._h.includes(t))sc+=2;else if(P.w.length>1&&(t==='עמ'||t==='של'||t==='או'))sc-=1;else return null}
   if(P.size&&!size){const u=(o.us||[]).find(x=>unitSize(x[0])===P.size);if(u)size=u[0]}
-  const clean=P.w.filter(x=>x[0]!=='~').join(' ');
-  if(o._n===clean)sc+=30;else if(o._n.startsWith(clean+' '))sc+=14;else if(o._n.startsWith(clean))sc+=8;else if(o._h.trim().startsWith(clean))sc+=6;
+  if(!P.K||P.K.w!==P.w){const c=P.w.filter(x=>x[0]!=='~').join(' '),f=P.w.map(x=>x.replace('~','')).join(' ');P.K={w:P.w,c,s:ST(c),f}}const clean=P.K.c;
+  if(o._n===clean||o._a&&(o._a.has(clean)||o._a.has(P.K.f)))sc+=30;else if(o.src!=='off'&&(o._s===P.K.s&&HE(o._n,clean)||o._as&&o._as.has(P.K.s)&&[...o._a].some(x=>ST(x)===P.K.s&&HE(x,clean))))sc+=28;else if(o._n.startsWith(clean+' '))sc+=14;else if(o._n.startsWith(clean))sc+=8;else if(o._h.trim().startsWith(clean))sc+=6;
   if(o.cm!=null)sc+=16-o.cm/20;if(o.src==='own')sc+=12;if(o.src==='prod')sc+=8;if(o.vf===1)sc+=2;if(o.fl)sc-=6;
   if(P.w.includes('מבושל')&&o._h.includes(' לא מבושל')&&!P.w.includes('לא'))sc-=25;
   if(use&&use[o.src+':'+o.id])sc+=Math.min(14,4+use[o.src+':'+o.id]*2);
   sc-=Math.min(12,o._n.length/9);return{o,sc,size}};
 const unitSize=n=>/M$|בינוני/.test(n)?'M':/XL$|גדולה מאד/.test(n)?'XL':/L$|גדול/.test(n)?'L':/S$|קטנ/.test(n)&&!/מאד/.test(n)?'S':null;
+let VOC=null;const snd=w=>w.replace(/[אהויע]/g,'').replace(/ת/g,'ט').replace(/ק/g,'כ').replace(/ש/g,'ס').replace(/(.)\1/g,'$1');
+const dst=(a,b,m)=>{if(Math.abs(a.length-b.length)>m)return 9;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1),i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]?(c._p||p)[j-2]+1:9);c._p=p;p=c}return p[b.length]};
+const near1=(w,lists)=>{const M=F.moh;if(!M||!M.length)return null;if(!VOC||VOC.of!==M){const m=new Map();for(const o of M){const pr=(o.cm!=null?200-o.cm:0);for(const x of o._h.trim().split(' '))if(x.length>2&&!/\d/.test(x))m.set(x,Math.max(m.get(x)||0,pr))}VOC={of:M,l:[...m].map(([x,p])=>({x,p,s:snd(x)}))}}
+  let ch=0;const has=t=>{const st=stem(t);for(const L of lists)for(const o of L)if(!o.hid&&(o._h.includes(' '+t)||o._w.some(y=>y.startsWith(st)&&st.length>1)||t.length>3&&o._h.includes(t)))return true;return !!SYN[t]};
+  const out=w.map(t0=>{const t=t0.replace('~','');if(t0[0]==='~'||t.length<4||/\d/.test(t)||has(t))return t0;const s=snd(t);let b=null,bd=9;for(const v of VOC.l){const same=v.s===s&&s.length>2,m=same?3:t.length>6?2:1;let d=dst(t,v.x,m);if(same&&d<9)d=Math.min(d,1)*.5+d*.1;else if(d<9&&(t.length<5||v.x[0]!==t[0]))d=9;if(d<9&&d>m)d=9;d-=v.p/2000;if(d<bd&&d<3){bd=d;b=v.x}}if(!b)return t0;ch=1;return b});return ch?out:null};
 F.find=(txt,lists,use,max=60)=>{const P=F.parse(txt);if(!P.w.length)return{P,r:[]};const r=[];for(const L of lists)for(const o of L){const s=F.score(o,P,use);if(s)r.push(s)}r.sort((a,b)=>b.sc-a.sc);
+  if(!r.length&&use&&!P.fx){const g=near1(P.w,lists);if(g){const Q={...P,w:g,fx:1},z=[];for(const L of lists)for(const o of L){const s=F.score(o,Q,use);if(s)z.push(s)}if(z.length){z.sort((a,b)=>b.sc-a.sc);return{P,r:z.slice(0,max),n:z.length,sp:g.join(' ')}}}}
   if(!r.length&&P.w.length>1){ // nothing has all the words: the foods with most of them, said out loud on the screen
     const seen=new Map();P.w.forEach((_,i)=>{const Q={...P,w:P.w.filter((_,j)=>j!==i)};for(const L of lists)for(const o of L){const s=F.score(o,Q,use);if(s&&!(seen.get(o)?.sc>=s.sc))seen.set(o,s)}});
     const n=[...seen.values()].sort((a,b)=>b.sc-a.sc);if(n.length)return{P,r:n.slice(0,8),n:Math.min(8,n.length),near:1}}
@@ -59,7 +66,7 @@ F.find=(txt,lists,use,max=60)=>{const P=F.parse(txt);if(!P.w.length)return{P,r:[
 // ---------- the Health Ministry table ----------
 F.load=(base='')=>F._ld||(F._ld=fetch(base+'foods.json'+(window.FOOD_V||'')).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{F.srcName=d.src;
   F.moh=d.f.map(r=>{const v={};['k','p','c','f','su','sf','tf','ch','fi','na','ca','fe','ka','mg','vc','vd','vb'].forEach((k,i)=>{if(r[2+i]!=null)v[k]=r[2+i]});
-    const nm=r[22]||r[1];return F.mk({id:String(r[0]),src:'moh',n:nm,full:r[22]?r[1]:'',al:r[23]||'',v,us:r[19].map(([u,g])=>[d.units[u],g]),fl:r[20],alc:r[21]||0,cm:r[24]??null,vf:r[25]||0,sr:r[26]||''})});
+    const nm=r[22]||r[1];return F.mk({id:String(r[0]),src:'moh',n:nm,full:r[22]?r[1]:'',al:r[23]||'',ax:d.a&&d.a[r[0]]?d.a[r[0]].split(';'):null,v,us:r[19].map(([u,g])=>[d.units[u],g]),fl:r[20],alc:r[21]||0,cm:r[24]??null,vf:r[25]||0,sr:r[26]||''})});
   F.byMoh=new Map(F.moh.map(o=>[o.id,o]));return F.moh}).catch(e=>{F._ld=null;throw e}));
 // the unit a food opens with
 // ---------- liquids: what 1 ml weighs, and the sizes each kind really comes in ----------
