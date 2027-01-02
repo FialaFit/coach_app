@@ -956,7 +956,7 @@ html .rothead{margin:16px 0 8px;padding-inline-start:12px;border-inline-start:3p
   <button data-tab="coach" aria-label="מאמן" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></svg></button>
 </nav>
 
-<script>window.FOOD_V="?v=0cc7158b";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
+<script>window.FOOD_V="?v=b0d6c5dc";window.APP_OFF_LIVE=true;window.FOOD_ONLY="demo";window.FOOD_NO=["labelai"];</script>
 <script>/* The food diary is fetched only for a client who has it. Until then this small stand-in answers for it, so everyone else opens the app exactly as before. */
 (function(){var app,sid=null,st=0,T,busy={},ONE=window.FOOD_ONLY,css=0;
 // who has it: on the trial address one client, open unless switched off; otherwise whoever his coach switched on (clients/<id>.foodDiary), and someone without a coach
@@ -1255,7 +1255,7 @@ function cmp(set,prev){ // green: e1RM up; orange: kg up but e1RM not; red: kg s
   const a=e1rm(kg,r),b=e1rm(pk,pr);
   if(a>b+1e-9)return'up';if(kg<=pk&&a<b-1e-9)return'dn';return'mid'; // anything else with a set to compare = no progress (yellow)
 }
-const WHY='<details class="why"><summary>הצבע נקבע לפי ה-1RM המשוער, לא לפי המשקל בלבד <svg class="ib" viewBox="0 0 22 22" width="22" height="22" role="img" aria-label="הסבר"><circle cx="11" cy="11" r="9.75" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="6.6" r="1.4" fill="currentColor"/><rect x="9.9" y="9.2" width="2.2" height="7.2" rx="1.1" fill="currentColor"/></svg></summary><p>1RM משוער הוא המשקל שהיית מצליח להרים לחזרה אחת, ומחושב מהמשקל ומספר החזרות בסט (המשקל × (1 + מספר החזרות ÷ 30). למשל: 60 ק״ג ל-10 חזרות = 80 ק״ג). ככה ההשוואה הוגנת: משקל גבוה יותר עם פחות חזרות הוא לא תמיד התקדמות.</p></details>';
+const WHY='<details class="why"><summary>מה אומר הצבע <svg class="ib" viewBox="0 0 22 22" width="22" height="22" role="img" aria-label="הסבר"><circle cx="11" cy="11" r="9.75" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="6.6" r="1.4" fill="currentColor"/><rect x="9.9" y="9.2" width="2.2" height="7.2" rx="1.1" fill="currentColor"/></svg></summary><p>הצבע משווה כל סט לפעם הקודמת, לפי המשקל והחזרות ביחד. גם הגרף מחושב כך: כמה היית מרים לחזרה אחת (1RM משוער).</p></details>';
 const TAG={up:'התקדמות',mid:'ללא התקדמות',dn:'ירידה בביצועים'};
 function suggestDay(){
   const days=plan();if(!days.length)return null;
@@ -1410,7 +1410,7 @@ function renderWorkout(){
     if(pe.note)h+='<details class="cue"><summary>דגשים'+(client()?.solo?'':' מהמאמן')+'</summary><p>'+esc(pe.note)+'</p></details>';
     h+='<div class="shead" aria-hidden="true"><span>סט</span><span>ק״ג</span><span>חזרות</span><span>'+(prev?'פעם קודמת':'')+'</span><span></span></div>';
     h+='<div class="sets">'+e.sets.map((s,j)=>setRow(e,s,j,prev,pr)).join('')+'</div>';
-    if(prev&&!hintDone){hintDone=1;h+='<div class="small hintline">מספר בהיר הוא הפעם הקודמת. ✓ בלי להקליד מעתיק אותו לסט.</div>'}
+    if(prev&&!hintDone){hintDone=1;h+='<div class="small hintline">המספר הבהיר הוא מהפעם הקודמת. ✓ מעתיק אותו.</div>'}
     h+='<textarea class="note" data-note="'+i+'" placeholder="הערה לתרגיל (לא חובה)" rows="1"'+(e.note||NOTE_OPEN.has(cur.id+'|'+i)?'':' hidden')+'>'+esc(e.note||'')+'</textarea>';
     h+=vidHtml(e,i)+'<div class="exfoot"><button class="btn lk" data-rex="'+i+'" aria-label="זמן מנוחה ב'+esc(e.n)+' '+mmss(restLen(e.n))+', לשינוי"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span class="num" dir="ltr">'+mmss(restLen(e.n))+'</span></button><button class="btn lk" data-hist="'+i+'" aria-label="היסטוריה וגרף"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>היסטוריה</button>'+vidBtn(e,i)+(e.note||NOTE_OPEN.has(cur.id+'|'+i)?'':'<button class="btn lk" data-noteopen="'+i+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>הערה</button>')+'</div><div class="small muted" data-vst="'+i+'" aria-live="polite">'+esc(UPS[cur.id+'|'+i]||'')+'</div></section>';
   });
@@ -1530,7 +1530,7 @@ function showHist(i,sample){
   $('#shT').textContent=e.n+', אימון '+(d.name||S.cur?.dayName||dy);$('#shS').textContent=d.sub||'';
   let h=window.APP_TRIAL||shEx?'':'<div class="chips" style="padding-bottom:6px"><button class="chip" data-sample="0" aria-pressed="'+!sample+'">הנתונים האמיתיים</button><button class="chip" data-sample="1" aria-pressed="'+!!sample+'">נתוני דוגמה</button></div>';
   if(sample)h+='<div class="banner"><b>נתוני דוגמה.</b> רק כדי לראות איך המסך נראה מלא. שום דבר כאן לא נשמר.</div>';
-  if(!occ.length)h+='<div class="card"><div class="small muted" style="margin-bottom:4px">התקדמות: אחד-חזרה משוער של הסט הכי טוב בכל אימון</div><div class="chart"></div></div><div class="card muted">עוד אין אימונים עם התרגיל הזה באימון הזה. אחרי האימון הראשון הם יופיעו כאן, כל סט עם משקל, חזרות וצבע.</div>';
+  if(!occ.length)h+='<div class="card"><div class="small muted" style="margin-bottom:4px">התקדמות: אחד-חזרה משוער של הסט הכי טוב בכל אימון</div><div class="chart"></div></div><div class="card muted">עוד אין אימונים עם התרגיל הזה.</div>';
   else{
     const st=stuckCount(occ);
     if(st>=3)h+='<div class="stuck">'+st+' אימונים ברצף בלי התקדמות בתרגיל הזה</div>';
@@ -1615,9 +1615,9 @@ function showWeight(){
   shMode='wt';const all=weightData(),c=client();
   $('#shT').textContent='משקל';$('#shS').textContent=c?.name||'';
   let h='';
-  if(!all.length)h+='<div class="card muted">עוד אין ימים עם משקל ביומן. אחרי שימלאו משקל ביומן היומי הוא יופיע כאן.</div>';
+  if(!all.length)h+='<div class="card muted">עוד אין שקילות ביומן.</div>';
   else{
-    h+='<div class="card"><div class="small muted" style="margin-bottom:4px">השקילות היומיות קופצות. הקו הכחול הוא הממוצע של 7 הימים האחרונים בכל נקודה, והוא מראה את המגמה האמיתית.</div>'+(()=>{const cp=phaseOn(S.cid,today());return cp?'<div class="small" style="margin-bottom:4px">השלב הנוכחי: <b>'+esc(cp.name)+'</b>, מ-'+esc(heDate(cp.from))+'</div>':''})()+WRANGES()+'<div class="chart"></div></div>';
+    h+='<div class="card">'+(()=>{const cp=phaseOn(S.cid,today());return cp?'<div class="small" style="margin-bottom:4px">השלב הנוכחי: <b>'+esc(cp.name)+'</b>, מ-'+esc(heDate(cp.from))+'</div>':''})()+WRANGES()+'<div class="chart"></div></div>';
     h+='<div class="wleg"><span><i class="l"></i>ממוצע 7 ימים</span><span><i class="p"></i>שקילה יומית</span><span><i class="p last"></i>שקילה אחרונה</span></div>';
     // every weigh-in in the chosen range, each with its own date, newest first (the 7-day average is the blue line)
     const wf=wFrom(),wk=all.filter(a=>a.d>=wf).reverse(),N=7;
@@ -1630,21 +1630,32 @@ function showWeight(){
   const svg=sh.querySelector('.chart svg');if(svg)bindScrub(svg);
   $('#shBack').focus();
 }
-// Dec 30 (his ask): every day's sleep hours, and every day's calories and protein / carbs / fat, one row a day like the weigh-ins. No graph.
-// A day shows when it has at least one readable value; a value that isn't a number (old text, a stray letter) shows as –, never as a wrong number.
-function showDays(kind){shMode=kind;const c=client(),N=7,stp=kind==='st',sl=kind==='sl'||stp;
-  const rows=Object.values(S.daily).filter(d=>d&&d.date).map(d=>sl?{d:d.date,h:num(stp?d.steps:d.sleepH)}:{d:d.date,k:dayKcal(d),p:num(d.protein),c:num(d.carbs),f:num(d.fat)})
-    .filter(r=>sl?r.h!=null:(r.p!=null||r.c!=null||r.f!=null)).sort((a,b)=>b.d.localeCompare(a.d));
-  $('#shT').textContent=stp?'צעדים':sl?'שעות שינה':'תזונה';$('#shS').textContent=c?.name||'';
-  const g=v=>v==null?'<span class="muted">–</span>':'<b class="num">'+esc(fmt(v))+'</b>';
-  let h='';
-  if(!rows.length)h='<div class="card muted">'+(stp?'עוד אין ימים עם צעדים ביומן.':sl?'עוד אין ימים עם שעות שינה ביומן.':'עוד אין ימים עם חלבון, פחמימות או שומן ביומן.')+' אחרי שימלאו ביומן היומי הם יופיעו כאן.</div>';
-  else{const show=rows.slice(0,shAll?rows.length:N);
-    h='<div class="card">'+(sl?'':'<div class="small muted" style="margin-bottom:4px">קלוריות לפי חלבון × 4, פחמימות × 4 ושומן × 9. ביום שחסר בו אחד מהשלושה, הקלוריות לא מחושבות.</div>')+show.map(r=>
-      '<div class="wrow'+(sl?'':' fdrow')+'"><span>'+esc(heDay(r.d))+' '+esc(heDate(r.d))+'</span>'+(stp?'<span><b class="num">'+esc(fmtN(r.h))+'</b></span>':sl?'<span>'+g(r.h)+' שעות</span>':
-       '<span class="fdv"><span>'+(r.k!=null?'<b class="num">'+esc(fmtN(r.k))+'</b> קל׳':'<span class="muted">– קל׳</span>')+'</span><span class="small fdm">ח׳ '+g(r.p)+' · פ׳ '+g(r.c)+' · ש׳ '+g(r.f)+'</span></span>')+'</div>').join('')+
-      (rows.length>N?'<button class="btn ghost" data-more="1" style="width:100%;margin-top:6px">'+(shAll?'הצג פחות':'הצג הכול ('+rows.length+')')+'</button>':'')+'</div>'}
-  const fresh=$('#sheet').hidden;$('#shC').innerHTML=h;if(fresh)shY=scrollY;const sh=$('#sheet');sh.hidden=false;if(fresh)sh.scrollTop=0;document.body.style.overflow='hidden';$('#shBack').focus()}
+// ===== remarks: begin =====
+// ---------- what opens from a row in progress (his remark, Jan 2): the average, the goal, what is missing and since when; the days themselves only behind "כל הימים" ----------
+// with a goal, all four are counted from the day the goal was last updated, so they always agree: missing = (goal − average) × the days that were written
+function goalInfo(kind){const t=today(),c=client();
+  if(kind==='st'){const g=targetOn(S.cid,t);if(!g)return null;let n=0,s=0;for(let d=g.from;d<=t;d=addDays(d,1)){const x=num(S.daily[d]?.steps);if(x!=null){n++;s+=x}}const v=num(g.v);return{from:g.from,n,avg:n?s/n:null,tgt:v,gap:n?Math.round(v*n-s):null}}
+  const ci=calInfo(c,S.daily,t);return ci?{from:ci.from,n:ci.n,avg:ci.kcal,tgt:ci.tgt,gap:ci.n&&ci.tgt!=null?Math.round((ci.tgt-ci.kcal)*ci.n):null,tr:tKcal(ci.e.train),rs:tKcal(ci.e.rest)}:null}
+function twoWeeks(f){const t=today(),av=a=>{const v=[...Array(7)].map((_,i)=>f(S.daily[addDays(a,-i)]||{})).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};return[av(t),av(addDays(t,-7))]}
+// the one number of a row: the same number its screen opens with
+const rowAvg=kind=>{const g=kind==='sl'?null:goalInfo(kind);return g?g.avg:twoWeeks(d=>kind==='sl'?num(d.sleepH):kind==='st'?num(d.steps):dayKcal(d))[0]};
+const f1H=x=>(Math.round(x*10)/10).toFixed(1);
+function showDays(kind){shMode=kind;const sl=kind==='sl',stp=kind==='st',F=x=>x==null?'–':sl?f1H(x):fmtN(x);
+  const rows=Object.values(S.daily).filter(d=>d&&d.date).map(d=>sl||stp?{d:d.date,h:num(stp?d.steps:d.sleepH)}:{d:d.date,k:dayKcal(d),p:num(d.protein),c:num(d.carbs),f:num(d.fat)})
+    .filter(r=>sl||stp?r.h!=null:(r.p!=null||r.c!=null||r.f!=null)).sort((a,b)=>b.d.localeCompare(a.d));
+  $('#shT').textContent=stp?'צעדים ביום':sl?'שעות שינה':'קלוריות ביום';$('#shS').textContent=own()?client()?.name||'':'';
+  const ln=(k,v)=>'<div class="gline"><span>'+k+'</span><span>'+v+'</span></div>',B=x=>'<b class="num">'+x+'</b>',g=sl?null:goalInfo(kind);let h;
+  if(g){const two=g.tgt==null&&(g.tr!=null||g.rs!=null);
+    h=ln('ממוצע',B(F(g.avg)))+ln('יעד',two?[g.tr!=null?'<small>אימון</small> '+B(F(g.tr)):'',g.rs!=null?'<small>מנוחה</small> '+B(F(g.rs)):''].filter(Boolean).join(' '):B(F(g.tgt)))+
+      (two?'':ln(g.gap!=null&&g.gap<0?'מעל היעד':'חסר',g.gap==null?B('–'):B(F(Math.abs(g.gap)))+(g.n>1&&g.gap?' <small>בסך הכול</small>':'')))+ln('מאז',B(esc(heDate(g.from))))}
+  else{const[a,b]=twoWeeks(d=>sl?num(d.sleepH):stp?num(d.steps):dayKcal(d));h=ln('ממוצע, 7 ימים',B(F(a)))+ln('השבוע שלפני',B(F(b)))}
+  h='<div class="card glines">'+h+'</div>';
+  if(rows.length){const q=v=>v==null?'<span class="muted">–</span>':B(esc(fmt(v)));
+    h+='<button type="button" class="card gdaysb" data-more="1" aria-expanded="'+!!shAll+'"><b>כל הימים</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
+    if(shAll)h+='<div class="card">'+rows.map(r=>'<div class="wrow'+(sl||stp?'':' fdrow')+'"><span>'+esc(heDay(r.d))+' '+esc(heDate(r.d))+'</span>'+(sl||stp?'<span>'+B(stp?esc(fmtN(r.h)):esc(fmt(r.h)))+'</span>':
+      '<span class="fdv"><span>'+(r.k!=null?B(esc(fmtN(r.k)))+' קל׳':'<span class="muted">– קל׳</span>')+'</span><span class="small fdm">ח׳ '+q(r.p)+' · פ׳ '+q(r.c)+' · ש׳ '+q(r.f)+'</span></span>')+'</div>').join('')+'</div>'}
+  const fresh=$('#sheet').hidden;$('#shC').innerHTML=h;if(fresh)shY=scrollY;const sh=$('#sheet');sh.hidden=false;if(fresh)sh.scrollTop=0;document.body.style.overflow='hidden';if(fresh)$('#shBack').focus({preventScroll:true});else $('#shC [data-more]')?.focus({preventScroll:true})}
+// ===== remarks: end =====
 function reShow(){if(shMode==='sl'||shMode==='fd'||shMode==='st')return showDays(shMode);if(shMode==='xl')return showExList();if(shMode==='wt')showWeight();else if(shMode==='csess'&&csArgs)showCoachSess(...csArgs);else if(shMode==='cex'&&cexArgs)showCoachEx(...cexArgs);else showHist(shI,shSample)}
 function bindScrub(svg){ // slide sideways: the box follows the nearest workout; slide up/down: the page scrolls
   let down=false,last=-1;
@@ -1720,11 +1731,12 @@ function missMark(){const st=missNow();let n=0;
     new MutationObserver(missPlace).observe($('#rest'),{attributes:true,attributeFilter:['class']});
     addEventListener('scroll',missPlace,{passive:true});addEventListener('resize',missPlace);
     document.addEventListener('focusin',missPlace);document.addEventListener('focusout',()=>setTimeout(missPlace,50))}
-  missBox.dataset.n=n;missBox.querySelector('.mcnt').textContent=n;missBox.querySelector('#mnext').setAttribute('aria-label','לשאלה הבאה שחסרה. חסרות '+n);missPlace()}
+  missBox.dataset.n=n;missBox.querySelector('.mcnt').textContent=n;missBox.querySelector('#mnext').setAttribute('aria-label','לשאלה הבאה שחסרה');missPlace()}
 // above the tab bar; hidden while typing (the keyboard is open) and while nothing is missing; faded and click-through when an answer button or field is under it
 function missPlace(){if(!missBox)return;cancelAnimationFrame(missRaf);missRaf=requestAnimationFrame(()=>{
   const n=+missBox.dataset.n||0,typing=document.activeElement?.matches?.('input,textarea')&&document.activeElement.closest('#main');
-  const hide=!n||!!typing||!['daily','checkin'].includes(S.tab)||!!document.querySelector('#sheet:not([hidden])');if(missBox.hidden!==hide)missBox.hidden=hide;if(hide)return;
+  const jb=S.tab==='daily'&&document.querySelector('#djump .djb'),js=!!jb&&jb.getBoundingClientRect().bottom>(document.querySelector('header')?.getBoundingClientRect().bottom||0); // one arrow at a time: this one comes in when the button at the top of the log is out of sight
+  const hide=!n||js||!!typing||!['daily','checkin'].includes(S.tab)||!!document.querySelector('#sheet:not([hidden])');if(missBox.hidden!==hide)missBox.hidden=hide;if(hide)return;
   const nb=document.querySelector('nav');
   // find a free spot: from just above the tab bar upwards, the first place with no answer button or field under the arrow; if none, it fades and lets taps through
   const nh=nb&&nb.getClientRects().length?nb.getBoundingClientRect().height:0,b=missBox.querySelector('#mnext').getBoundingClientRect(),H=innerHeight,base=nh+10+(document.querySelector('#rest.on')?(document.querySelector('#rest .in')?.offsetHeight||72)+12:0); // above the rest bar while it shows; counted here and not by a CSS shift, so the free spot is checked where the arrow really is (Dec 29: it covered the save button)
@@ -1732,7 +1744,7 @@ function missPlace(){if(!missBox)return;cancelAnimationFrame(missRaf);missRaf=re
   let off=-1;for(let o=0;o<=Math.min(240,H*0.35);o+=6){if(!hit(H-base-o-b.height)){off=o;break}}
   missBox.style.bottom=(base+Math.max(0,off))+'px';missBox.classList.toggle('under',off<0)})}
 function pushRow(){const P=PUSH();if(!P)return'';const st=P.state();if(st==='on'||st==='unsupported'||store.get('pushHide_'+st,false))return'';
-  const t={home:'כדי לקבל התראה כשהמנוחה נגמרת, גם כשהמסך כבוי, צריך לפתוח את האפליקציה מהאייקון במסך הבית (ב-Safari: כפתור השיתוף, ואז ״הוספה למסך הבית״).',
+  const t={home:'התראה בסוף המנוחה עובדת רק מהאייקון במסך הבית: שיתוף, ואז ״הוספה למסך הבית״.',
     denied:PUSH_OFF(),
     off:'רוצה שהטלפון יתריע כשהמנוחה נגמרת, גם כשהמסך כבוי?',busy:'מפעיל התראות…'}[st]||'';
   return'<div class="pushrow card" id="pushrow"><div class="small">'+t+'</div><div class="pushbtns">'+(st==='off'?'<button class="btn pri" id="pushon">הפעלת התראה</button>':'')+
@@ -2184,7 +2196,7 @@ function upCardInner(){const a=upLines();if(!a.length)return'';const vids=a.filt
   return'<h3 style="margin:0 0 6px">'+head+'</h3>'+a.map(m=>'<div class="uprow"><div class="hrow"><span class="small">'+esc(upName(m))+'</span><span class="small num" dir="ltr" data-qt="'+esc(m.qid)+'">'+esc(upPct(m))+'</span></div>'+
     '<div class="upbar" data-q="'+esc(m.qid)+'" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+m.pct+'" aria-label="'+esc(upName(m))+'"><i style="width:'+m.pct+'%"></i></div>'+
     (m.state==='err'?'<div class="small" style="color:var(--dn)">'+esc(m.err)+' <button class="lnk small" data-upretry="'+esc(m.qid)+'">לנסות שוב</button></div>':'')+'</div>').join('')+
-    '<div class="small muted" style="margin-top:6px">ההעלאה רצה כשהאפליקציה פתוחה, ובזמן הזה המסך לא נכבה לבד. אם היא נעצרת, היא ממשיכה מאותה נקודה כשפותחים שוב.</div>'}
+    '<div class="small muted" style="margin-top:6px">כדאי להשאיר את האפליקציה פתוחה עד הסוף.</div>'}
 function upCard(){const t=upCardInner();return t?'<section class="card upcard" id="upcard">'+t+'</section>':''}
 function upPill(){let p=$('#uppill');const a=upLines(),show=a.length&&S.tab!=='home'&&S.tab!=='coach'&&!$('#rest.on');
   if(!show){if(p)p.remove();return}if(!p){p=document.createElement('button');p.id='uppill';p.className='uppill';p.onclick=()=>{const b=$('nav [data-tab=home]');if(b)b.click()};document.body.appendChild(p)}
@@ -2300,8 +2312,8 @@ const cN=t=>'<span class="num">'+t+'</span>';
 function missedDays(){const t=today(),f=Object.keys(S.daily||{}).filter(k=>S.daily[k]).sort()[0],o=[];if(!f||f>=t)return o;for(let i=1;i<=6;i++){const d=addDays(t,-i);if(d<f)break;if(!S.daily[d])o.push(d)}return o}
 const dayNm=d=>d===addDays(today(),-1)?'אתמול':heDay(d);
 function missCard(){const L=missedDays();if(!L.length)return'';const a=L[0];
-  if(L.length===1)return'<div class="card cmissd">'+cRow('data-goday="'+a+'"','היומן של '+esc(dayNm(a))+' לא מולא','אפשר להשלים אותו עכשיו','',CIC.log)+'</div>';
-  return'<div class="card cmissd"><b>'+cN(L.length)+' ימים ביומן לא מולאו</b><small>לחיצה על יום פותחת אותו להשלמה</small><div class="cmd">'+L.slice().reverse().map(d=>'<button type="button" class="btn sm" data-goday="'+d+'" aria-label="השלמת היומן של '+esc(heDay(d))+' '+esc(heDate(d))+'">'+esc(d===addDays(today(),-1)?'אתמול':DAYS[parseYmd(d).getDay()])+'</button>').join('')+'</div></div>'}
+  if(L.length===1)return'<div class="card cmissd">'+cRow('data-goday="'+a+'"','היומן של '+esc(dayNm(a))+' לא מולא','','',CIC.log)+'</div>';
+  return'<div class="card cmissd"><b>'+cN(L.length)+' ימים ביומן לא מולאו</b><div class="cmd">'+L.slice().reverse().map(d=>'<button type="button" class="btn sm" data-goday="'+d+'" aria-label="השלמת היומן של '+esc(heDay(d))+' '+esc(heDate(d))+'">'+esc(d===addDays(today(),-1)?'אתמול':DAYS[parseYmd(d).getDay()])+'</button>').join('')+'</div></div>'}
 function navDots(){const b=$('nav [data-tab=daily]');if(!b)return;const on=!!S.loaded?.daily&&!own()&&missedDays().length>0;if(b.classList.contains('ndot')!==on)b.classList.toggle('ndot',on);const l=on?'יומן יומי, יש יום שלא מולא':'יומן יומי';if(b.getAttribute('aria-label')!==l)b.setAttribute('aria-label',l)}
 function goDay(d){S.dailyDate=d;S.dailyPicked=d!==today();S.dailyDraft=null;if(S.tab==='daily'){renderDaily();savePos();scrollTo(0,0)}else go('daily')}
 // ---------- home ----------
@@ -2315,12 +2327,12 @@ function renderHome(){
   h+=upCard();
   // the log of today: the one thing this screen asks for
   const sv=S.daily[t],full=!!sv&&dayFull(sv),left=sv&&!full?dMissing(sv).length:0;
-  h+=full?'<div class="card cdone">'+cRow('data-go="daily"','היומן של היום מולא','לחיצה פותחת אותו לשינוי','<span class="cbx on" role="img" aria-label="מולא">'+CHK+'</span>')+'</div>'
-    :'<div class="card dwait clog"><h2>היומן של היום</h2><p>'+(sv?'נשארו '+cN(left)+(left===1?' תשובה':' תשובות')+'. מה שמילאת שמור.':'שינה, אוכל, אימון והרגשה')+'</p><button class="btn pri" data-go="daily">'+(sv?'להשלמת היומן':'למילוי היומן')+'</button></div>';
+  h+=full?'<div class="card cdone">'+cRow('data-go="daily"','היומן של היום מולא','','<span class="cbx on" role="img" aria-label="מולא">'+CHK+'</span>')+'</div>'
+    :'<div class="card dwait clog"><h2>היומן של היום</h2><p>'+(sv?'נשאר למלא':'שינה, אוכל, אימון והרגשה')+'</p><button class="btn pri" data-go="daily">'+(sv?'להשלמת היומן':'למילוי היומן')+'</button></div>';
   h+=missCard();
   const nc=nextCheckin(c,t);
   if(nc&&nc===t){const ck=S.checkins[weekStart(t)];
-    h+='<div class="card">'+cRow('data-go="checkin"',ck?(ciPart(ck)?'הצ\'ק-אין נשלח חלקית':'הצ\'ק-אין נשלח'):'היום צ\'ק-אין',ck?(ciPart(ck)?'נשארו שאלות בלי תשובה':'לחיצה פותחת אותו לשינוי'):'תמונות וכמה שאלות על השבוע',ck&&!ciPart(ck)?'<span class="cbx on" role="img" aria-label="נשלח">'+CHK+'</span>':'',CIC.cam)+(ck?bookBtn():'')+'</div>'}
+    h+='<div class="card">'+cRow('data-go="checkin"',ck?(ciPart(ck)?'הצ\'ק-אין נשלח חלקית':'הצ\'ק-אין נשלח'):'היום צ\'ק-אין','',ck&&!ciPart(ck)?'<span class="cbx on" role="img" aria-label="נשלח">'+CHK+'</span>':'',CIC.cam)+(ck?bookBtn():'')+'</div>'}
   h+=SLP.home();
   if(!d)h+='<div class="card muted">עוד אין תוכנית אימונים.</div>';
   else{const w=S.sessions.find(x=>x.day===key&&(x.date===t||isLate(x))),dn=w&&(w.finishedAt||w.durMs!=null),n=d.ex?.length||0;let ds=0,al=0;(w?.ex||[]).forEach(e=>e.sets?.forEach(s=>{al++;if(s.done)ds++}));
@@ -2350,17 +2362,18 @@ function renderProgress(){
   const t=today(),r=weekNums(t),all=weightData(),f1=x=>(Math.round(x*10)/10).toFixed(1),sg=x=>x>0?'+':x<0?'−':'';
   let h='<div class="hero"><div><h1>ההתקדמות שלי</h1></div></div>';
   if(!c.solo){const nc=nextCheckin(c,t),ck=S.checkins[weekStart(t)];
-    h+='<div class="card cprog'+(nc===t&&!ck?' hl':'')+'">'+cRow('data-go="checkin"','צ\'ק-אין שבועי',ck?(ciPart(ck)?'נשלח חלקית, נשארו שאלות':'נשלח השבוע. לחיצה פותחת אותו'):'תמונות וכמה שאלות על השבוע',ck&&!ciPart(ck)?'<span class="cbx on" role="img" aria-label="נשלח">'+CHK+'</span>':nc===t?'היום':nc?'ב'+esc(heDay(nc)):'',CIC.cam)+'</div>'}
+    h+='<div class="card cprog'+(nc===t&&!ck?' hl':'')+'">'+cRow('data-go="checkin"','צ\'ק-אין שבועי','',ck?(ciPart(ck)?'נשאר למלא':'<span class="cbx on" role="img" aria-label="נשלח">'+CHK+'</span>'):nc===t?'היום':nc?'ב'+esc(heDay(nc)):'',CIC.cam)+'</div>'}
   const ch=r.w!=null&&r.pw!=null?Math.round((r.w-r.pw)*10)/10:null;
-  h+='<section class="card cwei" aria-label="משקל"><small>משקל ממוצע, 7 ימים</small><b class="num">'+(r.w!=null?esc(fmt(r.w)):'–')+'</b><p>'+(r.w==null?'אחרי יום אחד עם משקל ביומן הממוצע יופיע כאן':ch==null?'ההשוואה תופיע אחרי שבוע נוסף':ch===0?'בלי שינוי מהשבוע הקודם':'<strong>'+(ch<0?'ירידה של ':'עלייה של ')+cN(esc(fmt(Math.abs(ch))))+' ק״ג</strong> מהשבוע הקודם')+'</p>'+(all.length?'<button type="button" class="cgr" id="wthist" aria-label="לגרף המלא ולכל השקילות">'+wSpark(all)+'<span class="cgl">לגרף ולכל השקילות '+CGO+'</span></button>':'')+'</section>';
-  const ci=calInfo(c,S.daily,t),R=[];
-  R.push(cRow('id="sthist"','צעדים',[r.tg!=null?'יעד '+cN(fmtN(r.tg)):'',r.bal!=null?'מאזן '+'<span class="num" dir="ltr">'+sg(r.bal)+fmtN(Math.abs(r.bal))+'</span>':''].filter(Boolean).join(', '),r.st!=null?cN(fmtN(r.st))+' ביום':'עוד אין'));
-  R.push(cRow('id="slhist"','שינה',r.sl!=null&&r.psl!=null&&Math.abs(r.sl-r.psl)>=.05?'<span class="num" dir="ltr">'+sg(r.sl-r.psl)+f1(Math.abs(r.sl-r.psl))+'</span> מהשבוע הקודם':'',r.sl!=null?cN(f1(r.sl))+' שעות':'עוד אין'));
-  R.push(cRow('id="fdhist"','קלוריות',ci?[ci.tgt!=null?'יעד ממוצע '+cN(fmtN(ci.tgt)):'','מאז '+cN(esc(heDate(ci.from)))].filter(Boolean).join(', '):'לפי מה שנרשם ביומן',ci&&ci.kcal!=null?cN(fmtN(ci.kcal))+' ביום':''));
-  R.push(cRow('data-go="daily"','היומן ב-7 ימים','',cN(r.n)+' מתוך '+cN(7)));
-  if(plan().length)R.push(cRow('data-exlist="1"','תרגילים','ההיסטוריה והגרף של כל תרגיל',''));
+  h+='<section class="card cwei" aria-label="משקל"><small>משקל ממוצע, 7 ימים</small><b class="num">'+(r.w!=null?esc(fmt(r.w)):'–')+'</b><p>'+(r.w==null?'':ch==null?'':ch===0?'בלי שינוי מהשבוע הקודם':'<strong>'+(ch<0?'ירידה של ':'עלייה של ')+cN(esc(fmt(Math.abs(ch))))+' ק״ג</strong> מהשבוע הקודם')+'</p>'+(all.length?'<button type="button" class="cgr" id="wthist" aria-label="לגרף המלא ולכל השקילות">'+wSpark(all)+'<span class="cgl">כל השקילות '+CGO+'</span></button>':'')+'</section>';
+  const R=[];
+  const nv=(x,f)=>x==null?'–':cN(f(x));
+  R.push(cRow('id="sthist"','צעדים ביום','',nv(rowAvg('st'),fmtN)));
+  R.push(cRow('id="slhist"','שעות שינה','',nv(rowAvg('sl'),f1)));
+  R.push(cRow('id="fdhist"','קלוריות ביום','',nv(rowAvg('fd'),fmtN)));
+  R.push(cRow('data-go="daily"','היומן ב-7 ימים','','<span class="num" dir="ltr">'+r.n+'/7</span>'));
+  if(plan().length)R.push(cRow('data-exlist="1"','תרגילים','',''));
   let md='';try{md=S.loaded.sessions?MED.home():''}catch{}
-  h+='<div class="card crows">'+R.join('')+'</div>'+(md?'<div class="card cmed"><div><b>המדליות שלי</b><small>לחיצה פותחת את כולן</small></div>'+md+'</div>':'');
+  h+='<div class="card crows cbtns">'+R.join('')+'</div>'+(md?'<div class="card cmed"><div><b>המדליות שלי</b></div>'+md+'</div>':'');
   m.innerHTML=h;
 }
 function progressClick(b){
@@ -2383,7 +2396,7 @@ function renderGymList(cur,d,days,m){let h='<div class="hero"><div><h1>'+esc(d.n
   h+='<button class="btn pri big" id="startw">מתחילים</button>';
   if(d.note)h+='<details class="cue daycue"><summary>דגשים לאימון'+(client()?.solo?'':' מהמאמן')+'</summary><p>'+esc(d.note)+'</p></details>';
   h+='<div class="card crows cgl0">'+xOrder(cur).map(i=>{const e=cur.ex[i],r=e.r||d.ex?.find(x=>x.n===e.n)?.r||'';return cRow('data-gx="'+i+'"',esc(e.n),'',cN(e.sets.length)+(e.sets.length===1?' סט':' סטים')+(r?', '+cN(esc(r))+' חזרות':''))}).join('')+'</div>';
-  h+='<p class="small muted ctip">אפשר להתחיל מכל תרגיל. לחיצה על תרגיל פותחת אותו, והשעון מתחיל עם הסט הראשון.</p>';
+  h+='<p class="small muted ctip">אפשר להתחיל מכל תרגיל.</p>';
   m.innerHTML=h;updClock()}
 // ---------- in a workout: any exercise one tap away, another order, or skipping one. Kept on this phone for this workout only; the sets themselves never move ----------
 let XO=store.get('xo',null)||{};
@@ -2396,7 +2409,7 @@ const xCnt=c=>{let d=0,a=0;c.ex.forEach((e,i)=>{const k=e.sets.length-xLeft(e);d
 const xSt=(c,i)=>{const e=c.ex[i],k=e.sets.length-xLeft(e);return xSkip(c,i)?'מדלגים':k===e.sets.length?'✓':k+'/'+e.sets.length};
 function xStrip(c){if(c.ex.length<2)return'';return'<div class="xstrip"><div class="xsl" role="group" aria-label="מעבר לתרגיל">'+xOrder(c).map(i=>'<button type="button" class="xj'+(xSkip(c,i)?' sk':!xLeft(c.ex[i])?' dn':'')+'" data-xj="'+i+'" aria-label="מעבר ל'+esc(c.ex[i].n)+'"><span>'+esc(c.ex[i].n)+'</span><small class="num">'+xSt(c,i)+'</small></button>').join('')+'</div>'+(c.finishedAt?'':'<button type="button" class="xo" data-xord="1" aria-expanded="'+!!S.xOrd+'">'+cIc('<path d="M8 5v14M8 5 5 8M8 5l3 3M16 19V5M16 19l-3-3M16 19l3-3"/>')+'<span>סדר</span></button>')+'</div>'+xPanel(c)}
 function xPanel(c){if(!S.xOrd||c.finishedAt)return'';const o=xOrder(c);
-  return'<section class="card xpan" aria-label="סדר התרגילים"><div class="xph"><div><b>סדר התרגילים להיום</b><small>מכשיר תפוס? מקדימים תרגיל אחר, או מדלגים. סטים שסימנת נשארים.</small></div><button type="button" class="xpx" data-xord="1" aria-label="סגירה">'+cIc('<path d="M5 5l14 14M19 5L5 19"/>')+'</button></div>'+o.map(i=>'<div class="xpr'+(xSkip(c,i)?' sk':'')+'"><span><b>'+esc(c.ex[i].n)+'</b><small>'+(xSkip(c,i)?'מדלגים היום':xLeft(c.ex[i])?cN(c.ex[i].sets.length-xLeft(c.ex[i]))+' מתוך '+cN(c.ex[i].sets.length)+' סטים':'הסתיים')+'</small></span>'+(xLeft(c.ex[i])?(xSkip(c,i)?'':'<button type="button" class="xnw" data-xnow="'+i+'" aria-label="לעשות עכשיו את '+esc(c.ex[i].n)+'">עכשיו</button>')+'<button type="button" class="xsk" data-xsk="'+i+'">'+(xSkip(c,i)?'להחזיר':'דילוג')+'</button>':'<span class="dok">'+CHK+'</span>')+'</div>').join('')+'</section>'}
+  return'<section class="card xpan" aria-label="סדר התרגילים"><div class="xph"><div><b>סדר התרגילים להיום</b><small>סטים שסימנת נשארים.</small></div><button type="button" class="xpx" data-xord="1" aria-label="סגירה">'+cIc('<path d="M5 5l14 14M19 5L5 19"/>')+'</button></div>'+o.map(i=>'<div class="xpr'+(xSkip(c,i)?' sk':'')+'"><span><b>'+esc(c.ex[i].n)+'</b><small>'+(xSkip(c,i)?'מדלגים היום':xLeft(c.ex[i])?cN(c.ex[i].sets.length-xLeft(c.ex[i]))+' מתוך '+cN(c.ex[i].sets.length)+' סטים':'הסתיים')+'</small></span>'+(xLeft(c.ex[i])?(xSkip(c,i)?'':'<button type="button" class="xnw" data-xnow="'+i+'" aria-label="לעשות עכשיו את '+esc(c.ex[i].n)+'">עכשיו</button>')+'<button type="button" class="xsk" data-xsk="'+i+'">'+(xSkip(c,i)?'להחזיר':'דילוג')+'</button>':'<span class="dok">'+CHK+'</span>')+'</div>').join('')+'</section>'}
 const xSkipped=(c,i)=>'<section class="card xskd"><span><b>'+esc(c.ex[i].n)+'</b><small>מדלגים היום'+(c.ex[i].sets.length-xLeft(c.ex[i])?'. הסטים שסימנת שמורים':'')+'</small></span><button type="button" class="btn sm" data-xsk="'+i+'">להחזיר</button></section>';
 function xSync(){const c=S.cur;if(!c)return;document.querySelectorAll('.xj').forEach(b=>{const i=+b.dataset.xj,t=xSt(c,i),s=b.querySelector('small');if(!c.ex[i])return;if(s.textContent!==t)s.textContent=t;b.classList.toggle('dn',!xSkip(c,i)&&!xLeft(c.ex[i]))})}
 function xGo(i){const e=document.querySelector('#main section[data-e="'+i+'"]');if(!e)return;const H=(document.querySelector('header')?.getBoundingClientRect().bottom||0)+(document.querySelector('.xstrip')?.offsetHeight||0)+10;scrollTo({top:Math.max(0,scrollY+e.getBoundingClientRect().top-H),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});const h3=e.querySelector('h3');if(h3){h3.tabIndex=-1;h3.focus({preventScroll:true})}}
@@ -2417,10 +2430,9 @@ function xClick(b){const c=S.cur,d=b.dataset;if(!c)return false;
 const dLab=q=>q[2].replace(/\s*\(.*\)$/,'').replace(/\?$/,''),dHas=(q,x)=>dNorm(x)!==''&&(q[0]!=='num'||(num(x)!=null&&!dOut(q[1],x)));
 function dGroups(v){const G=[];for(const q of QS){if(q[0]==='sec')G.push({t:q[1],qs:[]});else if(applies(q[1],v))G[G.length-1].qs.push(q)}return G}
 const dLeftIn=(g,miss)=>g.qs.filter(q=>miss.includes(q[1])).length;
-const dLeftTxt=n=>n?(n===1?'נשארה '+cN(1):'נשארו '+cN(n)):'<span class="dok">'+CHK+'הושלם</span>';
-function dJump(v){const miss=dMissing(v),L=dGroups(v).map((g,i)=>[g,i,dLeftIn(g,miss)]).filter(x=>x[2]);
-  return L.length?'<span>נשאר למלא:</span>'+L.map(([g,i,n])=>'<button type="button" class="djb" data-djump="'+i+'">'+esc(g.t)+' <b class="num">'+n+'</b></button>').join(''):'<span class="dok">'+CHK+(S.daily[S.dailyDate]&&!dDirty()?'היום הזה מלא':'הכול מולא. נשאר לשמור')+'</span>'}
-function dLive(){const v=S.dailyDraft;if(S.tab!=='daily'||!v)return;const miss=dMissing(v),j=$('#djump');if(j){const t=dJump(v);if(j._t!==t)j.innerHTML=j._t=t}dGroups(v).forEach((g,i)=>{const e=document.querySelector('[data-dgs="'+i+'"]');if(!e)return;const n=dLeftIn(g,miss),t=g.qs.some(q=>dReq(q[1],v))?dLeftTxt(n):'';if(e._t!==t)e.innerHTML=e._t=t})}
+const dLeftTxt=n=>n?'':'<span class="dok" role="img" aria-label="הושלם">'+CHK+'</span>';
+function dJump(v){return dMissing(v).length?'<button type="button" class="djb" data-djump="1">נשאר למלא<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6 12l6 6 6-6"/></svg></button>':''}
+function dLive(){const v=S.dailyDraft;if(S.tab!=='daily'||!v)return;const miss=dMissing(v),j=$('#djump');if(j){const t=dJump(v);if(j._t!==t)j.innerHTML=j._t=t;if(t)j.classList.remove('none')}dGroups(v).forEach((g,i)=>{const e=document.querySelector('[data-dgs="'+i+'"]');if(!e)return;const n=dLeftIn(g,miss),t=g.qs.some(q=>dReq(q[1],v))?dLeftTxt(n):'';if(e._t!==t)e.innerHTML=e._t=t})}
 // ===== clean: end =====
 // the look (his decision Dec 30 night): light mode is deep petrol, dark mode is midnight blue; the colour always follows the mode on screen.
 // The look switch is gone, and a look picked on a phone before no longer counts. design/motion.js keeps the two in step when the mode changes.
@@ -2565,7 +2577,7 @@ addEventListener('online',()=>{bugFlush()});
 // an uncaught error or a failed promise goes to the coach as a bug report, through the same queue. What it holds: the screen, the build, the kind of phone and
 // the error itself, cleaned (every number of 2 digits or more and every decimal becomes #, anything in quotes, mail and web addresses removed); never answers, weights, photos or food names. Each error once per
 // session, at most 5 in a session; it never shows the client anything, and a report that cannot go is retried a few times quietly and then dropped.
-window.APP_BUILD='clean-ahead-jan2';
+window.APP_BUILD='clean-remarks-jan2';
 const CR={wait:(()=>{try{return JSON.parse(sessionStorage.getItem('crwait')||'[]').slice(0,5)}catch{return[]}})(),wt:0,tries:0,seen:new Set((()=>{try{return JSON.parse(sessionStorage.getItem('crseen')||'[]')}catch{return[]}})()),n:0,busy:false};
 function crDev(){const u=navigator.userAgent||'',a=/Android ([\d.]+)/.exec(u),i=/(iPhone|iPad|iPod).*? OS ([\d_]+)/.exec(u),c=/(?:Chrome|CriOS)\/(\d+)/.exec(u),f=/(?:Firefox|FxiOS)\/(\d+)/.exec(u),sa=!c&&!f&&/Version\/(\d+).*Safari/.exec(u);
   const home=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
@@ -2622,7 +2634,7 @@ function renderDaily(){
   let h='<div class="hero"><div><div class="sub">'+(date===today()?'היום, ':'')+esc(heDay(date))+' '+esc(heDate(date))+'</div><h1>יומן יומי'+(()=>{const ph=phaseOn(S.cid,date);if(!ph)return'';const wk=Math.floor((dnum(date)-dnum(ph.from))/7)+1;return'<span class="pill phtag">'+esc(ph.name)+', שבוע <span class="num">'+wk+'</span></span>'})()+'</h1></div>'+(()=>{const a=addDays(date,-1),z=addDays(date,1),lo=addDays(today(),-6);return'<button class="harr hprev" data-dstep="-1" aria-label="היום הקודם"'+(a<lo?' disabled':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button class="harr hnext" data-dstep="1" aria-label="היום הבא"'+(z>today()?' disabled':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>'})()+'</div>';
   h+=fillRow(date)+(date===today()?missCard():'');
   {const ld=store.get('dd',null);if(ld&&ld.cid===S.cid&&ld.date!==date){if(ld.date<addDays(today(),-6))store.set('dd',null);else h+='<div class="dwarn" style="margin:0 0 12px"><p>יש שינויים שלא נשמרו ביומן של '+esc(heDay(ld.date))+' '+esc(heDate(ld.date))+'.</p><div class="row"><button class="btn" data-fday="'+esc(ld.date)+'">לפתוח את היום הזה</button></div></div>'}}
-  h+='<div class="djump" id="djump">'+dJump(v)+'</div>';
+  h+=VL.btn()+'<div class="djump'+(dMissing(v).length?'':' none')+'" id="djump">'+dJump(v)+'</div>';
   {const fk=S.cid+'|'+date;if(S.dOpenK!==fk){S.dOpenK=fk;S.dOpen=[]}}
   const miss0=dMissing(v);
   dGroups(v).forEach((g,gi)=>{
@@ -2634,7 +2646,7 @@ function renderDaily(){
       h+=(k==='fat'?f?btn(foodLine):foodLine:'')+(k==='trained'?f?btn(trainLine(v,saved,date)):trainLine(v,saved,date):'')+(k==='cardioWhat'&&!f?cardioChips(v,date):'')+(k==='sleepQ'?SLP.door():'')}
     h+='</section>'});
   // the save button stays above the tabs, with how many required questions of the day are answered (Dec 29)
-  h+='<div class="savebar dbar"><div class="dcnt"><span id="dcount">'+dCountTxt(v)+'</span><span id="ddirty" class="small"'+(dDirty()?'':' hidden')+'>יש שינויים שלא נשמרו</span></div>'+dSaveBtn()+'</div>';
+  h+='<div class="savebar dbar"><div class="dcnt"><span id="dcount" hidden>'+dCountTxt(v)+'</span><span id="ddirty" class="small"'+(dDirty()?'':' hidden')+'>יש שינויים שלא נשמרו</span></div>'+dSaveBtn()+'</div>';
   m.innerHTML=h;missMark();
 }
 const REQ='<span class="req" aria-hidden="true">*</span><span class="srx rqs">, חובה</span><span class="srx msr">, חסר</span>';
@@ -2755,9 +2767,13 @@ function dBad(){const v=S.dailyDraft,bads=QS.filter(q=>q[0]==='num'&&applies(q[1
   bads.forEach(q=>{const f=document.querySelector('#main [data-k="'+q[1]+'"]');if(f)dBadAt(f)});
   const f=document.querySelector('#main [data-k="'+bads[0][1]+'"]');if(f){f.scrollIntoView({block:'center'});f.focus({preventScroll:true})}return true}
 function dailyClick(b){
+  if(b.dataset.voice){VL.open();return}
   if(b.dataset.goday){const nd=b.dataset.goday;if(nd!==S.dailyDate&&dDirty()){askLeave(()=>goDay(nd));return}goDay(nd);return}
   if(b.dataset.dopen){S.dOpen=[...(S.dOpen||[]),b.dataset.dopen];keepScroll(renderDaily);return}
-  if(b.dataset.djump!=null){const e=document.getElementById('dg'+b.dataset.djump);if(e)scrollTo({top:Math.max(0,scrollY+e.getBoundingClientRect().top-(document.querySelector('header')?.getBoundingClientRect().bottom||0)-10),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
+  if(b.dataset.djump!=null){const ms=S.dailyDraft?dMissing(S.dailyDraft):[],L=$$('#main .q[data-q]').filter(e=>ms.includes(e.dataset.q));if(!L.length)return; // the nearest field that is still empty, from here down
+    const top=(document.querySelector('header')?.getBoundingClientRect().bottom||0)+16,e=L.find(x=>x.getBoundingClientRect().top>top-4)||L[0];missAt=e.dataset.q;
+    scrollTo({top:Math.max(0,scrollY+e.getBoundingClientRect().top-top),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+    e.classList.remove('qgo');void e.offsetWidth;e.classList.add('qgo');setTimeout(()=>e.classList.remove('qgo'),1700);const t=e.querySelector('label,.ql');if(t){t.tabIndex=-1;t.focus({preventScroll:true})}return}
   if(b.dataset.dstep){const t=document.querySelector('[data-fday="'+addDays(S.dailyDate,+b.dataset.dstep)+'"]');if(t)t.click();return}
   if(b.dataset.proxy){document.getElementById(b.dataset.proxy)?.click();return}
   if(b.dataset.sugtr){S.dailyDraft.trained=b.dataset.sugtr;if(S.dailyDraft._sug)delete S.dailyDraft._sug.trained;S.dailyDraft._edited=1;snap();dMark();keepScroll(renderDaily);return}
@@ -2802,6 +2818,392 @@ async function saveDaily(b,away){ // away: the page is about to leave the daily 
   catch(e){toast(refusedMsg(e)||'השמירה נכשלה, אפשר לנסות שוב');b.disabled=false;b.textContent='שמירה';if(e?.code==='23514'&&S.tab==='daily')setTimeout(dBad,0);return false}
 }
 
+// ---------- the daily log by voice: from spoken Hebrew to the log's own fields ----------
+// Plain code on the phone: no server, no model, no cost. What isn't clear stays empty: a wrong value is worse than an empty one.
+// VLP.parse(text, {lastWeight}) -> {v:{field:value}}. Tests: coach-site/voice-log
+const VLP=(()=>{'use strict';
+const U={אפס:0,אחת:1,אחד:1,שתיים:2,שניים:2,שתים:2,שנים:2,שתי:2,שני:2,שלוש:3,שלושה:3,שלושת:3,ארבע:4,ארבעה:4,ארבעת:4,חמש:5,חמישה:5,חמשת:5,חמשה:5,שש:6,שישה:6,ששה:6,ששת:6,שבע:7,שבעה:7,שבעת:7,שמונה:8,שמונת:8,תשע:9,תשעה:9,תשעת:9};
+const TN={עשר:10,עשרה:10,עשרת:10,עשרים:20,שלושים:30,ארבעים:40,חמישים:50,חמשים:50,שישים:60,ששים:60,שבעים:70,שמונים:80,תשעים:90};
+const PRE=/^(?:ו?(?:כש|ש)?[הבלמכ]?|ו)$/;
+const isD=t=>/^\d/.test(t);
+// a word as a number word, with the little letters before it (ב, ל, ו...) split off
+function nw(w){for(let i=0;i<=3&&i<w.length-1;i++){const p=w.slice(0,i),r=w.slice(i);if(!PRE.test(p))continue;if(r in U)return{p,k:'u',v:U[r],r};if(r in TN)return{p,k:'t',v:TN[r],r};
+  if(r==='מאה')return{p,k:'h',v:100,r};if(r==='מאתיים'||r==='מאתים')return{p,k:'h',v:200,r};if(r==='אלף')return{p,k:'k',v:1,r};if(r==='אלפיים')return{p,k:'k2',v:2,r}}return null}
+const dig=t=>{t=t.replace(/[.,:]+$/,'');if(/^\d{1,3}(,\d{3})+$/.test(t))return+t.replace(/,/g,'');if(/^\d{1,3}\.\d{3}$/.test(t)&&t[0]!=='0')return{dot:+t.replace('.',''),v:+t};return+t.replace(',','.')};
+// reads one whole number that starts at token i; null when none starts there
+function numAt(T,i){const t=T[i];if(!t)return null;let j=i,v,p='',words=false,clock=null,dec=false;
+  const frac=()=>{let w=T[j];if(w==='ו'&&(T[j+1]==='חצי'||T[j+1]==='רבע')){v+=T[j+1]==='חצי'?.5:.25;j+=2;dec=true;return}
+    if(w==='וחצי'){v+=.5;j++;dec=true}else if(w==='ורבע'){v+=.25;j++;dec=true}else if(w==='ושלושת'&&T[j+1]==='רבעי'){v+=.75;j+=2;dec=true}else if(w==='חצי'&&T[j+1]==='שעות'){v+=.5;j++;dec=true}};
+  const point=()=>{if(T[j]!=='נקודה'&&T[j]!=='פסיק')return;const a=T[j+1];if(a==null)return;if(/^\d{1,2}$/.test(a)){v=+(v+'.'+a);j+=2;dec=true;return}const n=nw(a);if(!n||n.p)return;
+    if(n.k==='u'){if(n.v===0){const b=nw(T[j+2]||'');if(b&&b.k==='u'){v=+(v+'.0'+b.v);j+=3;dec=true;return}}v=+(v+'.'+n.v);j+=2;dec=true;return}
+    if(n.k==='t'){let x=n.v,e=j+2;const b=nw(T[e]||'');if(b&&b.k==='u'&&b.p==='ו'&&x>=20){x+=b.v;e++}v=+(v+'.'+x);j=e;dec=true}};
+  if(isD(t)){const c=/^(\d{1,2}):(\d{2})$/.exec(t);if(c){const h=+c[1],m=+c[2];if(h>24||m>59)return null;return{v:h+m/60,n:1,p:'',clock:true,raw:t}}
+    let d=dig(t),dot=null;if(typeof d==='object'){dot=d.dot;d=d.v}if(!isFinite(d))return null;v=d;dec=!Number.isInteger(d);j=i+1;frac();point();
+    if(/^אל(ף|פים)$/.test(T[j]||'')&&v<1000){v=Math.round(v*1000);j++;dec=false;let w=T[j],e=j;if(w==='ו'){e++;w=T[e]}if(w&&/^\d{3}$/.test(w)){v+=+w;j=e+1}else if(w){const b=nw(w);if(b&&b.k!=='k'&&b.k!=='k2'){const r=numAt(T,e);if(r&&r.v>=100&&r.v<1000&&!/^[בלמ]/.test(r.p)){v+=r.v;j=e+r.n}else if(w==='וחצי'){v+=500;j=e+1}}}if(T[j]==='וחצי'){v+=500;j++}}
+    return{v,n:j-i,p:'',dot,dec,raw:t}}
+  const a=nw(t);if(!a)return null;p=a.p;words=true;let tot=0,cur=0,got=false;
+  for(;;){const w=T[j];if(w==null)break;let x=j===i?a:nw(w),and=false;if(j>i){if(w==='ו'){x=nw(T[j+1]||'');if(!x||x.p)break;and=true}else if(x){if(x.p==='ו')and=true;else if(x.p)x=null}if(!x&&!/^(מאות|אלפים)$/.test(w))break}
+    const sk=and&&w==='ו'?1:0;
+    if(!x){if(w==='מאות'){if(!(cur>=3&&cur<=9))break;cur*=100;j++;continue}if(w==='אלפים'){if(!cur||tot)break;tot=cur*1000;cur=0;j++;continue}break}
+    if(x.k==='u'){const nx=T[j+sk+1];if(cur%10!==0||(cur%100===10)||(cur&&!and)||(tot&&!cur&&!and&&nx!=='מאות'))break;if(x.v===0&&got)break;if(nx==='מאות'&&cur)break;
+      if(/^(עשרה|עשר)$/.test(nx||'')&&x.v>0){if(cur%100!==0)break;cur+=10+x.v;j+=sk+2;got=true;continue}cur+=x.v;j+=sk+1;got=true;if(x.v===0)break;continue}
+    if(x.k==='t'){if(cur%100!==0||(got&&!and&&cur===0&&!tot))break;cur+=x.v;j+=sk+1;got=true;continue}
+    if(x.k==='h'){if(cur||(got&&!tot))break;cur=x.v;j+=sk+1;got=true;continue}
+    if(x.k==='k'){if(tot)break;if(cur&&and)break;tot=(cur||1)*1000;cur=0;j+=sk+1;got=true;continue}
+    if(x.k==='k2'){if(tot||cur)break;tot=2000;j+=sk+1;got=true;continue}break}
+  if(!got)return null;v=tot+cur;frac();point();if(/^אל(ף|פים)$/.test(T[j]||'')&&v<1000&&!tot){v=Math.round(v*1000);j++;dec=false}else if(tot&&dec&&Math.abs(v%1-.5)<1e-9){v=Math.floor(v)+500;dec=false}
+  return{v,n:j-i,p,words,dec,raw:T.slice(i,j).join(' ')}}
+const FIX=[[/ לא\s*\?/g,' . '],[/מצויינ/g,'מצוינ'],[/מצויין/g,'מצוין'],[/תאבון/g,'תיאבון'],[/(מיינד|מיין|מינד) ?ס[טת]|מיינדסת|מינדסט|mindset/gi,'מיינדסט'],[/קרדיו|אירוביקה|ארובי(?=\s|$)|אירובית/g,'אירובי'],[/סטרס|סטרעס/g,'לחץ'],[/פרוטאין/g,'חלבון'],[/יאללה|וואלה/g,' '],[/מעתיים/g,'מאתיים'],[/סטפס|steps/gi,'צעדים'],[/(^|\s)(ו?ה?)(?:איכול|עיקול|איקול)(?=\s|$)/g,'$1$2עיכול'],[/אליפטי(?=\s|$)/g,'אליפטיקל'],[/אחוזים|%/g,' אחוז '],[/אלפ(?=\s|$)/g,'אלף'],[/סך הכול|בסך הכל|סך הכל|סהכ/g,'סהכ'],[/הכול/g,'הכל'],[/(\d)\s*[\/]\s*5(?!\d)/g,'$1 מתוך 5'],[/חדר כושר|חדר הכושר/g,'מכון']];
+function read(text){let s=String(text||'').normalize('NFC').replace(/[\u0591-\u05C7\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g,'').replace(/["'״׳`´’‘“”]/g,'').replace(/[־–—-]/g,' ').replace(/(\d)([.,])(?!\d)/g,'$1 $2 ').replace(/\u00A0/g,' ');
+  for(const [a,b] of FIX)s=s.replace(a,b);
+  const T=(s.match(/\d+(?:[.,:]\d+)*|[א-ת]+|[a-z]+|[.,!?;:\n]/gi)||[]).map(t=>/^[!?;\n]$/.test(t)?'.':t===':'?',':t).slice(0,900);
+  // the same text with every number as #i, and its little letter before it as a word of its own
+  const N=[],O=[],R=[];for(let i=0;i<T.length;){const r=numAt(T,i);if(r){if(r.p){O.push(r.p);R.push(r.p);}r.i=N.length;r.at=O.length;N.push(r);O.push('#'+r.i);R.push((r.p&&T[i].startsWith(r.p)?T[i].slice(r.p.length):T[i])+(r.n>1?' '+T.slice(i+1,i+r.n).join(' '):''));i+=r.n}else{O.push(T[i]);R.push(T[i]);i++}}
+  return{O,R,N}}
+const rx=(s,f)=>new RegExp('( )('+s+')(?= )',f||'g');
+function parse(text,cx){cx=cx||{};const {O,R,N}=read(text),v={},L=O.length;if(!L)return{v};
+  const P=[];let S=' ';for(const t of O){P.push(S.length);S+=t+' '} // P[i]: where token i starts in S
+  const tokAt=pos=>{let a=0,b=L-1;while(a<b){const m=(a+b+1)>>1;if(P[m]<=pos)a=m;else b=m-1}return a};
+  const find=(re,from,to)=>{const out=[],r=rx(re);let m;r.lastIndex=from?Math.max(0,P[from]-1):0;while((m=r.exec(S))){const a=tokAt(m.index+1),b=tokAt(m.index+m[0].length-1);if(to!=null&&a>=to)break;out.push({a,b,m,t:m[2]});r.lastIndex=m.index+m[0].length}return out};
+  const has=(re,a,b)=>{a=Math.max(0,a);b=Math.min(L,b);if(a>=b)return false;return rx(re).test(' '+O.slice(a,b).join(' ')+' ')};
+  const say=(a,b)=>R.slice(a,b).join(' ').replace(/ ([,.])/g,'$1').replace(/(^| )([בלמהוכש]) (?=\S)/g,(m,x,y)=>x+y+(/^\d/.test(m)?'':'')).trim();
+  const sent=(a,b)=>{for(let i=a;i<b;i++)if(O[i]==='.')return true;return false};
+  // ---- whose and when: yesterday, tomorrow, a goal, someone else ----
+  const past=new Array(L).fill(0),fut=new Array(L).fill(0),goal=new Array(L).fill(0),oth=new Array(L).fill(0),hers=new Array(L).fill(0);
+  const NOW=/^[וא]?ש?(היום|הבוקר|עכשיו|כרגע|הלילה|בפועל|כיום)$/,DID=/^ו?ש?(הגעתי|עשיתי|אכלתי|יצא|יצאתי|ישנתי|הלכתי|עליתי|אבל|סיימתי|קמתי|שקלתי|נשקלתי|נשאר|הספקתי|רק)$|^ואני$/;
+  const ME=/^ו?(כש|ש)?(אני|לי|[א-ת]{2,}תי)$/,NOTME=/^ו?ה?(אחותי|שבתי|ביתי|אמיתי|אמיתית|דירתי|משפחתי|בתי|חברתי|סבתי)$/;
+  {let st=null,k=0,seen=-1,him=-1;for(let i=0;i<L;i++){const w=O[i],p=O[i-1]||'',n=O[i+1]||'';
+    if(w==='.'){st=null;continue}
+    if(st&&(NOW.test(w)||(st==='goal'&&DID.test(w))||st==='fut'&&/^ו?(אכלתי|ישנתי|עשיתי|הלכתי|שקלתי|משקל|המשקל)$/.test(w))&&!(w==='רק'&&st!=='goal'))st=null;
+    if(st&&++k>14)st=null;
+    if(st&&seen>=0&&i-seen>(st==='goal'?(/^ו/.test(w)||/^ו$/.test(w)||/^#/.test(w)&&O[i-1]==='ו'?3:/^(גרם|צעדים|שעות|קילו|חלבון|פחמימות|פחמימה|שומן)$/.test(w)&&i-seen<(O[seen+1]==='גרם'?3:2)&&!/^#/.test(n)?3:0):4))st=null;
+    if(/^#/.test(w))seen=i;
+    const two=w+' '+n,adj=/^(של|מ|ל|עד|לקראת|מאז|כמו|לעומת)$/.test(p);
+    if(/^ו?ש?(אתמול|שלשום|מאתמול|אמש)$/.test(w)||/^ו?ב?(שבוע שעבר|פעם הקודמת|חודש שעבר)$/.test(two)||/^ו?ל(פ)ני (שנה|שבוע|חודש|שבועיים|חודשיים|כמה|#\d+)$/.test(two)){
+      // "81.5 אתמול": the number just before belongs to yesterday too
+      if(!adj&&(!n||NOW.test(n)||/^(והיום|[.,]|ו.*)$/.test(n)||/^(לפני)$/.test(w))){for(let j=i-1,c=0;j>=0&&c<4&&O[j]!=='.'&&O[j]!==',';j--,c++){if(NOW.test(O[j]))break;past[j]=1}}
+      if(adj||/^(בלילה|הלכתי|בערב)$/.test(n)||/^ב?לפני/.test(w)){if(/^לפני/.test(w))st=null;continue}st='past';k=0;seen=-1}
+    else if(/^ו?ש?(מחר|מחרתיים|ממחר)$/.test(w)||/^ו?ב?(שבוע הבא)$/.test(two)||/^ו?(מתכננ?ת?|מתכננת|אעשה|אלך|אתאמן)$/.test(w)){if(adj||/^אעשה$/.test(w)&&/^את זה/.test(n+' '+(O[i+2]||''))||/^(לא)$/.test(p))continue;if(!(st==='fut'))k=0;st='fut';seen=-1}
+    else if(/^ו?ש?ה?(יעד|מטרה|מטרות|יעדים)(ים)?$/.test(w)||/^ו?ש?(המאמן|המאמנת|אתה|התפריט|בתפריט) (רוצה|אמר|אמרה|ביקש|ביקשה|ביקשת|הגדיר|הגדרת|נתן|נתת|כתוב)$/.test(two)||/^ו?ש?(ביקשת|הגדרת|קבענו|כתבת)$/.test(w)&&!/^(מה|התרגילים)$/.test(p)||/^(צריך|צריכה|אמור|אמורה|חייב|חייבת|חייבים|חייבות|רוצה|מנסה|היה|הייתי) (להגיע|לעשות|לאכול|לישון|להיות|לרדת|לעלות|אמור|אמורה|צריך|צריכה)$/.test(two)){st='goal';k=0;seen=-1}
+    if(/^ו?ש?(עשה|עשתה|ישן|ישנה|רץ|רצה|הלך|הלכה|שוקל|שוקלת|אכל|אכלה|הגיע|הגיעה)$/.test(w)&&/^ו?(אשתי|בעלי|חבר|חברה|החבר|החברה|שלי|אחותי|אמא|אבא|השותף|השותפה|הבן|הבת)$/.test(p)||/^ו?ש?(הוא|היא)$/.test(p)&&/^(עושה|עשה|עשתה|הולך|הולכת|הלך|הלכה|ישן|ישנה|רץ|רצה|שוקל|שוקלת|אוכל|אוכלת|מגיע|מגיעה)$/.test(w))him=i;else if(him>=0&&(/^(ו?אני|.*תי)$/.test(w)||w==='.'||i-him>10))him=-1;if(him>=0)hers[i]=1;
+    if(st==='past')past[i]=1;else if(st==='fut')fut[i]=1;else if(st==='goal')goal[i]=1}
+   let o=0;for(let i=0;i<L;i++){const w=O[i],p=O[i-1]||'';
+    if(o&&(w==='.'||(ME.test(w)&&!NOTME.test(w)&&!(w==='לי'))||++k>14||/^ו?(היום|הבוקר)$/.test(w)))o=0;
+    if(/^ו?ש?(אשתי|בעלי|הבן|הבת|הילד|הילדה|הילדים|הילדות|התינוק|התינוקת|חבר|חברה|החבר|החברה|אחותי|אמא|אבא|אימא|סבתא|סבא|השותף|השותפה|הבוס|המנהל|בתי|בני|הקטן|הקטנה|הכלב|הכלבה|המשרד|כולם|כולן|האקס|הגיס|הדוד)$/.test(w)&&!/^(אצל|עם|של|את|בגלל|בשביל|ל|אל|על|לפני|אחרי|ב)$/.test(p)){o=1;k=0}
+    if(o)oth[i]=1}}
+  const off=i=>past[i]||fut[i]||goal[i],off2=i=>past[i]||goal[i];
+  // ---- numbers that belong to something else ----
+  const EXR='ה?(?:סקוו?אט|סקוואטים|דדליפט|דד ליפט|בנץ|לחיצת|לחיצות|פרפר|חתירה|פולי|כפיפות|כפיפת|פשיטת|פשיטות|היפ|מכרעים|לאנג|לאנגים|הרחקות|הרחקה|מתח|מקבילים|סקוטים|קליין|משקולות|משקולת|מוט|דמבלים|סטים|סט|חזרות|חזרה|תרגיל|תרגילים|טראסט)';
+  const UNIT={kg:/^(קילו|קג|קילוגרם|קילוגרמים|ק)$/,g:/^(גרם|גרמים|גר|ג)$/,h:/^(שעות|שעה|שעתיים)$/,m:/^(דקות|דקה|דק)$/,st:/^(צעדים|צעד)$/,x:/^(ליטר|ליטרים|מל|קלוריות|קלוריה|קלוריית|קל|שקל|שקלים|שח|קילומטר|קילומטרים|קמ|קם|מטר|מטרים|סטים|סט|חזרות|פעמים|כוסות|כוס|ימים|אחוז|שנים|שבועות|חודשים|סמ|בקבוקים|בקבוק|אנשים|ילדים|פגישות|תרגילים|ביצים|מנות|מנה|פרוסות|כפות|כפיות|כף|קפאים|קומות|עמודים|דולר|בריכות|בירות|בורקס|משולשים|סיבובים|מיליגרם|מג|אימונים|בבוקר|בצהריים|בערב|בלילה|שניות)$/};
+  for(const n of N){const i=n.at;let w=O[i+1]||'',w2=O[i+2]||'';for(const k in UNIT)if(UNIT[k].test(w)){n.u=k;break}
+    if(n.u==='st'&&(n.v<50||!Number.isInteger(n.v)&&!n.dot))n.u=null; // "תזונה 4 צעדים 8,450"
+    if(n.u&&n.u!=='g'&&/^#/.test(w2)&&/^ו?[בלה]?ה?(חלבון|פחמימות|שומן|לחץ|אנרגיה|תזונה|שינה|אימון|איכות|מיינדסט|משקל|צעדים|מנטלית|עמידה)$/.test(O[i-1]||''))n.u=null; // the unit belongs to the number after it: "שומן 55 קלוריות 1,975"
+    if(/^ב(בוקר|צהריים|ערב|לילה)$/.test(w)&&!(n.v<=12&&O[i-1]==='ב'))n.u=null;
+    if(w==='מתוך'&&/^#/.test(w2)){const d=N[+w2.slice(1)];d.ex=1;if(d.v===5)n.of5=1;else n.ex=1}
+    if(/^(בן|בת|גיל|גובה|ביום|יום|שעה|בשעה|סטים|קומה|חדר|של)$/.test(O[i-1]||'')&&!(O[i-1]==='של'&&!N.some(x=>x.at<i&&x.at>=i-3)))n.ex=1;
+    if(O[i-1]==='יום'&&n.v>31)n.ex=0;if(n.v===1&&/^ל? ?#\d+$/.test(O.slice(i+1,i+3).join(' '))&&O[i+1]==='ל'&&N[+O[i+2].slice(1)].v===1)n.ex=N[+O[i+2].slice(1)].ex=1;
+    if(O[i-1]==='ב'&&O[i-2]==='בשעה')n.ex=1;
+    if(off2(i)||hers[i]&&(n.u||n.v>20))n.ex=1;if(fut[i])n.fut=1;if(n.u==='x'||n.clock)n.x=1;
+    // "לא ישנתי 8 שעות", "לא אכלתי 160 חלבון": said only to deny it
+    const pv=O.slice(Math.max(0,i-5),i).join(' ');if(/(?:^| )ו?ש?לא (?:ישנתי|אכלתי|עשיתי|הגעתי|הלכתי|צעדתי|שוקלת?)(?: (?:אפילו|ל|באמת|את ה|היום|איזה|יותר מ|גם))*$/.test(pv)||/(?:^| )(?:ולא [בלמ]?|לא [בלמ])$/.test(pv+' ')||/(?:^| )ולא(?: [בלמ])?$/.test(pv)){n.ex=1;n.neg=1}}
+  // ranges and "3 או 4": no single answer, so none
+  for(let i=0;i+1<N.length;i++){const a=N[i],b=N[i+1];if(O.slice(a.at+1,b.at).join(' ')==='או'||(O[a.at-1]==='בין'&&b.at-a.at<=3)||(O[a.at-1]==='ל'&&O[a.at-2]==='בין'))a.ex=b.ex=1}
+  // ---- corrections: "80 לא סליחה 80.3", "שלוש תשנה לארבע" ----
+  const FILL='אה|אהה|אמ|אממ|אמממ|אהמ|נו|כאילו|סתם|רגע|האמת|בעצם|סליחה|לא|אוי|אופס|טעות|טעיתי|התבלבלתי|תתקן|תתקני|תשנה|תשני|הפכתי|כלומר|זאת|אומרת|זא|נגיד|אני|בודק|בודקת|מתקן|מתקנת|יותר|נכון|היה|זה|ב|ל|מ|ו|עוד|אלא|קראתי|תיקון|הפוך|שקלתי|שוב|שניה|שנייה|תוריד|תורידי|תעלה|תעלי|תרשום|תרשמי|תכתוב|תכתבי|את|בערך|איזה|משהו|כמו|אולי|סביבות|בסביבות|לי|הגיוני|יצא|ליתר|דיוק|קצת|פחות|ומשהו|לי|נראה|בדיוק|טוב|בסוף|דווקא|הראה|השעון|אומר|רק';
+  const STR=/^ו?(סליחה|בעצם|תתקן|תתקני|תשנה|תשני|אוי|אופס|טעות|טעיתי|התבלבלתי|הפכתי|כלומר|תוריד|תורידי|תעלה|תעלי|נגיד|ליתר|מתקן|מתקנת|בודק|בודקת|רגע|השעון|פחות|תיקון|אלא)$/,CHG=/^ו?(תתקן|תתקני|תשנה|תשני|תוריד|תורידי|תעלה|תעלי)$/;
+  const fillRe=new RegExp('^(?:'+FILL+')$');
+  const near=(a,b)=>{if(b.v===0||a.v===0)return a.v<=5&&b.v<=5;const r=b.v/a.v;return a.v<=5&&b.v<=5?true:r>.5&&r<2};
+  const fixed=(a,b)=>{a.ex=1;a.fixed=b;b.orig=a.orig||a;if(!b.u&&/^(kg|g|h)$/.test(a.u||''))b.u=a.u};
+  for(let i=0;i+1<N.length;i++){const a=N[i],b=N[i+1];if(a.ex||b.ex&&!b.neg&&!past[b.at])continue;const g=O.slice(a.at+1,b.at).filter(w=>!(w===O[a.at+1]&&(a.u||a.of5))),d=g.filter(w=>w!==','); // the unit right after the first number doesn't count
+    if(!d.length&&!a.clock)continue;const allFill=d.every(w=>fillRe.test(w)||/^(קילו|קג|גרם|שעות|צעדים)$/.test(w)),strong=d.some(w=>STR.test(w)),no=d.includes('לא');
+    if(allFill&&no&&d.length===1&&g.length===1&&a.u===b.u&&a.v<=14&&near(a,b)){if(a.v!==b.v)a.ex=b.ex=1;continue} // "3 לא 4" can be read both ways
+    if(d.length>1&&d.length<=8&&near(a,b)&&!b.ex&&!sent(a.at,b.at)&&d.some(w=>/^(בעצם|סליחה|תיקון|טעות|טעיתי|התבלבלתי|אלא)$/.test(w))&&(!b.u||b.u===a.u)&&!find(ANY,a.at+1,b.at).length&&!find(ANY,b.at+1,b.at+3).some(x=>x.a===b.at+1)){fixed(a,b);continue}
+    if(allFill&&(strong||no)&&near(a,b)){if(past[b.at]){a.ex=1;continue}fixed(a,b);if(b.neg){b.ex=0;b.neg=0}continue}
+    if(d.length<=14&&!sent(a.at,b.at)&&near(a,b)&&/^ל$/.test(O[b.at-1]||'')&&CHG.test(O[b.at-2]||'')&&!find(ANY,a.at+1,b.at).length)fixed(a,b)}
+  // ---- sleep: hours, or from-to ----
+  const SL='ו?ש?(?:ישנתי|ישן|ישנה|ה?שינה|לישון|נרדמתי|ישנו|שנת)';
+  const mark=(a,b)=>{for(const n of N)if(n.at>=a&&n.at<=b)n.used=1};
+  {const c=[];for(const n of N){if(n.ex||n.used||n.fut)continue;const i=n.at;if(oth[i]&&!has('אני|ישנתי',i-4,i))continue;
+      let from=Math.max(0,i-(has('סהכ',i-3,i)?18:9));for(let j=i-1;j>=from;j--)if(O[j]==='.'||/^פעמים?$/.test(O[j+1]||'')?O[j]==='.':/^#/.test(O[j])&&!N[+O[j].slice(1)].fixed&&!N[+O[j].slice(1)].ex&&!N[+O[j].slice(1)].x&&!N[+O[j].slice(1)].of5){from=j+1;break}
+      let sk=from;for(let j=i-1;j>=from;j--)if(new RegExp('^(?:'+SL+')$').test(O[j])){sk=j+1;break}
+      const noMid=!has('עבדתי|עבודה|בעבודה|הליכה|ריצה|רצתי|למדתי|נסעתי|נסיעה|אימון|התאמנתי|צהריים|בצהריים|נוספת|מסך|איכות|לפני|אחרי|'+EXR,sk,i);
+      if(n.u==='h'){let val=n.v,e=i+1;if(O[e]==='שעתיים')continue;if(O[e+1]==='וחצי'){val+=.5;e++}else if(O[e+1]==='ורבע'){val+=.25;e++}else if(O[e+1]==='ושלושת'&&O[e+2]==='רבעי'){val+=.75;e+=2}
+        else if(O[e+1]==='ו'&&/^#/.test(O[e+2]||'')&&/^דק/.test(O[e+3]||'')){val+=N[+O[e+2].slice(1)].v/60;e+=3}
+        else if(/^#/.test(O[e+1]||'')&&/^דק/.test(O[e+2]||'')){val+=N[+O[e+1].slice(1)].v/60;e+=2}
+        const after=(has(SL,e+1,e+2)||/^(של|,|בלבד)$/.test(O[e+1]||'')&&has(SL,e+2,e+3))&&!/^ו/.test(O[e+1]||'')&&!sent(e,Math.min(L,e+3))&&!/^ו?ש?(נרדמתי|ישנה|ישן)$/.test(O[e+1]||''),before=has(SL,from,i)&&noMid;
+        const nap=has('בצהריים|נוספות|בצהרים|שנצ',e+1,e+3)||(O[e+1]||'')==='לפני'&&!/^ישנתי$/.test(O[i-1]||'');if(O[e+1]==='פחות'&&O[e+2]==='רבע'){val-=.25;e+=2}
+        if((after||before)&&!nap)c.push({a:i,b:e,v:val,y:/^ישנתי$/.test(O[sk-1]||'')?1:0,t:has('סהכ',i-3,i)||has('סהכ|יוצא',e,e+2)?1:0})}
+      else if(!n.u&&!n.clock&&!n.of5&&!n.x){ // "ישנתי רק 5"
+        const q=O.slice(from,i),k=q.map(w=>/^ו?(ישנתי|ישן|שינה|לישון)$/.test(w)).lastIndexOf(true);
+        if(k>=0&&!/^(מ|ב)$/.test(q[q.length-1]||'')&&q.slice(k+1).every(w=>fillRe.test(w)||/^(היום|הלילה|רק|סהכ|בקושי|סך|הכל|אולי|בסביבות|,|בלילה|איזה|בערך|אפילו|ואני|יפה|סוף|סוף|הפעם)$/.test(w))&&(n.v>5||/ישנתי/.test(q[k]))&&n.v>=2&&n.v<=14){let val=n.v,e=i;if(O[i+1]==='ו'&&/^#/.test(O[i+2]||'')&&/^דק/.test(O[i+3]||'')){val+=N[+O[i+2].slice(1)].v/60;e=i+3}c.push({a:i,b:e,v:val,t:0})}}
+      if(c.length&&c[c.length-1].a===i)mark(i,c[c.length-1].b)}
+    // clock times
+    const clk=j=>{ // a time that starts at token j
+      let i=j,w=O[i];if(/^(בשעה|בערך|איזה|רק|כבר|בסביבות|לקראת|סביב|משהו|כמו|אולי|בסביבות|שוב)$/.test(w||''))return O[i+1]!=null&&i<j+4?clk(i+1):null;if(/^(ב|ל|מ|כ|ה|מה|לקראת)$/.test(w||''))w=O[++i];
+      if(/^(ב|מ|ל|ה|מה)?חצות$/.test(w||'')){let h=0,e=i;if(O[i+1]==='וחצי'){h=.5;e++}return{h:h,b:e,ap:1}}
+      if(/^(ב|מ|ל)?רבע$/.test(w||'')&&O[i+1]==='ל'&&/^#/.test(O[i+2]||'')){const n=N[+O[i+2].slice(1)];return n.v<=24?{h:n.v-.25,b:i+2,ap:0}:null}
+      if(!/^#/.test(w||''))return null;let n=N[+w.slice(1)];if(n.u==='h'||n.u==='m'&&O[i+2]!=='ל'||n.u==='g'||n.u==='kg'||n.u==='st'||n.of5)return null;let hv=n.v,e=i;
+      if(n.v>=5&&n.v<=25&&(O[i+1]==='ל'||(n.u==='m'&&O[i+2]==='ל'))){const k=O[i+1]==='ל'?i+2:i+3;if(/^#/.test(O[k]||'')&&N[+O[k].slice(1)].v<=24&&[5,10,20,25].includes(n.v)){hv=N[+O[k].slice(1)].v-n.v/60;e=k;n=N[+O[k].slice(1)]}}
+      else if(!n.clock&&!n.dec&&O[i+1]==='ו'&&/^#/.test(O[i+2]||'')){const m=N[+O[i+2].slice(1)];if(m.v>=5&&m.v<=59&&Number.isInteger(m.v)&&!/^(קילו|גרם|צעדים|שעות)$/.test(O[i+3]||'')){hv+=m.v/60;e=i+2;if(/^דק/.test(O[e+1]||''))e++}}
+      if(n.fixed){const f=N.find(x=>x===n.fixed);if(f){return clk(f.at-(/^(ב|ל|מ)$/.test(O[f.at-1]||'')?1:0))}}
+      if(hv>24.99)return null;let ap=n.clock&&(hv>=13||/^0/.test(n.raw)||hv<1)||hv>=13?1:0;
+      const q=O[e+1]||'';if(/^(בלילה|בערב|אחהצ)$/.test(q)){e++;if(!ap&&hv>=6&&hv<12)hv+=12,ap=1;else if(!ap&&hv>=12&&hv<13)hv-=12,ap=1;else ap=1}else if(/^(בבוקר|לפנות)$/.test(q)){e++;if(O[e+1]==='בוקר')e++;ap=1}else if(/^(בצהריים|בצהרים)$/.test(q)){e++;if(hv<6)hv+=12;ap=1}
+      return{h:hv,b:e,ap}};
+    const st=[],en=[];
+    for(const f of find('ו?ש?כ?ש?(?:הלכתי לישון|לא נרדמתי עד|נרדמתי|נכנסתי למיטה|נכנסתי לישון|שכבתי לישון|הלכתי למיטה|הלכתי לשון)')){if(fut[f.a])continue;let j=f.b+1;while(/^(רק|אתמול|בערך|איזה|אולי|מאוחר|מוקדם|כבר|,|היום|בלילה|מול|הטלוויזיה|סוף|בסביבות|כמעט|ממש|די|אה|אממ|שוב)$/.test(O[j]||'')&&j<f.b+6)j++;const t=clk(j);if(t)st.push({...t,a:f.a,d:/נרדמתי/.test(f.t)?2:1})}
+    for(const f of find('ו?ש?כ?ש?(?:קמתי|התעוררתי|השכמתי|השעון העיר אותי|התעוררתי סופית)')){if(fut[f.a])continue;let j=f.b+1;while(/^(רק|היום|בערך|איזה|אולי|מאוחר|מוקדם|כבר|,|הבוקר|בסביבות|ממש|די|אה|אממ|עם|שעון|השעון|סופית)$/.test(O[j]||'')&&j<f.b+6)j++;if(has('פעם|פעמים|באמצע',f.b+1,f.b+4))continue;const t=clk(j);if(t)en.push({...t,a:f.a,d:1})}
+    for(const f of find('ו?(?:ישנתי|ה?שינה|ישן|ישנה)')){if(oth[f.a]&&!/ישנתי/.test(f.t))continue;for(let j=f.b+1;j<f.b+6&&j<L;j++){if(O[j]==='.'||/^#/.test(O[j]))break;if(/^מ(חצות|שעה)?$/.test(O[j])){const t=clk(O[j]==='משעה'?j+1:j);if(!t)break;let k=t.b+1;if(O[k]===',')k++;if(/^ו?עד$/.test(O[k]||'')){const u=clk(k+1);if(u){st.push({...t,a:j,d:3});en.push({...u,a:k,d:3})}}else if(O[k]==='ל'){const u=clk(k);if(u){st.push({...t,a:j,d:3});en.push({...u,a:k,d:3})}}break}}}
+    for(const t of [...st,...en])mark(t.a,t.b);
+    let ft=null;if(st.length&&en.length){const s=st.reduce((x,y)=>y.d>=x.d?y:x),e=en.reduce((x,y)=>y.d>=x.d?y:x);let d;if(s.ap&&e.ap)d=((e.h-s.h)%24+24)%24;else d=((e.h-s.h)%12+12)%12;if(d<2.9&&!(s.ap&&e.ap)){d=null}if(d!=null&&d>=2&&d<=14)ft=Math.round(d*100)/100}
+    const r2=x=>Math.round(x*100)/100;let pick=null;if(c.length){const vs=[...new Set(c.map(x=>r2(x.v)))];if(vs.length===1)pick=vs[0];else{const t=c.filter(x=>x.t);const y=[...new Set(c.filter(x=>x.y).map(x=>r2(x.v)))];if(t.length)pick=r2(t[t.length-1].v);else if(y.length===1)pick=y[0];else{const a=c[c.length-2],b=c[c.length-1];if(O.slice(a.b+1,b.a).some(w=>STR.test(w)||w==='לא'))pick=r2(b.v);else pick=ft!=null&&vs.some(x=>Math.abs(x-ft)<.3)?vs.find(x=>Math.abs(x-ft)<.3):null}}
+      // hours said, and times that say something else entirely: not clear
+      if(pick!=null&&ft!=null&&Math.abs(pick-ft)>2.1)pick=null}else if(ft!=null)pick=ft;
+    if(pick!=null&&c.length&&/(?:^| )ו?(?:עוד|ב(?:צהריים|מלון|אוטו|ספה)) (?:[א-ת]+ )?#\d+/.test(O.slice(c[c.length-1].b+1,c[c.length-1].b+6).join(' ')))pick=null; // slept in two parts
+    if(pick!=null&&c.length&&/^(?:\. ?)?(?:(?:,|אה) )*(?:לא רגע|רגע|סליחה(?! על)|טעות|טעיתי|תיקון|לא לא|אופס|לא נכון)(?= )/.test(O.slice(c[c.length-1].b+1,c[c.length-1].b+6).join(' ')+' '))pick=null;
+    if(pick!=null&&pick>=.5&&pick<=16)v.sleepH=String(pick)}
+  // ---- cardio ----
+  const ACT='ה?(?:הליכון|אופניים|אופני כושר|אליפטיקל|קרוס טריינר|מדרגות|סטפר|מכונת חתירה|חתירה|ריצה|ריצת|רצתי|הליכה|הליכת|שחייה|שחיה|שחיתי|ספינינג|קפיצה בחבל|חבל קפיצה|חבל|דילוגים|רכבתי|היט|רכיבה|הלכתי ברגל|איירבייק|זומבה|סקי|מסילה)',SPORT='[ובלכ]?ה?(?:כדורגל|כדורסל|טניס|פאדל|מטקות|סיור רגלי|סיור|טיול|יוגה|פילאטיס|ריקוד|כדורעף|גלישה)';
+  const DUR='(?:#\\d+ (?:דקות|דקה|דק|שעות|קילומטר|קילומטרים|קמ|קם)(?: וחצי)?|חצי שעה|רבע שעה|שלושת רבעי שעה|שעה וחצי|שעה ורבע|שעתיים|שעה|חצי קילומטר)';
+  {const act=[...find('[ובלכ]?'+ACT),...find(SPORT).filter(x=>find('ו?[הבל]?אירובי',x.a,x.b+14).some(y=>!/^(לא|אין|בלי)$/.test(O[y.a-1]||'')&&!/^(לא|אין)$/.test(O[y.b+1]||'')))].sort((p,q)=>p.a-q.a).filter(x=>!off(x.a)&&!(oth[x.a]&&!/^ו?(רצתי|שחיתי|רכבתי)/.test(x.t))),dur=find('ו?'+DUR).filter(x=>!off(x.a)&&!N.some(n=>n.at>=x.a&&n.at<=x.b&&n.used)),it=[],neg=x=>/(?:^| )(?:לא|בלי|דילגתי על|ויתרתי על|במקום)(?: (?:עשיתי|הספקתי|היה|את|ה))*$/.test(O.slice(Math.max(0,x.a-4),x.a).join(' '));
+    const CLR=new RegExp('^(?:'+FILL+'|של|על|ב|בים|בפארק|הליכון|קל|קלה|מהירה|מהיר|בשיפוע|,|עשיתי|היה|הייתה|אירובי|בחוץ|בשכונה|בתור|כ|סהכ|שטח|אינטרוולים|קצב|לאורך|הים|שלמה|ארוכה|קצרה|עם|הכלב|הכלבה|הבוקר|הערב|בערב|בבוקר|סיבוב|הלכתי|יצאתי|במגרש|רגלי|טובה|טוב|נחמדה|אחרי|האימון)$');
+    for(const a of act){let best=null;for(const d of dur){if(d.taken)continue;const g=d.a>a.b?O.slice(a.b+1,d.a):O.slice(d.b+1,a.a);if(d.a<=a.b&&d.b>=a.a)continue;if(g.length>4||g.some(w=>w==='.'))continue;const un=g.filter(w=>!CLR.test(w)&&!/^(#\d+|מטר)$/.test(w)).length;if(un>1)continue;const c=g.length+un*2+(g.includes(',')?2:0);if(!best||c<best.c)best={d,c}}
+      if(!best||neg(a))continue;best.d.taken=1;let x=Math.min(a.a,best.d.a),y=Math.max(a.b,best.d.b);
+      for(const d of dur)if(!d.taken&&(d.a===y+1||(d.a===y+2&&/^[,בו]$/.test(O[y+1])))){d.taken=1;y=d.b}
+      if(/^(בשיפוע|בים|בפארק|בחוץ|קלה|קל|מהירה)$/.test(O[y+1]||''))y++;
+      it.push({a:x,b:y,at:a})}
+    const A=find('ו?[הבל]?אירובי(?: כן)?').filter(x=>!off(x.a)&&!(oth[x.a]));let yes=false,no=false,say1='';
+    for(const x of A){const b6=O.slice(Math.max(0,x.a-6),x.a),pr=b6.join(' ');
+      const n=/(?:^| )ו?(?:בלי|ללא|אין|לא (?:היה|עשיתי|הייתה|הספקתי|היה לי|עשיתי היום|היה היום)|לא(?: היום)?|דילגתי על|ויתרתי על|לא נגעתי ב|לא נגעתי|ולא|שום|אפס)(?: (?:היום|שום|גם|עוד|את|ל|לעשות|בכלל|לי))*$/.test(pr)||/^(לא|אין|דילגתי|ויתרתי|פספסתי|אפס)$/.test(O[x.b+1]||'')&&!/^(ירד|נכון|רע)$/.test(O[x.b+2]||'')||(/^(היום|הפעם|גם|בכלל)$/.test(O[x.b+1]||'')&&/^(לא|אין)$/.test(O[x.b+2]||''));
+      if(n){no=true;yes=false;x.n=1;continue}
+      const d=dur.find(d=>!d.taken&&((d.a>x.b&&d.a-x.b<=4&&O.slice(x.b+1,d.a).every(w=>CLR.test(w)||/^(היום|עשיתי)$/.test(w)))||(d.b<x.a&&x.a-d.b<=3&&O.slice(d.b+1,x.a).every(w=>CLR.test(w)))));
+      if(d){d.taken=1;yes=true;say1=say(d.a,d.b+1)}
+      else if(/אירובי כן/.test(x.t)||/(?:^| )ו?(?:עשיתי|היה|גם|הוספתי|כן)(?: (?:גם|היום|קצת|את|לי|ה))*$/.test(pr)||/^(היה|הייתה|קצר|קל|כן)$/.test(O[x.b+1]||''))yes=true}
+    // "לא היה אירובי, סליחה כן היה 15 דקות חבל": what was done after the no wins
+    let keep=it;if(it.length>1){const last=it[it.length-1];for(let i=it.length-1;i>0;i--){const g=O.slice(it[i-1].at.b,it[i].at.a);if(g.some(w=>STR.test(w))){keep=it.slice(i);break}}if(keep===it&&it.length>2)keep=it}
+    if(it.length){const lastNo=A.filter(x=>x.n).pop();if(lastNo&&lastNo.a>it[it.length-1].b&&!has('חוץ|מלבד',it[0].a,lastNo.b+1)){if(it.length){/* said both: not clear */yes=false;no=false;keep=[]}}else{yes=true;no=false}}
+    if(yes){v.cardio='כן';const tx=keep.map(x=>clean(say(x.a,x.b+1))).filter(Boolean);if(tx.length)v.cardioWhat=[...new Set(tx)].join(', ').slice(0,120);else if(say1)v.cardioWhat=clean(say1)}else if(no)v.cardio='לא';
+    for(const d of dur)for(const n of N)if(n.at>=d.a&&n.at<=d.b)n.x=1}
+  function clean(t){return t.replace(/^(?:ו(?=[א-ת]{3})|[,. ])+/,'').replace(/(^| )(?:אה|אממ|כאילו|נו|איזה|עשיתי|היה|סהכ)(?= )/g,'$1').replace(/\s+/g,' ').replace(/[,. ]+$/,'').trim()}
+  // ---- numbers next to their field's name ----
+  const F=[['adherence','(?:ה?עמידה ב|עמדתי ב)(?:תזונה|תפריט)|(?:ה?עמידה )?[בלה]?ה?תזונה(?: שלי)?|ה?עמידה|[בלה]?ה?תפריט|באוכל'],['sleepQ','ה?איכות ה?שינה|ה?איכות של ה?שינה|איכות השנה|לשינה|לאיכות ה?שינה'],['tquality','[לב]?ה?איכות ה?אימון(?: כוח)?|ה?איכות של ה?אימון|לאימון'],['q','[לב]?ה?איכות'],['mindset','[בלה]?ה?מיינדסט|[בלה]?ה?מוכנות ה?מנטלית|ה?מוכנות|מנטלית|ה?מצב ה?מנטלי'],['stress','[בלה]?ה?לחץ|לחוץ|לחוצה'],['energy','[בלה]?ה?אנרגיה|ה?אנרגיות|ה?אנרגייה'],
+    ['protein','[בלהמ]?ה?חלבון|ה?חלבונים'],['carbs','[בלה]?ה?פחמימ(?:ה|ות)|ה?פחמ'],['fat','[בלה]?ה?שומנ?ן?(?:ים)?'],['steps','[בלה]?ה?צעדים?'],
+    ['weight','ה?משקל(?: גוף| שלי)?|[בכ]?שקילה|ה?שקילה|נ?שקלתי|נשקלתי|שוקלת?|עליתי על ה?משקל|על ה?משקל|המשקל הראה']];
+  const SC={adherence:1,sleepQ:1,tquality:1,q:1,mindset:1,stress:1,energy:1},LIM={protein:[5,500],carbs:[5,1200],fat:[3,400],steps:[100,120000],weight:[30,250]};
+  const An=[],busy=new Array(L).fill(0);for(const [f,re] of F)for(const x of find('ו?ש?(?:'+re+')')){let hit=false;for(let i=x.a;i<=x.b;i++)if(busy[i])hit=true;if(hit)continue;
+      const p=O[x.a-1]||'',n=O[x.b+1]||'';
+      if(f==='protein'&&/^(אבקת|שייק|חטיף|חטיפי|אבקות|יוגורט|מעדן|מעדני|פודינג|משקה|חביתת)$/.test(p))continue;
+      if(f==='stress'&&(/^(דם|הדם|בחזה|חזה)$/.test(n)))continue;if(f==='weight'&&(/^(של|ב)$/.test(n)&&has(EXR,x.b+1,x.b+4)||/^(העליתי|הוספתי|העלתי|הורדתי|במשקל)$/.test(p)||has(EXR,x.b+1,x.b+3)))continue;
+      if(f==='fat'&&/^(אחוז|אחוזי)$/.test(p))continue;
+      for(let i=x.a;i<=x.b;i++)busy[i]=1;An.push({f,a:x.a,b:x.b,t:x.t})}
+  An.sort((x,y)=>x.a-y.a);
+  // "איכות" alone: of the workout or of the sleep, by what was spoken of last
+  const TR='ו?ש?[בלהמ]?ה?(?:אימון|אימונים|התאמנתי|מכון|סטים|חזה|כתפיים|רגליים|גב|תרגיל|משקולות|תוכנית|מיינדסט|דדליפט|סקוואט|סקוואטים|פול באדי)',SLW='ו?ש?כ?ש?ה?(?:ישנתי|ישנה|ישן|שינה|לישון|נרדמתי|קמתי|התעוררתי)';
+  for(const x of An)if(x.f==='q'){let s=-1,t=-1;for(const y of find(SLW))if(y.a<x.a)s=y.a;for(const y of find(TR))if(y.a<x.a&&!off(y.a))t=y.a;if(s<0&&t<0){for(const y of find(SLW).reverse())if(y.a-x.b<5&&y.a>x.b)s=99;for(const y of find(TR).reverse())if(y.a-x.b<5&&y.a>x.b)t=99}x.f=s>t?'sleepQ':t>s?'tquality':null}
+  const TOP='ו?ש?[בלה]?ה?(?:עיכול|תיאבון|עייפות|אימון|אירובי|סימני|שינה|ישנתי|קלוריות|מים)';
+  const comp=(f,n)=>{if(n.ex||n.used||n.x)return false;if(n.fut&&!SC[f])return false;if(SC[f])return Number.isInteger(n.v)&&n.v>=1&&n.v<=5&&!n.u;if(n.of5)return false;const l=LIM[f];let val=n.v;if(f==='steps'&&n.dot)val=n.dot;
+    if(n.u==='kg'&&f!=='weight'||n.u==='g'&&!/^(protein|carbs|fat)$/.test(f)||n.u==='st'&&f!=='steps'||n.u==='h'||n.u==='m')return false;if(f==='steps'&&!Number.isInteger(val))return false;return val>=l[0]&&val<=l[1]};
+  const cost=(x,n)=>{const fw=n.at>x.b,to=fw&&n.orig&&n.orig.at>x.b?n.orig.at:n.at,g=fw?O.slice(x.b+1,to):O.slice(n.at+1,x.a);if(!fw&&/^ו/.test(x.t))return 99;let c=fw?0:.5,un=0;const ga=fw?x.b+1:n.at+1;
+    if(g.length>12)return 99;if(!fw&&/^(גרם|גרמים)$/.test(g[0]||''))g.shift();if(!fw&&n.of5){g.splice(0,2)}
+    if(SC[x.f]&&!fw){const t=x.t;if(g.length&&!g.every(w=>/^(על|ל|ב|ה|מבחינת|בקטע|של)$/.test(w)))return 99;c+=/^ו?[לב]/.test(t)||g.length?0:4}
+    if(!fw&&!SC[x.f]&&g.length&&!g.every(w=>fillRe.test(w)||/^(של|,|גרם|עגול|עגולים)$/.test(w)))return 99;
+    for(const w of g){if(w==='.'){c+=fw&&g.length===1?.5:12;continue}if(w===','){c+=g.length===1?.3:2;continue}if(fillRe.test(w)||/^(היום|הבוקר|היה|הייתה|היו|הוא|היא|שלי|של|גרם|בוקר|בבוקר|אז|ממש|נותן|נותנת|אתן|לעצמי|הייתי|הגעתי|עומד|עומדת|על|הראה|הראתה|קפץ|ירד|ירדה|עלה|עלתה|נשאר|סהכ|יצאתי|יצא|כרגע|עכשיו|מספר|ציון|בעבודה|בקטע|כן|גם|עדיין|אכלתי|עשיתי|הלכתי|לפי|השעון|אחרי|שירותים|לפחות|כמעט|היתה|נתתי|אומר|אומרת|הם|סך|איזשהו|איזה|בסך|בשקילה|הצלחתי|מתחת|חזר|חזרה|לדעתי|ככה|כזה|בכללי|פלוס|מינוס|ביום|שכחתי|ואני|בקושי|אבל)$/.test(w)){c+=.25;continue}un++;c+=1.6}
+    if(fw&&SC[x.f]&&un>2&&g.length<=12&&/^(תרשום|תרשמי|תכתוב|תכתבי|תשים|תשימי|תכניס|תכניסי|תן|תני|נותן|נותנת|אתן|לעצמי|תרשמו)$/.test(O[n.at-1]||'')){c=3;un=0}
+    if(un>2)return 99;if(has(TOP,ga,ga+g.length)&&x.f!=='adherence')return 99;if(has('ו?(?:לא|אין|אבל)',ga,ga+g.length)&&!g.some(w=>STR.test(w))&&!has('לא רק',ga,ga+g.length))c+=has('לא יודעת? (?:משהו|בערך|אולי|נגיד|איזה)',ga,ga+g.length)?1:has('אין לי|לא (?:שקלתי|ספרתי|מדדתי|בדקתי|יודע|יודעת|נשקלתי)',ga,ga+g.length)?99:2.5;
+    if(x.f==='weight'&&has(EXR,Math.max(0,n.at-4),n.at))return 99;if(x.f==='weight'&&/^(התחלתי|פתחתי)$/.test(O[n.at-2]||''))return 99;if(has(EXR,ga,ga+g.length))return 99;
+    if(/^(protein|carbs|fat)$/.test(x.f)&&/^(למנה|בארוחה|בשייק|במנה|לארוחה|לכל|בצהריים|בבוקר)$/.test(O[Math.max(x.b,n.at)+1]||''))return 99;return c};
+  // neighbours on one line, each number for one name at most: the pairing that explains the most, and the closest
+  for(const x of An)if((!/^(#\d+|אלף|גרם)$/.test(O[x.a-1]||'')||busy[x.a-2])&&/^,? ?(?:אין לי|לא יודעת?|לא ספרתי|לא מדדתי|לא שקלתי|לא בדקתי|לא זוכרת?)(?= )(?! (?:משהו|בערך|אולי|נגיד|איזה))/.test(O.slice(x.b+1,x.b+5).join(' ')+' '))x.f=null;
+  for(const n of N)if(!n.dec&&!n.ex&&/^ו$/.test(O[n.at+1]||'')&&/^#/.test(O[n.at+2]||'')&&/^(עשיריות|עשירית)$/.test(O[n.at+3]||'')){const m=N[+O[n.at+2].slice(1)];if(m.v>0&&m.v<10){n.v=+(n.v+m.v/10).toFixed(1);n.dec=true;m.ex=1}}
+  // "שבעים ושמונה מאתיים", "80 ו 300 גרם" on the scales
+  for(let i=0;i+1<N.length;i++){const a=N[i],m=N[i+1],e=a.u==='kg'?a.at+2:a.at+1;if(a.ex||a.dec||m.ex||a.v<30||a.v>200||m.v<50||m.v>950||m.v%50||!(m.at===e||m.at===e+1&&O[e]==='ו'))continue;if(/^ו?[בלה]?ה?(חלבון|פחמימות|פחמימה|צעדים|שומן)$/.test(O[m.at+1]||'')&&!/#|לא (?:יודע|ספר|מדד|בדק)/.test(O.slice(m.at+2,m.at+5).join(' '))||O[m.at+1]==='גרם'&&/^ו?(חלבון|פחמימות|פחמימה|שומן)$/.test(O[m.at+2]||''))continue;if(!An.some(x=>x.f==='weight'&&(x.b<a.at&&a.at-x.b<7&&!An.some(y=>y!==x&&y.a>x.b&&y.a<a.at)||x.a>m.at&&x.a-m.at<4)))continue;a.v=+(a.v+m.v/1000).toFixed(3);a.dec=true;a.u='kg';m.ex=1;O[m.at]='גרם'}
+  const seq=[...An.filter(x=>x.f).map(x=>({x,p:x.a})),...N.filter(n=>!n.ex&&!n.used&&!n.x&&Object.keys({...SC,...LIM}).some(f=>f!=='q'&&comp(f,n))).map(n=>({n,p:n.at}))].sort((a,b)=>a.p-b.p),K=seq.length,got=[];
+  // "חלבון ופחמימות 120 ו 200": names first and then the numbers, in the same order
+  for(let i=0;i<K;i++){if(!seq[i].x||seq[i].done)continue;let j=i;while(j+1<K&&seq[j+1].x&&O.slice(seq[j].x.b+1,seq[j+1].x.a).every(w=>/^[,ו]$/.test(w)))j++;const c=j-i+1;if(c<2)continue;let k=j;while(k+1<K&&seq[k+1].n&&O.slice((seq[k].n?seq[k].n.at:seq[k].x.b)+1,seq[k+1].n.at).every(w=>/^([,ו]|ו|גרם|היה|היו|יצא|יצאו|גם|שניהם|שתיהן|ושניהם)$/.test(w)))k++;const m=k-j;if(!m)continue;
+    const nx=seq[k+1]&&seq[k+1].x&&O.slice(seq[k].n.at+1,seq[k+1].x.a).every(w=>w==='גרם');
+    if(m===c){for(let q=0;q<c;q++)if(comp(seq[i+q].x.f,seq[j+1+q].n))got.push([seq[i+q].x,seq[j+1+q].n]);for(let q=i;q<=k;q++)seq[q].done=1}
+    else if(m===1&&!nx&&c===2&&/^ו/.test(O[seq[j].x.a])&&SC[seq[i].x.f]&&SC[seq[j].x.f]&&!(seq[i-1]&&seq[i-1].n&&!seq[i-1].done&&cost(seq[i].x,seq[i-1].n)<3)){const n=seq[k].n;if(has('שניהם|שתיהן|ושניהם|גם וגם',seq[j].x.b+1,n.at+3)){got.push([seq[i].x,n],[seq[j].x,n]);for(let q=i;q<=k;q++)seq[q].done=1}}}
+  {const s=seq.filter(y=>!y.done),n=s.length,best=new Array(n+1).fill(0),how=new Array(n+1).fill(0);for(let i=1;i<=n;i++){best[i]=best[i-1];how[i]=0;if(i>1){const a=s[i-2],b=s[i-1],x=a.x||b.x,m=a.n||b.n;if(x&&m&&(a.x?!b.x:true)&&comp(x.f,m)){const c=cost(x,m);if(c<7&&best[i-2]+10-c>best[i]){best[i]=best[i-2]+10-c;how[i]=1}}}}
+    for(let i=n;i>0;)if(how[i]){const a=s[i-2],b=s[i-1];got.push([a.x||b.x,a.n||b.n]);i-=2}else i--}
+  // "90 לא רגע...": taken back and never said again clearly, so nothing is filled
+  const back=e=>/^(?:(?:\.|,|אה|אממ|אוי|גרם|קילו|שעות|צעדים) ?)*(?:לא רגע|רגע|סליחה(?! על)|בעצם|טעות|טעיתי|תיקון|לא לא|לא זה|אופס|לא נכון)(?= )/.test(O.slice(e+1,e+6).join(' ')+' ');
+  const C={};for(const [x,n] of got){let val=n.v;if(x.f==='steps'&&n.dot)val=n.dot;
+    (C[x.f]=C[x.f]||[]).push({v:val,a:Math.min(x.a,n.at),b:Math.max(x.b,n.at),n,x,t:has('סהכ|הגעתי|סיכום|יוצא',Math.min(x.a,n.at)-4,n.at)})}
+  for(const f in C){const a=C[f].sort((p,q)=>p.a-q.a);let r=a[0];if(a.length>1){for(let i=1;i<a.length;i++){if(a[i].v===r.v)continue;const g=O.slice(r.b+1,a[i].n.at+1);if(g.some(w=>STR.test(w))||/(^| )לא( |$)/.test(O.slice(r.b+1,a[i].b).join(' '))&&g.length<10||a[i].t&&!r.t||/(כמו|בערך|איזה|בסביבות)/.test(O.slice(r.a-2<0?0:r.a-2,r.b+1).join(' ')))r=a[i];else{r=null;break}}}
+    if(!r||back(r.n.at))continue;v[f]=String(r.v)}
+  {const w=find('(?:תרשום|תרשמי|תכתוב|תכתבי|קח|תיקח) את ה(?:ראשון|ראשונה)')[0];if(w&&!C.weight){const q=N.filter(n=>n.v>=30&&n.v<=250&&n.at<w.a&&n.dec);if(q.length)v.weight=String(q[0].v)}else if(w&&C.weight)v.weight=String(C.weight[0].v)}
+  // "כרגע אני על 79.8", "היום אני 80.3 קילו"
+  if(!v.weight)for(const m of find('ו?(?:אני|אני עצמי|אנחנו|נמצא|נמצאת|עומד|עומדת) (?:היום |כרגע |עכשיו )?(?:על |עם |ב )?#\\d+')){const n=N.find(n=>n.at===m.b);if(n&&!n.ex&&!n.used&&!n.x&&n.v>=35&&n.v<=250&&!has(EXR,m.a-4,m.b)&&(n.u==='kg'||O[m.b-1]==='על'||n.dec&&!n.u&&!/^(ב|מעלות|על)$/.test(O[m.b+1]||''))){v.weight=String(n.v)}}
+  if(v.weight&&cx.lastWeight&&Math.abs(+v.weight-cx.lastWeight)>cx.lastWeight*.12)delete v.weight; // a slip of the recognition (803, 60 for 80): not taken
+  // ---- answers in words ----
+  const MOD='די|יחסית|קצת|לא|פחות|כמעט|אולי|ככה|בערך|ולא|לא כל כך|חצי|אמור|צריך';
+  const word=(re,map,span)=>{let out=null;for(const x of find(re)){if(off2(x.a)||x.a&&/^(לא|אתמול)$/.test(O[x.a-1]))continue;const e=Math.min(L,x.b+1+(span||5));let stop=e;for(let i=x.b+1;i<e;i++)if(O[i]==='.'&&i>x.b+1||busy[i]||i>x.b+1&&has('ו?ש?[בלה]?ה?(?:עיכול|תיאבון|עייפות|אימון|אירובי|סימני|שינה|ישנתי)',i,i+1)){stop=i;break}
+      const g=O.slice(x.b+1,stop);let val=null;for(let i=0;i<g.length;i++){if(/^(אתמול|שלשום)$/.test(g[i]))break;const w=g[i].replace(/^ו(?=גבוה|נמוך|בינוני)/,'');let hit=null;for(const k in map)if(new RegExp('^(?:'+map[k]+')$').test(w)||new RegExp('^(?:'+map[k]+')$').test(w+' '+(g[i+1]||''))){hit=k;break}if(hit==null)continue;const b=g.slice(Math.max(0,i-2),i).join(' ');if(new RegExp('(?:^| )(?:'+MOD+')$').test(b)){if(/(?:^| )לא$/.test(b)&&val!=null){if(val===hit)val=null}continue}
+        if(/^(מאוד|יותר|מדי)$/.test(g[i+1]||'')&&/^(טוב)$/.test(w)){continue}
+        if(val!=null&&val!==hit&&!g.slice(0,i).some(w=>STR.test(w)||w==='לא'))continue;val=hit}
+      if(val!=null){out=val}}return out};
+  const put=(f,x)=>{if(x!=null&&v[f]==null)v[f]=x};
+  put('digestion',word('ו?[בה]?ה?עיכול(?: שלי)?',{מצוין:'מצוין|מעולה|מושלם',טוב:'טוב|תקין|סבבה',בסדר:'בסדר',גרוע:'גרוע|על הפנים|זוועה|נורא|חרא'}));
+  put('appetite',word('ו?[בה]?ה?תיאבון(?: שלי)?',{גבוה:'גבוהה?|מוגבר',בינוני:'בינונית?|רגיל',נמוך:'נמוך|נמוכה|ירוד|אפס|#\\d+'}));
+  if(v.appetite==='נמוך'&&/תיאבון #(\d+)/.test(S)&&!/תיאבון[^.]*(נמוך|נמוכה|ירוד|אפס)/.test(S)){const n=N[+/תיאבון #(\d+)/.exec(S)[1]];if(n.v!==0)delete v.appetite}
+  if(find('(?:אין|בלי|לא היה|איבדתי)(?: לי)?(?: שום| את)? ה?תיאבון').some(x=>!off2(x.a)))put('appetite','נמוך');
+  put('fatigue',word('ו?[בה]?ה?עייפות ה?שרירים|ו?ה?עייפות של ה?שרירים|ו?ה?שרירים|ו?ה?עייפות שריר(?:ית)?|ו?ה?עייפות',{גבוהה:'גבוהה?|גבוהים',בינונית:'בינונית?',נמוכה:'נמוך|נמוכה|נמוכים'}));
+  // the word that the form itself prints for 1 and for 5
+  const endw=(f,re,one,five,sp)=>{if(v[f]!=null)return;let r=null;for(const x of find(re)){if(off2(x.a))continue;const q=O.slice(x.b+1,x.b+1+(sp||3)),s=' '+q.join(' ')+' ';const m=new RegExp('^ (?:,|היום|היה|הייתה|היתה|שלי|הבוקר|ממש|פשוט|אימון|אחי|בלילה)*(?: ?(?:היה|הייתה|היתה|היום|ממש|פשוט|,))* ?(?:('+one+')|('+five+'))(?= )(?! מ(?:דכא|עט))').exec(s);if(m)r=m[1]?'1':'5'}if(r)v[f]=r};
+  endw('sleepQ','ו?ה?איכות ה?שינה|ו?ישנתי|ו?ה?שינה','גרועה|גרוע|מזעזע|זוועה','מצוינת|מצוין');
+  {const q=An.find(x=>x.f==='sleepQ'&&/איכות$/.test(x.t));if(q&&v.sleepQ==null){const w=O[q.b+1];if(/^מצוינת$/.test(w))v.sleepQ='5';else if(w==='גרועה')v.sleepQ='1'}const t=An.find(x=>x.f==='tquality'&&/איכות$/.test(x.t));if(t&&v.tquality==null){const w=O[t.b+1];if(/^מצוינת$/.test(w))v.tquality='5';else if(w==='גרועה')v.tquality='1'}}
+  endw('tquality','ו?ה?איכות ה?אימון|ו?ה?אימון(?: שלי| כוח| רגליים| חזה| גב)?','גרועה|גרוע|זוועה','מצוינת|מצוין');
+  endw('energy','ו?[בה]?ה?אנרגי(?:ה|ות)','נמוכה מאוד|נמוכות מאוד|אפס|#0e','גבוהה מאוד|גבוהות מאוד|בשמיים');
+  if(v.energy==null)for(const m of find('ו?#\\d+ אנרגיה'))if(N[+/#(\d+)/.exec(m.t)[1]].v===0)v.energy='1';
+  endw('mindset','ו?[בה]?ה?מיינדסט|ו?ה?מוכנות ה?מנטלית','נמוך|נמוכה|נמוכים|נמוכות','גבוהה?|גבוהים|גבוהות');
+  endw('adherence','ו?ה?עמידה(?: ב(?:תזונה|תפריט))?|ו?ה?תזונה','בכלל לא|בכלל לא עמדתי|אפס','מלאה|מושלמת|במלואה');
+  if(v.adherence==null&&find('עמדתי(?: היום)? ב(?:תפריט|תזונה) (?:במלואו|במלואה|באופן מלא|ב #\\d+ אחוז)|לא עמדתי(?: היום)? (?:בכלל )?ב(?:תזונה|תפריט)(?: בכלל)').length)v.adherence=find('לא עמדתי').length?'1':/אחוז/.test(S)&&!N.some(n=>n.v===100)?undefined:'5';if(v.adherence===undefined)delete v.adherence;
+  if(v.stress==null){for(const x of find('ו?ש?(?:רגועה?|(?:לחוץ|לחוצה) (?:מאוד|בטירוף)|לחץ רגוע)')){if(off(x.a)||oth[x.a]||/^(לא|די|יחסית|קצת|פחות|יותר|פחות|הכי)$/.test(O[x.a-1]||'')||/^(יחסית|יותר|מדי|בדרך)$/.test(O[x.b+1]||'')||/^ו?(יום|ערב|בוקר|שבת|אימון|לילה)$/.test(O[x.a-1]||''))continue;v.stress=/רגוע/.test(x.t)?'1':'5'}}
+  // ---- illness ----
+  {let r=null;for(const x of find('ו?ש?(?:ל?ה?סימני ה?מחלה|סימנים של מחלה)')){if(off(x.a)||oth[x.a])continue;const b=O.slice(Math.max(0,x.a-4),x.a).join(' '),n=O.slice(x.b+1,x.b+4).join(' ');if(/(?:^| )ו?(?:אין|בלי|ללא|לא|אפס|שום)(?: (?:לי|שום|היו|היו לי|מרגיש|מרגישה))*$/.test(b)||/^,? ?(?:אין|לא|בכלל לא|אפס|#0)(?: |$)/.test(n)&&!/^לא (?:יודע|בטוח)/.test(n))r='לא';else if(/^,? ?(?:כן|יש|קלים|קצת)(?: |$)/.test(n)||/(?:^| )ו?(?:יש|יש לי)(?: קצת)?$/.test(b))r='כן'}
+    const was=i=>past[i];if(r==null){for(const x of find('ו?ש?(?:חולה|מצונן|מצוננת|מקורר|מקוררת|צינון|שפעת|קורונה|נזלת|משתעל|משתעלת|שיעול|וירוס|הקאתי|אנגינה|חום|גרון כואב|כאב גרון|כאבי גרון|כואב לי ה?גרון)')){if(off(x.a)||oth[x.a]||/^גלי$/.test(O[x.a-1]||'')||/^(של|עם)$/.test(O[x.a-1]||'')&&oth[x.a-1])continue;const b=O.slice(Math.max(0,x.a-4),x.a).join(' ');if(/(?:^| )ו?(?:לא|אין|בלי|ללא)(?: (?:לי|אני|מרגיש|מרגישה|הייתי|שום|היה|היה לי))*$/.test(b)){r=r||(/חולה/.test(x.t)||/אין|בלי/.test(b)?'לא':r);continue}
+        if(has('אולי|חושש|חוששת|נראה|מפחד|מפחדת|ו?(?:הבן|הבת|הילד|הילדה|הילדים|הקטן|הקטנה|התינוק|בעלי|אשתי)',x.a-6,x.b+2)||has('לא בטוח|לא בטוחה|של הילד|של הילדה',x.a-3,x.b+6)||/^(בחוץ|בחדר|כבד|יום|אימים)$/.test(O[x.b+1]||''))continue;r='כן'}}
+    for(const x of find('ו?ש?(?:אני |כבר |מרגיש |מרגישה |הרגשתי )(?:לגמרי )?בריאה?(?: לגמרי)?'))if(!off(x.a)&&!/(אוכל|אכלתי)/.test(O[x.a-1]||''))r='לא';
+    if(r)v.sick=r}
+  // ---- a message meant for the coach ----
+  const nts=[];{const out=[];for(const x of find('ו?(?:הערה למאמן|הערה ל מאמן|הערה|שאלה למאמן|(?:תגיד|תגידי|תגידו|תמסור|תמסרי|תמסרו|תכתוב|תכתבי|תכתבו|תרשום|תרשמי|תעדכן|תעדכני|תעדכנו|תשאל|תשאלי|תזכיר|תזכירי|תעביר|תעבירי|תעבירו|לציין|להגיד|לומר|למסור|לעדכן)(?: בבקשה)? ל(?:מאמן|מאמנת|עומרי|ו|ה)(?: שלי)?|(?:תגיד|תגידי) לעומרי|חשוב (?:לי )?שתדע|(?:רציתי|רוצה) (?:להגיד|לומר|לספר) לך|(?:אני )?רוצה שתדע|בהערות(?: תכתוב| תרשום)?|הודעה למאמן)')){if(out.length&&x.a<out[out.length-1].b)continue;let e=x.b+1;while(O[e]===','||/^(ש|את|זה|כי)$/.test(O[e]||'')&&e<x.b+3)e++;let z=e;while(z<L&&z<e+45&&O[z]!=='.'){
+        if(z>e+1){const an=An.find(k=>k.a===z&&got.some(g=>g[0]===k));const gn=N.find(n=>n.at===z&&got.some(g=>g[1]===n&&g[0].a>z));if(an||gn||/^ו?(עיכול|תיאבון|עייפות|ישנתי)$/.test(O[z])&&!/^(ה|של)$/.test(O[z-1])||O[z]==='ודבר'||/^ו?ה?אימון$/.test(O[z])&&/^(היה )?(מלא|חלקי)/.test(O.slice(z+1,z+3).join(' ')))break}z++}
+      const t=clean(say(e,z)).replace(/^ש(?=[א-ת]{3})(?!ל|ב|מ|ע|נ|ק|ת|י|ו|א[לו]|ה[יו])/,'').replace(/^שאני /,'אני ').replace(/^שה/,'ה').replace(/ (?:ו|ודבר|גם|אז|ואז|ו ?ה?)$/,'');if(t.split(' ').length>=2)(out.push({a:x.a,b:z,t}),nts.push({a:x.a,b:z}))}
+    if(out.length)v.notes=out.map(x=>x.t).join('. ').slice(0,600)}
+  // ---- was there a workout ----
+  {const M='(?:כתפיים|כתף|חזה|גב|ידיים|יד|רגליים|בטן|תאומים|מתח|סקוו?אט|סקוואטים|דדליפט|לחיצת|לחיצות|פולי|חתירה|פשיטת|פשיטות|פשיטה|כפיפת|כפיפות|כפיפה|תרגילים|תרגיל|סט|סטים|אחורית|קדמית|אחורי|קדמי|טרייספס|בייספס|ישבן|היפ|מכרעים|פרפר|הרחקות|סופרסט|ירכיים|שוקיים|מקבילים|טראסט|ירך|חזרות|לאנג|לאנגים|עכוז|משקולות|התרגיל|מכונה|האחרונים|האחרון|פלאנק|גלוטס|המסטרינג|שכיבות|סמיכה|תרגילי|דחיפה|מכונת|עליון|תחתון|זוקפים|טרפז|סקוואטים|לחיצה|משיכה|משיכות|היפטראסט|קרש)',mre=new RegExp('^ו?ש?[בלמה]?ה?'+M+'$');
+    const ev=[];const add=(re,val,w,chk)=>{for(const x of find(re)){if(past[x.a]||fut[x.a]||goal[x.a]&&val!=='לא'||chk&&!chk(x))continue;ev.push({a:x.a,b:x.b,val,w})}};
+    const NP='ו?ש?';
+    add(NP+'(?:ב?יום ה?מנוחה|יום של מנוחה|(?:היום|זה) מנוחה|מנוחה היום|יום חופש מאימון|יום מנוחת)','יום מנוחה',3,x=>!/^(לא|אחרי|לפני|לקראת|בלי)$/.test(O[x.a-1]||'')&&!(/^(אבל|ו|אז)$/.test(O[x.a-1]||'')&&false)&&!/^(לא נכון|לא)$/.test(O.slice(x.b+2,x.b+4).join(' '))&&!(has('אמור|אמורה|במקום',x.a-5,x.a)));
+    add(NP+'ה?אימון(?: [א-ת]+){0,4}? (?:היה )?(?:מלא|מלאה|במלואו|מושלם|עד ה?סוף|כולו)|(?:מלא|במלואו) אימון','מלא',2,x=>{const g=O.slice(x.a+1,x.b).join(' ');return!/(^| )(לא|חצי|כמעט|אירובי|חלקי|אבל|רק|של|היום לא)( |$)/.test(g)&&!/^(לא|חצי|כמעט|איזה)$/.test(O[x.a-1]||'')&&!(/מלא$/.test(S.slice(P[x.a],P[x.b]+O[x.b].length))&&/^(אנשים|אנרגיה|זיעה|מים|צעדים|דברים)$/.test(O[x.b+1]||''))});
+    add(NP+'(?:התאמנתי|אימון) (?:כרגיל|לפי התוכנית)|'+NP+'(?:עשיתי|סיימתי|גמרתי|השלמתי|ביצעתי|הצלחתי לסיים|נתתי)(?: היום)? (?:את )?(?:כל ה?אימון|הכל|כל ה?סטים|כל ה?תרגילים|כל ה?תוכנית|כל מה שכתוב|האימון (?:עד הסוף|במלואו|כולו)|את הכל|כל שאר האימון|(?:את )?כל ה?סטים|את כל ה?תרגילים|את כל ה?תוכנית|התוכנית המלאה|פול באדי מההתחלה עד הסוף)|'+NP+'(?:(?:את )?הכל לפי התוכנית|(?:את )?כל ה?(?:תוכנית|אימון)|ו?עשיתי (?:את כולו|אותו (?:מלא|במלואו|כולו|עד הסוף))|ה?אימון(?: [א-ת]+){0,3} עשיתי(?: [א-ת]+){0,3} מלא|מלא מלא|כל ה?תרגילים עד ה?סוף|ה?אימון הכוח כולו)','מלא',2,x=>{const t=S.slice(P[x.a]);if(/^(לא|כמעט)$/.test(O[x.a-1]||''))return false;if(/^ו?ש?עשיתי(?: היום)? (?:את )?הכל /.test(t)&&!find(TR,Math.max(0,x.a-14),Math.min(L,x.b+10)).length)return false;return!/^(חוץ|מלבד|למעט|בלי|כמעט|פרט)$/.test(O[x.b+1]||'')});
+    add(NP+'ה?אימון(?: [א-ת]+){0,3}? (?:היה )?(?:חלקי|חצי|לא מלא|לא שלם)|(?:חצי|חלק|רוב) (?:מהאימון|מה אימון)|חצי אימון|אימון חצי כוח|(?:היה |יצא |זה |אז )חלקי|חלקי היום|חלקי כי|לא סיימתי(?: את)? (?:ה?אימון|הכל)|לא השלמתי(?: את)? (?:ה?אימון|הכל)|(?:הפסקתי|קטעתי|עצרתי)(?: את)? ?(?:ה?אימון )?(?:באמצע)','חלקי',4,x=>!/^(לא|מתפריט)$/.test(O[x.a-1]||''));
+    add(NP+'(?:לא התאמנתי|בלי אימון|ללא אימון|אין אימון|לא היה(?: לי)?(?: היום)? אימון|לא (?:עשיתי|הלכתי|הגעתי|הספקתי|יצא לי|הייתי)(?: היום| ללכת| להגיע| לעשות| את| ל| לא)* [לבה]?ה?(?:אימון|מכון|אימון כוח|התאמן|להתאמן)|לא הצלחתי (?:להתאמן|להגיע למכון|להגיע לאימון|ללכת למכון)|(?:פספסתי|הברזתי|ויתרתי|דילגתי)(?: היום)?(?: על| את| מ| ל| ב)? ?ה?מ?ה?אימון|אימון(?: כוח| היום)? (?:לא|אין)(?: עשיתי| היה)?|לא לאימון|לא בא לי להתאמן|לא מתאמנת?|ל(?:ה)?(?:אימון|מכון) לא (?:הלכתי|הגעתי|הספקתי|יצאתי)|ה?אימון (?:יידחה|נדחה|התבטל|בוטל)|לא היה(?: לי| בי)? (?:כוח|חשק|זמן|מצב רוח)(?: ללכת| להגיע)? ל(?:אימון|מכון)|הברזתי מהמכון|על ה?אימון (?:ויתרתי|דילגתי|הברזתי)|(?:את )?ה?אימון דחיתי|מכון דילגתי|את ה?אימון(?: שלך| של היום)? לא עשיתי|ביטלתי(?: את)? ה?אימון|ה?אימון(?: [א-ת]+)? לא (?:קרה|התקיים|היה|עשיתי|יצא))','לא',3,x=>{const t=O.slice(x.a,x.b+1).join(' ');if(/^(מלא|שלם|טוב|רע|משהו|קל|פשוט|נורא|הכי|כזה|ממש|הלך|ארוך)$/.test(O[x.b+1]||''))return false;if(/אימון (לא|אין)$/.test(t)&&/^(היה|יצא|הייתי)$/.test(O[x.b+1]||'')&&/^(טוב|משהו|מלא|קל|הכי|רע)$/.test(O[x.b+2]||''))return false;if(/(עשיתי|הספקתי)[^.]*אימון/.test(t)&&/^(עד|במלואו|המלא|כמו|בטן|אירובי|ידיים|חזה|של)$/.test(O[x.b+1]||''))return false;if(/^אימון/.test(O[x.b])&&O[x.b+1]==='אירובי')return false;return true});
+    for(const x of find('(?:אז |אבל )?(?:ביטלתי|הברזתי|ויתרתי)'))if(!past[x.a]&&!fut[x.a]&&!/^(על|את|מ)$/.test(O[x.b+1]||'')&&find('ה?אימון היה אמור|ה?אימון (?:היה )?(?:מתוכנן|ב)',Math.max(0,x.a-9),x.a).length)ev.push({a:x.a,b:x.b,val:'לא',w:3});
+    // what was left out: a missing part makes the workout partial
+    const LO=NP+'(?:לא (?:עשיתי|הספקתי|הגעתי|סיימתי|השלמתי|ביצעתי|הצלחתי)(?: לעשות| לסיים| להגיע| את)*|דילגתי(?: היום)? על|ויתרתי(?: היום)? על|(?:חוץ|מלבד|למעט|פרט|חסר(?:ו|ה)?)(?: לי)?|בלי(?: את)?|הורדתי(?: את)?|השמטתי(?: את)?|הברזתי|הפסקתי ב|עצרתי ב|נשאר לי|נשארו לי)';
+    let part=null;const whyAt=y=>{if(/^(היום|בסוף|בכלל)$/.test(O[y]||''))y++;if(O[y]===',')y++;if(!/^(כי|בגלל|מכיוון|מאחר|עקב|מפאת)$/.test(O[y]||''))return'';const w0=O[y]==='כי'?y+1:y;let z=w0;while(z<L&&z<w0+12&&O[z]!=='.'&&O[z]!==','&&!busy[z]&&!/^#/.test(O[z])&&!/^ו?(איכות|עייפות|תיאבון|עיכול|אירובי|אבל|ואז|מוכנות)$/.test(O[z]))z++;return clean(say(w0,z)).replace(/ (?:עם|ו|ב|אז|גם|היה|היום|ה)$/,'')};
+    for(const x of find('ו?(?:את |ל(?=[א-ת]{3}))(?:[א-ת]+ ){1,5}?לא (?:עשיתי|הספקתי|הצלחתי|סיימתי|גמרתי|השלמתי|הגעתי)|ו?על (?:[א-ת]+ ){1,4}?(?:דילגתי|ויתרתי)')){if(past[x.a]||fut[x.a])continue;let e=x.a;const on=/^ו?על$/.test(O[x.a]);if(!on&&!/^ו?את$/.test(O[x.a])){if(!/^(הגעתי|הספקתי)$/.test(O[x.b]))continue;O[x.a]==='ל'||0}while(!(on?/^(דילגתי|ויתרתי)$/:/^לא$/).test(O[e]))e++;const k0=/^ו?(את|על)$/.test(O[x.a])?x.a+1:x.a,g=O.slice(k0,e);if(!g.some(w=>mre.test(w))||/^ו?ל?ה?(אימון|אירובי|מכון)$/.test(g[0]))continue;const what=clean(say(k0,e)).replace(/^ו?ל(?=[א-ת]{3})/,'');if(part)part.what+=', '+what;else part={what,why:whyAt(x.b+1),a:x.a}}
+    for(const x of find(LO)){if(past[x.a]||fut[x.a]||goal[x.a]||nts.some(n=>x.a>=n.a&&x.a<n.b))continue;let e=x.b+1;if(O[e]==='ל'||O[e]==='את'||O[e]==='ב')e++;let s0=e,end=e;
+      while(end<L&&end<s0+9&&!/^([.,]|כי|בגלל|מפאת|מכיוון|מאחר|עקב|אבל|אז|ויצאתי|אחרי|ואז|איכות|ואיכות|משקל|צעדים|היום|בסוף|בגלל|ולא|והלכתי|מיינדסט|מה|פשוט|נגמר|סגרו|נתפס|לחץ|אנרגיה)$/.test(O[end])&&!busy[end]&&!/^#/.test(O[end]))end++;if(O[end]==='ולא'&&0)end++;
+      const g=O.slice(s0,end);if(!g.length||/^(מזה|רק|כלום)$/.test(g[0])||!g.some((w,i)=>mre.test(w)&&i<5))continue;if(/^ו?ש?[הלב]?(אימון|אירובי|המכון)$/.test(g[0])&&!/^ה?אימון$/.test(g[0]))continue;if(/^ו?ש?[הל]?אימון$/.test(g[0])||part&&x.a>=part.a&&/^(כי|בגלל|בכלל)$/.test(g[0]))continue;if(/^(חוץ|מלבד|למעט|פרט)/.test(x.t)&&/^מ[א-ת]{3}/.test(R[s0])||/^הברזתי/.test(x.t)&&/^מ/.test(R[s0]))R[s0]=R[s0].slice(1);
+      const why=whyAt(end);
+      const what=clean(say(s0,end)).replace(/^(?:את |ה?על )/,'').replace(/ (?:ה|ו|היום|של|גם)$/,'');if(part){part.what+=', '+what;part.why=part.why||why}else part={what,why,a:x.a}}
+    if(part&&(ev.some(e=>/מלא|חלקי/.test(e.val))||find(TR).some(y=>!past[y.a]&&!fut[y.a])||find(EXR).length)){const nt=ev.some(e=>e.val==='לא'||e.val==='יום מנוחה');if(!nt||ev.some(e=>e.val==='חלקי'))ev.push({a:part.a,b:part.a,val:'חלקי',w:4})}
+    let r=null;if(ev.length){const has1=x=>ev.some(e=>e.val===x),lastOf=x=>Math.max(...ev.filter(e=>e.val===x).map(e=>e.a));const did=has1('מלא')||has1('חלקי'),not=has1('לא')||has1('יום מנוחה');
+      if(did&&not){const d=Math.max(has1('מלא')?lastOf('מלא'):-1,has1('חלקי')?lastOf('חלקי'):-1),n=Math.max(has1('לא')?lastOf('לא'):-1,has1('יום מנוחה')?lastOf('יום מנוחה'):-1),lo=Math.min(d,n),hi=Math.max(d,n);if(O.slice(lo,hi).some(w=>STR.test(w))||/לא נכון/.test(O.slice(lo,hi).join(' '))||d>n&&/(^| )(אבל|אחר כך|בערב|בסוף|בכל זאת)( |$)/.test(O.slice(n,d).join(' ')))r=d>n?(has1('חלקי')&&lastOf('חלקי')>=(has1('מלא')?lastOf('מלא'):-1)?'חלקי':'מלא'):(has1('יום מנוחה')?'יום מנוחה':'לא');else r=null}
+      else if(did)r=has1('חלקי')?(has1('מלא')&&lastOf('מלא')>lastOf('חלקי')&&O.slice(lastOf('חלקי'),lastOf('מלא')).some(w=>STR.test(w))?'מלא':'חלקי'):'מלא';
+      else if(not){if(has1('לא')&&has1('יום מנוחה')&&has('אמור|אמורה|במקום',0,L))r=null;else r=has1('יום מנוחה')?'יום מנוחה':'לא'}}
+    if(r)v.trained=r;if(r==='חלקי'&&part){if(part.what)v.partWhat=part.what.slice(0,120);if(part.why)v.partWhy=part.why.slice(0,160)}
+    if(r==='לא'||r==='יום מנוחה'){delete v.tquality;if(!cx.mindAlways)delete v.mindset}}
+  return{v}}
+const ANY='ו?ש?[בלה]?ה?(?:תזונה|איכות|מיינדסט|מוכנות|לחץ|אנרגיה|חלבון|פחמימות|פחמימה|שומן|צעדים|משקל|שעות|ישנתי)';
+return{parse,_read:read}})();
+// VOICE begin (Jan 2): the daily log by voice. Built by coach-site/voice-log/voice_patch.py; the reader of the words is VLP above
+// On the phone only: the words stay in this page's memory until the sheet is done, and what reaches the database is the same answers a client types.
+// iPhone: the microphone of its own keyboard (the browser's recognition doesn't work in an app opened from the home screen). Elsewhere: the browser's recognition, and the same text box when it can't.
+const VL=(()=>{'use strict';
+const ua=navigator.userAgent||'',IOS=/iPhone|iPad|iPod/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1,SR=()=>IOS?null:window.SpeechRecognition||window.webkitSpeechRecognition||null;
+const X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
+let el=null,st=null,keep=null,rec=null,live='',on=false,quiet=0,wd=0,pT=0,busy=false,backTo=null;
+const Q=k=>QS.find(q=>q[1]===k),fields=()=>QS.filter(q=>q[0]!=='sec').map(q=>q[1]);
+const shown=(k,x)=>k==='steps'?fmtN(stepsN(x)):String(x);
+const same=(k,a,b)=>Q(k)[0]==='num'&&num(a)!=null&&num(b)!=null?(k==='steps'?stepsN(a)===stepsN(b):num(a)===num(b)):dNorm(a)===dNorm(b);
+function lastW(){const a=Object.keys(S.daily||{}).filter(d=>d!==st.date&&d>=addDays(st.date,-45)&&d<=addDays(st.date,45)&&num(S.daily[d]?.weight)!=null).sort();return a.length?num(S.daily[a[a.length-1]].weight):null}
+// each recording is read by itself, and what was said later wins
+function readAll(){const v={};for(const p of String(st.text).split('\n')){if(!p.trim())continue;const r=VLP.parse(p,{lastWeight:lastW(),mindAlways:applies('mindset',{})}).v;for(const k in r)v[k]=k==='notes'&&v.notes?v.notes+'. '+r[k]:r[k]}
+  for(const k in v){const q=Q(k);if(!q||q[0]==='num'&&(noNum(v[k])||dOut(k,v[k])))delete v[k]} // the same limits as typing
+  return v}
+// what will be written: what was heard, over it what the client fixed here, without what the client took off
+function vals(){const v={...st.v};for(const k of st.cut)delete v[k];for(const k in st.fix)if(dNorm(st.fix[k])!=='')v[k]=st.fix[k];else delete v[k];return v}
+const merged=()=>({...(S.dailyDraft||{}),...vals()});
+const needTr=()=>{const v=vals(),m=merged();return!didTrain(m)&&(v.tquality!=null||v.mindset!=null&&!applies('mindset',m))&&dNorm(m.trained)===''};
+function rows(){const v=vals(),m=merged(),d=S.dailyDraft||{},L=[];if(needTr()||st.ask&&dNorm(m.trained)===''){st.ask=1;L.push({k:'trained',need:1})}
+  for(const k of fields()){if(v[k]==null&&!(st.open===k||k in st.fix))continue;if(!applies(k,m)&&!(needTr()&&TRAIN_ONLY.includes(k)))continue;if(L.some(x=>x.k===k))continue;
+    const was=dNorm(d[k]);if(v[k]!=null&&was!==''&&same(k,d[k],v[k])&&!(k in st.fix)&&st.open!==k){L.push({k,x:v[k],eq:1});continue}L.push({k,x:v[k],was:was!==''&&v[k]!=null&&!same(k,d[k],v[k])?d[k]:null})}return L}
+function editor(k,x){const q=Q(k),lab=esc(dLab(q));if(q[0]==='num')return'<input type="text" inputmode="decimal" dir="ltr" data-vin="'+k+'" aria-label="'+lab+'" value="'+esc(x??'')+'">';
+  if(q[0]==='text'||q[0]==='area')return'<input type="text" data-vin="'+k+'" aria-label="'+lab+'" value="'+esc(x??'')+'">';
+  return'<div class="seg" role="group" aria-label="'+lab+'">'+(q[0]==='scale'?['1','2','3','4','5']:q[3]).map(o=>'<button type="button" data-vset="'+k+'" data-v="'+esc(o)+'" aria-pressed="'+(String(x)===o)+'">'+esc(o)+'</button>').join('')+'</div>'+(q[0]==='scale'?'<div class="scale-l"><span>1 = '+esc(q[3])+'</span><span>5 = '+esc(q[4])+'</span></div>':'')}
+const bad=k=>{const q=Q(k),x=vals()[k];if(!q||q[0]!=='num'||x==null)return'';return noNum(x)?'צריך מספר, למשל '+(DB_EX[k]||'7'):dOut(k,x)?'צריך מספר '+rTxt(RLIM['daily.'+k]):''};
+function draw(){if(!el||!st)return;const L=rows(),n=L.filter(r=>!r.eq&&r.x!=null).length,m=merged(),box=el.querySelector('#vlr');
+  const miss=L.length?fields().filter(k=>dReq(k,m)&&dNorm(m[k])===''&&!L.some(r=>r.k===k)):[];
+  const h=L.map(r=>{const q=Q(r.k),lab=esc(dLab(q)),op=st.open===r.k||r.need,er=bad(r.k);
+    return'<div class="vlrow'+(op?' op':'')+(r.need?' need':'')+'"><div class="vll"><button type="button" class="vlv" data-vopen="'+r.k+'" aria-expanded="'+op+'"><span>'+lab+'</span><b'+(q[0]==='num'?' class="num"':'')+'>'+(r.x!=null?esc(shown(r.k,r.x)):'')+'</b>'+(r.was!=null?'<small>במקום '+esc(shown(r.k,r.was))+'</small>':r.eq?'<small>כבר רשום</small>':'')+'</button>'+(r.need?'':'<button type="button" class="vlx" data-vcut="'+r.k+'" aria-label="להוריד: '+lab+'">'+X+'</button>')+'</div>'+(op?'<div class="vle">'+editor(r.k,r.x)+(er?'<div class="nbad small" role="alert">'+esc(er)+'</div>':'')+'</div>':er?'<div class="nbad small" role="alert">'+esc(er)+'</div>':'')+'</div>'}).join('')+
+    (miss.length?'<div class="vlm"><span>לא נאמר או לא הובן:</span>'+miss.map(k=>'<button type="button" class="chip" data-vopen="'+k+'">'+esc(dLab(Q(k)))+'</button>').join('')+'</div>':'');
+  if(box._t!==h){const a=document.activeElement,k=a&&a.dataset?a.dataset.vin:null,c=k?a.selectionStart:0;box.innerHTML=box._t=h;if(k){const i=box.querySelector('[data-vin="'+k+'"]');if(i){i.focus({preventScroll:true});try{i.setSelectionRange(c,c)}catch{}}}}
+  const ok=el.querySelector('#vlok');ok.hidden=!n;ok.disabled=busy||on;ok.textContent=busy?'שומר…':'אישור ושמירה';
+  const no=el.querySelector('#vlno');no.hidden=!!L.length||on||!st.text.trim()}
+function paint(){if(!el)return;const s=!!SR()&&!st.typing;el.classList.toggle('on',on);el.classList.toggle('sp',s);const b=el.querySelector('#vlmic');b.hidden=!s;b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'סיימתי':st.text.trim()?'להוסיף בדיבור':'לדבר';
+  const t=el.querySelector('#vlt');t.hidden=s&&!st.text.trim()&&!on;t.readOnly=on;t.placeholder=s?'מקשיב…':'למשל: ישנתי 7 וחצי שעות, משקל 80.3, אימון מלא, איכות אימון 4';
+  el.querySelector('#vlh').hidden=s||st.nt||!!st.text.trim();
+  el.querySelector('#vlg').textContent=s?'ההקלטה עוברת ל-Google לתמלול. ביומן נשמר רק מה שאישרת.':IOS?'ההכתבה היא של Apple. ביומן נשמר רק מה שאישרת.':'ההכתבה היא של המקלדת בטלפון. ביומן נשמר רק מה שאישרת.';
+  const k=el.querySelector('#vlk');k.hidden=!s||on||!!st.text.trim();draw()}
+const note=t=>{const n=el&&el.querySelector('#vln');if(n){n.textContent=t||'';n.hidden=!t;st.nt=!!t}};
+function setText(t){st.text=t;const a=el.querySelector('#vlt');if(a.value!==t)a.value=t;grow();a.scrollTop=a.scrollHeight}
+function grow(){const a=el.querySelector('#vlt');a.style.height='auto';a.style.height=Math.min(a.scrollHeight+2,(window.visualViewport?.height||innerHeight)*.28)+'px'}
+function reread(){clearTimeout(pT);st.v=readAll();
+  // a field that was taken off or fixed here, and then said again in a new recording, follows the new words
+  draw()}
+function toText(msg){stop(true);st.typing=true;note(msg);paint();const a=el.querySelector('#vlt');a.hidden=false;if(!IOS||!msg)a.focus({preventScroll:true})}
+// ---- the browser's recognition: short sessions one after the other until the client is done (one long session repeats words on some Android phones) ----
+function start(){const R=SR();if(on||!R||busy)return;if(navigator.onLine===false){toText('אין חיבור כרגע. אפשר לכתוב כאן.');return}
+  store.set('vlok',1);on=true;quiet=0;live='';st.base=st.text.trim()?st.text.replace(/\s+$/,'')+'\n':'';st.said='';note('');paint();run(R)}
+function run(R){let got='',alive=false;const r=new R(),me=r;rec=r;r.lang='he-IL';r.continuous=false;r.interimResults=true;r.maxAlternatives=1;
+  clearTimeout(wd);wd=setTimeout(()=>{if(rec===me&&!alive){try{r.abort()}catch{}toText('ההקלטה לא נפתחה כאן. אפשר להכתיב מהמיקרופון של המקלדת, או לכתוב.')}},6000);
+  r.onstart=r.onaudiostart=()=>{alive=true;clearTimeout(wd)};
+  r.onresult=e=>{if(rec!==me)return;alive=true;let t='';for(let i=0;i<e.results.length;i++){const x=(e.results[i][0].transcript||'').trim();if(!x)continue;t=t&&x.startsWith(t)?x:(t?t+' ':'')+x}got=t;quiet=0;setText(st.base+[st.said,got].filter(Boolean).join(' '))};
+  r.onerror=e=>{if(rec!==me)return;alive=true;clearTimeout(wd);const c=e.error;if(c==='no-speech'||c==='aborted')return;rec=null;done(got);
+    toText(c==='not-allowed'||c==='service-not-allowed'?'אין גישה למיקרופון. אפשר להכתיב מהמיקרופון של המקלדת, או לכתוב.':c==='network'?'אין חיבור לתמלול. מה שכבר נאמר נשאר, ואפשר להמשיך בכתיבה.':c==='audio-capture'?'המיקרופון תפוס או לא נמצא. אפשר לכתוב כאן.':'התמלול לא עובד כאן. אפשר להכתיב מהמיקרופון של המקלדת, או לכתוב.')};
+  r.onend=()=>{if(rec!==me)return;clearTimeout(wd);if(got)st.said=[st.said,got].filter(Boolean).join(' ');else quiet++;rec=null;
+    if(on&&quiet<2&&!document.hidden&&el&&!el.hidden){setTimeout(()=>{if(on&&!rec)try{run(R)}catch{stop()}},60);return}stop()};
+  try{r.start()}catch{rec=null;toText('ההקלטה לא נפתחה כאן. אפשר לכתוב.')}}
+function done(got){if(got&&st)st.said=[st.said,got].filter(Boolean).join(' ')}
+function stop(hard){clearTimeout(wd);const r=rec,was=on;on=false;if(r&&!hard){const t=setTimeout(()=>{if(rec===r)rec=null;try{r.abort()}catch{}},2500);const o=r.onend;r.onend=()=>{clearTimeout(t);o&&o();if(st&&el&&!el.hidden){reread();paint()}};try{r.stop()}catch{}}else{rec=null;if(r)try{r.abort()}catch{}}
+  if(!was&&!hard)return;if(st&&el&&!el.hidden){fresh();reread();paint();if(was&&!hard&&!st.text.trim())note('לא שמעתי כלום. אפשר לנסות שוב.')}}
+// after a new recording its words win over what was fixed or taken off before
+function fresh(){if(!st.said)return;const v=VLP.parse(st.said,{}).v;for(const k in v){delete st.fix[k];st.cut=st.cut.filter(x=>x!==k)}}
+// ---- the sheet ----
+function make(){el=document.createElement('div');el.id='vlw';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','vltt');
+  el.innerHTML='<div id="vls"><div class="vlh"><h2 id="vltt"></h2><button type="button" id="vlc" aria-label="סגירה">'+X+'</button></div>'+
+    '<p id="vlh">לוחצים על המיקרופון במקלדת ומדברים.</p><p id="vln" role="status" hidden></p><textarea id="vlt" rows="2" aria-label="מה שנאמר" dir="rtl" autocomplete="off"></textarea>'+
+    '<div class="vlb"><button type="button" id="vlmic">'+MIC+'<span>לדבר</span></button><button type="button" class="lnk" id="vlk">לכתוב במקום</button></div>'+
+    '<div id="vlr" aria-live="polite"></div><p id="vlno" hidden>לא הצלחתי להבין מזה תשובה ליומן. אפשר לומר למשל "משקל 80.3, ישנתי 7 שעות".</p>'+
+    '<div class="vlf"><p id="vlg"></p><button type="button" class="btn pri" id="vlok" hidden>אישור ושמירה</button></div></div>';
+  document.body.appendChild(el);
+  el.addEventListener('click',e=>{const t=e.target;if(t===el){if(!st.text.trim()&&!on)close();return}const b=t.closest('button');if(!b)return;const d=b.dataset;
+    if(b.id==='vlc'){close();return}if(busy)return;
+    if(b.id==='vlmic'){if(Date.now()-(st.tap||0)<450)return;st.tap=Date.now();on?stop():start();return}
+    if(b.id==='vlk'){toText('');return}
+    if(b.id==='vlok'){save();return}
+    if(d.vopen){st.open=st.open===d.vopen?null:d.vopen;draw();const i=el.querySelector('[data-vin="'+st.open+'"]');if(i){i.focus({preventScroll:true});i.select()}el.querySelector('.vlrow.op')?.scrollIntoView({block:'nearest'});return}
+    if(d.vcut){if(delTwice())return;const k=d.vcut;delete st.fix[k];if(!st.cut.includes(k))st.cut.push(k);if(st.open===k)st.open=null;draw();return}
+    if(d.vset){st.fix[d.vset]=d.v;st.cut=st.cut.filter(x=>x!==d.vset);st.open=null;draw();return}});
+  el.addEventListener('input',e=>{const t=e.target;if(t.id==='vlt'){st.text=t.value;grow();clearTimeout(pT);pT=setTimeout(()=>{reread();paint()},250);return}if(t.dataset.vin){st.fix[t.dataset.vin]=t.value;st.cut=st.cut.filter(x=>x!==t.dataset.vin);draw()}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.hidden){e.stopPropagation();close()}},true);
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.vin){e.preventDefault();st.open=null;e.target.blur();draw()}
+    else if(e.key==='Tab'){const f=[...el.querySelectorAll('button,textarea,input')].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}});
+  const vv=window.visualViewport;if(vv){const fit=()=>{if(el.hidden)return;el.style.top=vv.offsetTop+'px';el.style.height=vv.height+'px';el.style.bottom='auto';el.classList.toggle('low',vv.height<520);grow()};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);el._fit=fit}}
+function open(){if(!S.dailyDraft||S.tab!=='daily')return;if(!el)make();if(!el.hidden)return;const date=S.dailyDate,cid=S.cid;backTo=document.activeElement;
+  st=keep&&keep.cid===cid&&keep.date===date?keep:{cid,date,text:'',v:{},fix:{},cut:[],open:null};keep=null;st.typing=false;st.open=null;on=false;busy=false;
+  el.querySelector('#vltt').textContent=date===today()?'היום שלי':heDay(date)+' '+heDate(date);el.hidden=false;document.documentElement.classList.add('vlon');note('');const a=el.querySelector('#vlt');a.value=st.text;
+  paint();reread();grow();el._fit&&el._fit();
+  if(!SR())a.focus({preventScroll:true}); // straight from the tap, so the keyboard with its microphone opens
+  else if(store.get('vlok',0)&&!st.text.trim())start();else el.querySelector('#vlmic').focus({preventScroll:true})}
+function close(drop){if(!el||el.hidden)return;stop(true);keep=!drop&&st&&st.text.trim()?st:null;el.hidden=true;document.documentElement.classList.remove('vlon');st=null;const b=document.getElementById('vlbtn');(b||backTo)?.focus?.({preventScroll:true})}
+async function save(){if(busy||on||!st)return;const mine=st;if(S.cid!==st.cid||S.dailyDate!==st.date||!S.dailyDraft){close();return}
+  clearTimeout(pT);const b4=el.querySelector('#vlr')._t;reread();
+  if(el.querySelector('#vlr')._t!==b4){toast('משהו השתנה ביומן. כדאי להסתכל שוב ולאשר');return} // another phone saved meanwhile, or the words were just edited
+  if(needTr()){st.ask=1;draw();el.querySelector('.vlrow.need')?.scrollIntoView({block:'center'});toast('האימון היה מלא או חלקי?');return}
+  const L=rows(),e=L.find(r=>r.x!=null&&bad(r.k));if(e){st.open=e.k;draw();el.querySelector('.vlrow.op')?.scrollIntoView({block:'center'});return}
+  const v=S.dailyDraft;for(const r of L)if(r.x!=null&&!r.eq){v[r.k]=Q(r.k)[0]==='num'&&r.k==='steps'?String(stepsN(r.x)):String(r.x).trim();if(v._sug)delete v._sug[r.k]}v._edited=1;snap();
+  busy=true;draw();keepScroll(renderDaily);dMark();let ok=false;
+  // a number typed by hand before, that can't be read: the log shows it, and nothing is lost
+  if(dBad()){busy=false;close(true);return}
+  const btn=$('#dsave')||document.createElement('button');try{ok=await saveDaily(btn)}catch{}busy=false;if(st!==mine)return;
+  close(true)} // refused or no connection: the answers stay in the log as unsaved changes, and the log says so
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)stop()});
+return{open,close,_st:()=>st,btn:()=>'<button type="button" id="vlbtn" data-voice="1">'+MIC+'<span>למלא בדיבור</span></button>'}})();
+window.VL=VL;
+// VOICE end
 // ---------- CHECK-IN ----------
 function renderCheckin(){
   const m=$('#main');if(!client()){m.innerHTML='<div class="empty">טוען…</div>';return}
@@ -2813,7 +3215,7 @@ function renderCheckin(){
   const tw=weekStart(today()),back='<button type="button" class="cback" data-cback="1">› ההתקדמות שלי</button>',wn=wk===tw?'השבוע':wk===addDays(tw,-7)?'שבוע שעבר':wk===addDays(tw,-14)?'לפני שבועיים':'';
   let h='<div class="hero"><div><div class="sub">'+(wn?wn+' · ':'')+esc(heDate(wk))+' עד '+esc(heDate(addDays(wk,6)))+'</div><h1>צ\'ק אין שבועי</h1></div>'+
     '<button class="harr hprev" data-wkstep="-7" aria-label="השבוע הקודם"'+(wk<=addDays(tw,-14)?' disabled':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button class="harr hnext" data-wkstep="7" aria-label="השבוע הבא"'+(wk>=tw?' disabled':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button></div>';
-  h+=back+'<p class="small muted" style="margin:0 4px 12px">עונים בכל סדר. מה שמילאת נשאר שמור בטלפון עד השליחה, גם אם יוצאים באמצע.</p>';
+  h+=back+'<p class="small muted" style="margin:0 4px 12px">עונים בכל סדר. הכול נשמר עד השליחה.</p>';
   h+='<div class="chips ciweeks">'+[0,-7,-14].map(n=>{const w=addDays(weekStart(today()),n);return'<button class="chip" data-wk="'+w+'" aria-pressed="'+(w===wk)+'">'+(n===0?'השבוע':n===-7?'שבוע שעבר':'לפני שבועיים')+(S.checkins[w]?'<span class="ck'+(ciPart(S.checkins[w])?' part':'')+'" role="img" aria-label="'+(ciPart(S.checkins[w])?'הצ\'ק-אין נשלח חלקית':'הצ\'ק-אין נשלח')+'">'+CHK+'</span>':'')+'</button>'}).join('')+'</div>';
   if(saved&&wk===weekStart(today())&&bookUrl())h+='<div class="card"><div style="font-weight:600">'+(ciPart(saved)?'הצ\'ק-אין נשלח, אבל לא כל השאלות נענו':'הצ\'ק-אין נשלח ✓')+'</div><div class="small muted" style="margin-top:2px">אפשר לקבוע עכשיו את שיחת הצ\'ק-אין עם המאמן.</div>'+bookBtn()+'</div>';
   h+=ciTraining(wk);
@@ -4124,8 +4526,8 @@ const M={tick,home,board,sacc:id=>{try{return sacc_(id)}catch(e){console.error(e
 // ===== medals: end =====
 // ===== sleep: start =====
 const SLP=(()=>{'use strict';
-const KB=[["שעות ושגרה",[["fixed","שעות קבועות","לישון ולקום בערך באותה שעה כל יום, גם בסוף השבוע."],["hours","כמה שעות","לרוב המבוגרים מתאימות 7 שעות או יותר בלילה."],["routine","שגרה לפני השינה","אותם צעדים, באותו סדר, כל לילה. עדיף פשוט וקבוע ממושלם."]]],["אוכל ושתייה",[["caff","קפאין","הקפה האחרון בערך 9 שעות לפני השינה. אבקת קדם-אימון חזקה נשארת בגוף עוד יותר."],["meal","ארוחה אחרונה","ארוחה גדולה קרוב לשינה יכולה להחמיר צרבת, אז עדיף לסיים אותה כ-3 שעות לפני. רעב? משהו קטן זה בסדר. יש לך צרבת לעיתים קרובות? כדאי לדבר עם רופא."],["drink","שתייה","לשתות לאורך היום, ולהוריד קצת לקראת השינה כדי לא לקום לשירותים."],["alc","אלכוהול וחומרים אחרים","אלכוהול אולי מרדים, אבל השינה אחריו פחות טובה. גם קנאביס וחומרים אחרים יכולים לפגוע בה."],["milk","חלב חם","אוהבים חלב חם? הוא מתאים לשגרה. עיקר העזרה כנראה בהרגל."]]],["חדר, אור ומסכים",[["temp","חום החדר","חדר קריר אבל נעים. רוב ההמלצות הן עד 20 מעלות, ומעל 25 השינה נוטה להיפגע."],["dark","חושך","כמה שיותר חשוך. יש נורה קטנה שמפריעה? לכסות אותה."],["noise","שקט ורעש לבן","שקט עדיף. רעש לבן עוזר לחלק מהאנשים, אז אפשר לנסות בעוצמה נמוכה."],["sun","אור יום","לצאת לאור יום, עדיף כבר בבוקר."],["screen","מסכים","מסכים בצד לפחות חצי שעה לפני השינה. פילטר אור כחול לא מחליף את זה."]]],["אימון, מנוחה ולחץ",[["train","אימון","אימון קבוע עוזר לישון, וגם בערב זה בסדר לרוב האנשים. אחרי אימון קשה מאוד כדאי להשאיר כמה שעות."],["nap","שנת צהריים","תנומה? עד 20 דקות, ולפני 15:00."],["stress","לחץ","יום לחוץ? להשאיר שעה רגועה לפני השינה: ספר, מקלחת או מוזיקה שקטה."],["deficit","דיאטה","התחלת לישון רע בזמן דיאטה? זה הזמן לדבר עם המאמן, לא לחתוך עוד."],["shower","מקלחת חמה","מקלחת חמה של 10 דקות, שעה או שעתיים לפני השינה, עוזרת להירדם מהר יותר."]]]];
-const SUG=[['מסכים בצד',0],['ספר',20],['מקלחת',15],['חלב חם',10],['צחצוח שיניים',5],['מוזיקה',15],['מתיחות',10]],MIN=[0,5,10,15,20,25,30,40,45,50,60,75,90,120],MAX=12;
+const KB=['שעות קבועות, גם בסופ״ש','קפה אחרון 9 שעות לפני','ארוחה גדולה 3 שעות לפני','חדר קריר וחשוך','מסכים בצד, חצי שעה לפני'];
+const MAX=12;
 const MOON='<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></i>',GRIP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>',V='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.6 4.6L19 7.5"/></svg>',DOWN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const n_=t=>'<span class="num">'+t+'</span>',HM=/^([01]\d|2[0-3]):([0-5]\d)$/,mn=s=>{const m=HM.exec(s||'');return m?+m[1]*60+ +m[2]:null},hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return pad(m/60|0)+':'+pad(m%60)},hmT=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const clamp=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):d},H1=h=>h===1?'שעה':h===2?'שעתיים':h===1.5?'שעה וחצי':h%1===.5?n_(h-.5)+' שעות וחצי':n_(h)+' שעות';
@@ -4168,7 +4570,7 @@ function meal(D){try{const c=client();if(!c||!FOOD.has(c)||FOOD.stub||FOOD.D.cid
 let el=null,view='',D0='',ed=null,ask='',sigT='',y0=0,back0=null,tapA='',tapT=0,saving=0,told='';
 const isOpen=()=>!!el&&!el.hidden,head=(t,bk)=>'<div class="sh"'+(bk?' style="padding-inline:88px"':'')+'>'+(bk?'<button type="button" class="sbk" data-a="back">› חזרה</button>':'')+'<h1 id="slt">'+t+'</h1><button type="button" class="sx" data-a="x" aria-label="סגירה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
 function make(){if(el)return;el=document.createElement('div');el.id='slp';el.hidden=true;el.tabIndex=-1;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','slt');document.body.appendChild(el);
-  el.addEventListener('click',click);el.addEventListener('change',change);el.addEventListener('input',e=>{const i=e.target.dataset?.nm;if(i&&ed){const x=ed.steps.find(s=>s.id===i);if(x){x.t=e.target.value.slice(0,40);keep()}}});dragOn();
+  el.addEventListener('click',click);el.addEventListener('change',change);el.addEventListener('input',e=>{const t=e.target,i=t.dataset?.nm||t.dataset?.m;if(!i||!ed)return;const x=ed.steps.find(s=>s.id===i);if(!x)return;const w=told;if(t.dataset.nm){x.t=t.value.slice(0,40);const z=!x.t.trim(),r=t.closest('.er');r.classList.toggle('new',z);r.querySelector('.mi').placeholder=z?15:''}else{const c=t.value.replace(/\D/g,'');if(c!==t.value)t.value=c;x.m=clamp(c,0,180,0)}upd();keep();if(w)foot()});dragOn();
   addEventListener('keydown',e=>{if(!isOpen())return;if(e.key==='Escape'){leave('x');return}if(e.key!=='Tab')return;const a=[...el.querySelectorAll('button:not(:disabled),input,select,summary')].filter(x=>x.getClientRects().length),i=a.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===a.length-1||i<0){e.preventDefault();a[e.shiftKey?a.length-1:0]?.focus()}})}
 function open(){if(!client()||own())return;make();const r=rt();y0=scrollY;back0=document.activeElement;D0='';ask='';told='';ed=null;view=!S.loaded.prefs?'wait':r?'night':'edit';if(view==='edit')startEd();document.body.style.overflow='hidden';el.hidden=false;draw();el.scrollTop=0;el.focus({preventScroll:true});flush()}
 function shut(){if(!isOpen())return;el.hidden=true;ed=null;view='';document.body.style.overflow='';scrollTo(0,y0);if(S.tab==='home'||S.tab==='daily')softRender();setTimeout(()=>{const b=document.querySelector('[data-slp]');if(b&&!isOpen()&&document.activeElement===document.body)b.focus({preventScroll:true})},120)}
@@ -4194,25 +4596,27 @@ const know=()=>'<button type="button" class="go" data-a="know"><span>מה עוז
 // ---------- arranging it ----------
 function startEd(){const r=rt(),k=store.get('sld',null);if(k&&k.cid===S.cid&&k.ed&&Array.isArray(k.ed.steps)&&mn(k.ed.bed)!=null&&mn(k.ed.wake)!=null&&(k.ed.base??null)===(r?.at??null)){ed=k.ed;return}if(k&&k.cid===S.cid)store.set('sld',null);
   ed=r?{bed:r.bed,wake:r.wake,cafH:r.cafH,mealH:r.mealH,steps:r.steps.map(x=>({...x})),base:r.at??null}:{bed:'23:00',wake:'07:00',cafH:9,mealH:3,steps:[],base:null};ed.was=body(ed)}
-const body=e=>canon({bed:e.bed,wake:e.wake,cafH:e.cafH,mealH:e.mealH,steps:e.steps.filter(x=>String(x.t).trim()).map(x=>({id:x.id,t:String(x.t).trim(),m:x.m}))}),dirty=()=>!!ed&&body(ed)!==ed.was,keep=()=>{store.set('sld',dirty()?{cid:S.cid,ed}:null);told='';if(ask){ask='';foot()}};
+const body=e=>canon({bed:e.bed,wake:e.wake,cafH:e.cafH,mealH:e.mealH,steps:e.steps.filter(x=>String(x.t).trim()).map(x=>({id:x.id,t:String(x.t).trim().slice(0,40),m:x.m}))}),dirty=()=>!!ed&&body(ed)!==ed.was,keep=()=>{store.set('sld',dirty()?{cid:S.cid,ed}:null);told='';if(ask){ask='';foot()}};
 const two=(k,t,v)=>'<div><small id="sl_'+k+'">'+t+'</small><label class="tv"><span class="num" data-v="'+k+'">'+v+'</span><input type="time" data-t="'+k+'" value="'+v+'" aria-labelledby="sl_'+k+'"></label><div class="pm"><button type="button" data-a="t|'+k+'|-15" aria-label="'+t+', 15 דקות מוקדם יותר">−</button><button type="button" data-a="t|'+k+'|15" aria-label="'+t+', 15 דקות מאוחר יותר">+</button></div></div>',
  lim=(k,t,v,s)=>'<div><small>'+t+'</small><div class="tv s"><span class="num" data-v="'+k+'">'+v+'</span></div><small data-v="'+k+'s">'+s+'</small><div class="pm"><button type="button" data-a="h|'+k+'|.5" aria-label="'+t+', חצי שעה מוקדם יותר">−</button><button type="button" data-a="h|'+k+'|-.5" aria-label="'+t+', חצי שעה מאוחר יותר">+</button></div></div>';
 const durE=()=>{let m=mn(ed.wake)-mn(ed.bed);if(m<=0)m+=1440;return m%60?n_((m/60|0)+':'+pad(m%60))+' שעות':H1(m/60)},before=h=>H1(h)+' לפני השינה';
-function edRows(){const L=line(ed);return ed.steps.map((x,i)=>'<div class="er" data-id="'+esc(x.id)+'"><button type="button" class="gr" aria-label="הזזה של '+esc(x.t||'הצעד')+', חץ למעלה או למטה">'+GRIP+'</button><div>'+(x.own?'<input data-nm="'+esc(x.id)+'" value="'+esc(x.t)+'" maxlength="40" placeholder="שם הצעד" aria-label="שם הצעד" enterkeyhint="done">':esc(x.t))+'<small>ב-<span class="num" data-b="'+esc(x.id)+'">'+hm(L[i].b)+'</span></small></div><select data-m="'+esc(x.id)+'" aria-label="כמה דקות, '+esc(x.t||'הצעד')+'">'+[...new Set([...MIN,x.m])].sort((a,b)=>a-b).map(m=>'<option value="'+m+'"'+(m===x.m?' selected':'')+'>'+m+' דק׳'+'</option>').join('')+'</select><button type="button" class="rx" data-a="rm|'+esc(x.id)+'" aria-label="הסרה של '+esc(x.t||'הצעד')+'">×</button></div>').join('')}
-function chips(){if(ed.steps.length>=MAX)return'<small style="padding:8px 0">אפשר עד '+n_(MAX)+' צעדים.</small>';return SUG.filter(s=>!ed.steps.some(x=>String(x.t).trim()===s[0])).map(s=>'<button type="button" data-a="add|'+s[0]+'">+ '+s[0]+'</button>').join('')+'<button type="button" data-a="own">+ משהו אחר</button>'}
+const blank=()=>({id:nid(),t:'',m:0,own:1}),PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+function edRows(){if(!ed.steps.length)ed.steps.push(blank());const L=line(ed),one=ed.steps.length===1;return ed.steps.map((x,i)=>{const z=!String(x.t).trim(),I=esc(x.id),N=esc(x.t||'הצעד');
+  return'<div class="er'+(one?' one':'')+(z?' new':'')+'" data-id="'+I+'"><button type="button" class="gr" aria-label="הזזה של '+N+', חץ למעלה או למטה">'+GRIP+'</button><div><input data-nm="'+I+'" value="'+esc(x.t)+'" maxlength="40" placeholder="למשל מקלחת" aria-label="מה עושים" enterkeyhint="done" autocomplete="off"><small class="num" data-b="'+I+'">'+hm(L[i].b)+'</small></div><input class="mi" data-m="'+I+'" value="'+(x.m||'')+'" inputmode="numeric" maxlength="3" dir="ltr" placeholder="'+(z?15:'')+'" aria-label="כמה דקות, '+N+'" enterkeyhint="done" autocomplete="off"><button type="button" class="rx" data-a="rm|'+I+'" aria-label="הסרה של '+N+'">×</button></div>'}).join('')}
+const addB=()=>ed.steps.length>=MAX?'':'<button type="button" class="ad" data-a="own" aria-label="עוד שורה">'+PLUS+'</button>';
 function editH(){return head(ed.base==null?'שגרת השינה שלי':'סידור השגרה',ed.base!=null)+'<main class="ed"><section style="padding:0 0 12px"><div class="tw">'+two('bed','לישון',ed.bed)+two('wake','לקום',ed.wake)+'</div><div class="ds" data-v="dur">'+durE()+'</div></section>'+
-  '<section><div class="r"><h2>לפני השינה</h2></div><div id="sler">'+edRows()+'</div><div class="slc" id="slcs">'+chips()+'</div></section>'+
+  '<section><div class="r"><h2>לפני השינה</h2></div><div class="eh" aria-hidden="true"><span>מה</span><span>דקות</span></div><div id="sler">'+edRows()+'</div><div id="slcs">'+addB()+'</div></section>'+
   '<section style="padding:0"><div class="tw">'+lim('cafH','קפאין אחרון',cafT(ed),before(ed.cafH))+lim('mealH','ארוחה גדולה אחרונה',mealT(ed),before(ed.mealH))+'</div></section>'+(ed.base==null?know():'')+'</main><div class="sv" id="slsv"></div>'}
 function foot(){const f=el.querySelector('#slsv');if(!f)return;f.innerHTML=(told?'<p role="alert">'+told+'</p>':ask?'<p role="alert">לשמור את השינויים?</p>':'')+'<div><button type="button" class="p" data-a="save"'+(saving?' disabled':'')+'>'+(saving?'שומר…':'שמירה')+'</button>'+(ask?'<button type="button" data-a="drop">בלי לשמור</button>':'')+'</div>'}
 function upd(){const s=(k,v)=>{const e=el.querySelector('[data-v="'+k+'"]');if(e&&e.innerHTML!==v)e.innerHTML=v};s('bed',ed.bed);s('wake',ed.wake);s('dur',durE());s('cafH',cafT(ed));s('mealH',mealT(ed));s('cafHs',before(ed.cafH));s('mealHs',before(ed.mealH));for(const k of['bed','wake']){const i=el.querySelector('[data-t="'+k+'"]');if(i&&i!==document.activeElement)i.value=ed[k]}for(const x of line(ed)){const e=el.querySelector('[data-b="'+CSS.escape(x.id)+'"]');if(e)e.textContent=hm(x.b)}}
-const rows=()=>{el.querySelector('#sler').innerHTML=edRows();el.querySelector('#slcs').innerHTML=chips();keep()},nid=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-async function save(){if(saving||!ed)return;const a=document.activeElement;if(a&&el.contains(a)&&a.tagName==='INPUT')a.blur();if(ed.base!=null&&!dirty()){ed=null;store.set('sld',null);if(ask==='x')shut();else pick('night');return}if(!S.db||navigator.onLine===false){told='אין חיבור. הכול נשאר כאן, אפשר לנסות שוב.';foot();return}
+const rows=()=>{el.querySelector('#sler').innerHTML=edRows();el.querySelector('#slcs').innerHTML=addB();keep()},nid=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+async function save(){if(saving||!ed)return;const a=document.activeElement;if(a&&el.contains(a)&&a.tagName==='INPUT')a.blur();{const z=ed.steps.find(x=>x.m&&!String(x.t).trim());if(z){told='חסר שם בשורה עם הדקות.';foot();el.querySelector('[data-nm="'+CSS.escape(z.id)+'"]')?.focus();return}}if(ed.base!=null&&!dirty()){ed=null;store.set('sld',null);if(ask==='x')shut();else pick('night');return}if(!S.db||navigator.onLine===false){told='אין חיבור. הכול נשאר כאן, אפשר לנסות שוב.';foot();return}
   const cid=S.cid,e=ed,to=ask,r0=rt(),doc={...JSON.parse(body(e)),at:Math.max(Date.now(),(+e.base||0)+1)};doc.since=r0?.since||curN(doc);doc.steps.forEach(x=>{const o=e.steps.find(s=>s.id===x.id);if(o?.own)x.own=1});saving=1;told='';foot();let ok=0;
   const ref=S.db.doc('clients/'+cid+'/prefs/sleep');
   try{await slow(e.base==null&&!S.prefs?.sleep?ref.create(doc):ref.swap(doc,e.base));ok=doc}
   catch(x){if(x?.code==='changed'||x?.code==='exists'){try{const g=await slow(ref.get()),v=g.exists?g.data():null;if(v&&norm(v)&&body(norm(v))===body(e))ok=v;else{e.base=v?.at??null;if(S.cid===cid&&v)S.prefs={...S.prefs,sleep:v};told='השגרה נשמרה בינתיים ממכשיר אחר. שמירה נוספת תחליף אותה.'}}catch{told='השמירה נכשלה. הכול נשאר כאן, אפשר לנסות שוב.'}}else told=refusedMsg(x)||'השמירה נכשלה. הכול נשאר כאן, אפשר לנסות שוב.'}
   saving=0;if(ok){store.set('sld',null);if(S.cid===cid)S.prefs={...S.prefs,sleep:ok}}if(!isOpen()||ed!==e)return;if(!ok){foot();return}ed=null;toast('השגרה נשמרה ✓');D0='';if(to==='x')shut();else pick('night')}
-function change(e){const t=e.target;if(!ed)return;if(t.dataset.t){if(mn(t.value)!=null){ed[t.dataset.t]=t.value;upd();keep()}else t.value=ed[t.dataset.t];return}if(t.dataset.m){const x=ed.steps.find(s=>s.id===t.dataset.m);if(x){x.m=clamp(t.value,0,180,0);upd();keep()}}}
+function change(e){const t=e.target;if(!ed)return;if(t.dataset.t){if(mn(t.value)!=null){ed[t.dataset.t]=t.value;upd();keep()}else t.value=ed[t.dataset.t];return}if(t.dataset.m){const x=ed.steps.find(s=>s.id===t.dataset.m);if(x){x.m=clamp(t.value.replace(/\D/g,''),0,180,0);t.value=x.m||'';upd();keep()}}}
 function click(e){const ti=e.target.closest('input[type=time]');if(ti){try{ti.showPicker()}catch{}return}
   if(mnu&&!e.target.closest('.smn,.sdt')){mnu=0;draw();return}
   const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
@@ -4233,8 +4637,7 @@ function click(e){const ti=e.target.closest('input[type=time]');if(ti){try{ti.sh
   else if(Date.now()-tapT<400&&tapA===a)return; // a double tap adds or removes one, not two
   else{tapA=a;tapT=Date.now();
     if(a==='rm'){ed.steps=ed.steps.filter(s=>s.id!==x);rows()}
-    else if(a==='add'){const s=SUG.find(s=>s[0]===x);if(s&&ed.steps.length<MAX&&!ed.steps.some(q=>q.t===x)){ed.steps.push({id:nid(),t:x,m:s[1]});rows()}}
-    else if(a==='own'&&ed.steps.length<MAX){const o=ed.steps.find(s=>s.own&&!String(s.t).trim())||(ed.steps.push({id:nid(),t:'',m:10,own:1}),ed.steps.at(-1));rows();el.querySelector('[data-nm="'+CSS.escape(o.id)+'"]')?.focus()}}}
+    else if(a==='own'&&ed.steps.length<MAX){const o=blank();ed.steps.push(o);rows();el.querySelector('[data-nm="'+CSS.escape(o.id)+'"]')?.focus()}}}
 // the handle: the other rows move around the one that is held, so the finger never loses it. Arrows do the same from a keyboard
 function dragOn(){let g=null,id=0,ly=0,tm=0;const sync=()=>{const o=[...el.querySelectorAll('.er')].map(r=>r.dataset.id);ed.steps.sort((a,b)=>o.indexOf(a.id)-o.indexOf(b.id));upd()};
   const mv=()=>{let p,m=0;while((p=g.previousElementSibling)&&ly<(q=>q.top+q.height/2)(p.getBoundingClientRect())){g.after(p);m=1}while((p=g.nextElementSibling)&&ly>(q=>q.top+q.height/2)(p.getBoundingClientRect())){g.before(p);m=1}if(m)sync()};
@@ -4244,7 +4647,7 @@ function dragOn(){let g=null,id=0,ly=0,tm=0;const sync=()=>{const o=[...el.query
   el.addEventListener('pointermove',e=>{if(!g||e.pointerId!==id)return;ly=e.clientY;mv()});for(const x of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(x,e=>{if(e.pointerId===id)end()});
   el.addEventListener('keydown',e=>{const h=e.target.closest?.('.gr');if(!h||!ed||e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();const r=h.closest('.er'),o=e.key==='ArrowUp'?r.previousElementSibling:r.nextElementSibling;if(!o)return;if(e.key==='ArrowUp')r.after(o);else r.before(o);sync();keep();h.focus()})}
 // ---------- what helps ----------
-function knowH(){const r=rt();return head('מה עוזר לישון טוב',1)+'<main>'+KB.map(g=>'<details><summary><span>'+g[0]+'</span>'+DOWN+'</summary>'+g[1].map(x=>'<div class="kr"><b>'+x[1]+'</b><p>'+x[2]+'</p>'+(r&&(x[0]==='caff'||x[0]==='meal')?'<p class="me">בשגרה שלי: עד '+n_(x[0]==='caff'?cafT(r):mealT(r))+'</p>':'')+'</div>').join('')+'</details>').join('')+'<p class="dc">קשה לישון כבר כמה שבועות, או שזה פוגע ביום שלך? כדאי לדבר עם רופא.</p></main>'}
+function knowH(){return head('מה עוזר לישון טוב',1)+'<main><section><ul class="kl">'+KB.map(x=>'<li>'+x+'</li>').join('')+'</ul></section><p class="dc">ישנים רע כבר כמה שבועות? כדאי לדבר עם רופא.</p></main>'}
 const sig=()=>{const r=rt();return view==='night'&&r?canon([S.prefs.sleep,ticks(D0||today()),caf(D0||today(),r),meal(D0||today()),S.daily?.[addDays(D0||today(),1)]?.sleepH,S.daily?.[addDays(D0||today(),1)]?.sleepQ,Math.floor(Date.now()/6e4),late()]):view};
 const fit=()=>{const e=el.querySelector('.bt'),i=e?.querySelector('i');if(i&&(e.scrollWidth>e.clientWidth+1||i.scrollWidth>i.clientWidth+1||i.getClientRects()[0].width<70))e.classList.add('w')}; // no room between the two hours: under them
 function draw(soft){if(!isOpen())return;if(view==='wait'){if(S.loaded.prefs){view=rt()?'night':'edit';if(view==='edit')startEd()}else{el.innerHTML=head('שינה')+'<main><p class="dc">טוען…</p></main>';return}}else if(soft&&view!=='night')return;
@@ -4928,6 +5331,56 @@ html[data-look] body:not(.coachw) header .logo:has(img){border:0!important;paddi
 html[data-look] body:not(.homeph):not(.coachw) #main>.hero:first-child .phtag{background:var(--card)!important;color:var(--ink)!important}html[data-look] body:not(.homeph):not(.coachw) #main>.hero:first-child .phtag .num{color:inherit!important}
 html .xj span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}html section.ex{scroll-margin-top:calc(var(--hh,58px) + 92px)}
 html.fclean #fs .clst .crw .cr:only-child{display:flex;justify-content:space-between;align-items:center;width:100%;flex:1}html.fclean #fs .clst .crw .cr:only-child>span:first-child{flex:1}html.fclean #fs .clst .crw .cr:only-child .chev{flex:none;font-size:22px;color:var(--cm,var(--mut));padding-inline:12px}
+</style>
+<!-- VOICE style (Jan 2): the daily log by voice, coach-site/voice-log -->
+<style>
+html #vlbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin:0 0 12px;padding:0 16px;border:1px solid var(--acc);border-radius:999px!important;background:var(--card);color:var(--acc);font:600 17px var(--f);cursor:pointer;touch-action:manipulation}
+html :is(#vlbtn,#vlmic) svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html #vlw{position:fixed;inset:0;z-index:48;background:#0008;display:flex;align-items:flex-end;justify-content:center}html #vlw[hidden],html #vlw [hidden]{display:none!important}
+html.vlon body{overflow:hidden}
+html #vls{box-sizing:border-box;width:100%;max-width:560px;max-height:calc(100% - env(safe-area-inset-top) - 10px);display:flex;flex-direction:column;gap:10px;background:var(--card);color:var(--ink);border-radius:24px 24px 0 0!important;padding:12px 16px calc(12px + env(safe-area-inset-bottom));overflow:hidden}
+html #vls>*{flex:none}html #vls p{margin:0}
+html #vls .vlh{display:flex;align-items:center;justify-content:space-between;min-height:44px}html #vls h2{margin:0;font-size:20px;font-weight:600}
+html #vlc{width:44px;height:44px;margin-inline-end:-10px;padding:0;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}html #vlw .vlx svg,html #vlc svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+html #vlh{font-size:17px;font-weight:500}html #vln{font-size:15px;color:var(--ink);background:var(--field);border-radius:12px;padding:10px 12px}html #vlno{font-size:15px;color:var(--mut)}
+html #vlt{box-sizing:border-box;width:100%;min-height:56px;resize:none;border:1px solid var(--line);border-radius:14px!important;background:var(--field);color:var(--ink);font:400 16px/1.45 var(--f);padding:10px 12px;overflow-y:auto}
+html #vls .vlb{display:flex;flex-direction:column;align-items:center;gap:4px}html #vls .vlb:not(:has(>:not([hidden]))){display:none}
+html #vlmic{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border:1px solid var(--acc);border-radius:999px!important;background:var(--card);color:var(--acc);font:600 17px var(--f);cursor:pointer;touch-action:manipulation}
+html #vlw:not(.on) #vlr:empty~.vlx,html #vlw.sp:not(.on) #vls:has(#vlr:empty) #vlmic{background:var(--acc);color:var(--onacc)}
+html #vlw.on #vlmic{background:var(--acc);color:var(--onacc);animation:vlp 1.6s ease-out infinite}@keyframes vlp{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 55%,transparent)}to{box-shadow:0 0 0 18px transparent}}
+@media (prefers-reduced-motion:reduce){html #vlw.on #vlmic{animation:none}}
+html #vlk{min-height:44px;color:var(--mut)}
+html #vls #vlr{margin-inline-end:-10px;padding-inline-end:10px;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}html #vlr:empty{display:none}
+html .vlrow{border-bottom:1px solid var(--line)}html .vlrow:last-of-type{border-bottom:0}html .vlrow .vll{display:flex;align-items:center}
+html .vlrow .vlv{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:46px;padding:10px 0;border:0;background:none;color:var(--ink);font:400 16px/1.35 var(--f);text-align:start;cursor:pointer;touch-action:manipulation}
+html .vlrow .vlv>span{color:var(--mut)}html .vlrow .vlv b{font-weight:700;font-size:17px;overflow-wrap:anywhere}html .vlrow .vlv small{font-size:14px;color:var(--mut)}
+html .vlrow .vlx{flex:none;width:44px;height:44px;margin-inline-end:-10px;padding:0;border:0;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer}html .vlrow .vlx svg{width:15px;height:15px}
+html .vlrow .vle{padding:0 0 12px}html #vlw .vlrow .vle input{box-sizing:border-box;width:calc(100% - 4px);margin:0 2px;min-height:48px;text-align:right;font:400 17px var(--f);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:12px!important;padding:0 12px;outline:0}html #vlw .vlrow .vle input:focus{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}html #vlw:not(.on):has(#vlr:not(:empty)) #vlmic{min-height:44px;font-size:16px}html .vlrow.need .vlv>span{color:var(--ink);font-weight:600}
+html .vlrow .vle .seg{display:flex;flex-wrap:wrap}html .vlrow .vle .seg button{min-height:46px;flex:1 1 auto}
+html #vlr .vlm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0 4px;font-size:14.5px;color:var(--mut)}html #vlr .vlm>span{width:100%}html #vlr .vlm .chip{min-height:40px}
+html #vls .vlf{display:flex;flex-direction:column;gap:8px}html #vlg{font-size:13px;line-height:1.35;color:var(--mut)}html #vlok{width:100%;min-height:52px;font-size:18px}
+html #vlw.low:has(#vlr:not(:empty)) #vlg{display:none}html #vlw.low #vls{gap:6px;padding-top:6px;padding-bottom:8px}html #vlw.low #vlok{min-height:46px}html #vlw.low #vlt{min-height:46px}
+</style>
+<style id="remarks">
+/* ===== his five remarks from the phone, Jan 2: fewer words, details after a press ===== */
+html .djump.none{display:none}html .djb{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;font:600 16px var(--f)}html .djb svg{width:20px;height:20px;fill:none;stroke:var(--acc);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+html .dhd .dok svg{width:20px;height:20px}html #main .dbar #dcount[hidden]{display:none}html #main .dbar #dsave{min-width:56%}
+html .q.qgo{animation:qgo 1.6s ease-out}@keyframes qgo{0%,45%{background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:0 0 0 8px color-mix(in srgb,var(--acc) 14%,transparent);border-radius:8px}100%{background:transparent;box-shadow:0 0 0 8px transparent}}
+@media (prefers-reduced-motion:reduce){html .q.qgo{animation-timing-function:step-end}}
+#missnav .mcnt{display:none}
+/* progress: each row is a button of its own, a name and one number */
+html .card.crows.cbtns{background:none!important;border:0!important;box-shadow:none!important;padding:0;display:grid;gap:10px;border-radius:0!important;overflow:visible}
+html .cbtns .crow{min-height:62px;padding:8px 16px;background:var(--card);border:1px solid var(--line)!important;border-radius:20px!important}html .cbtns .crow .rv{font-size:20px;font-weight:700;color:var(--ink);max-width:60%}html :is(.cbtns,.cprog) .crow .chev{color:var(--acc);font-weight:600}html .cbtns .crow:active{opacity:1;background:var(--field);transform:scale(.985)}
+html .cmed b{margin:0}html .cwei p:empty{margin:0 0 10px}
+/* the screen that opens from a row */
+html .glines{padding:4px 16px!important}html .gline{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:56px;padding:12px 0;border-top:1px solid var(--line);font-size:17px;color:var(--ink);box-sizing:border-box}html .gline:first-child{border-top:0}html .gline b{font-size:22px;font-weight:700}html .gline:first-child b{font-size:34px;line-height:1.1}html .gline small{font-size:14px;color:var(--mut)}html .gline>span:last-child{text-align:end}
+html .gdaysb{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:8px 16px!important;border:1px solid var(--line);color:var(--ink);font:600 17px var(--f);cursor:pointer;touch-action:manipulation}html .gdaysb svg{width:22px;height:22px;fill:none;stroke:var(--acc);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}html .gdaysb[aria-expanded=true] svg{transform:rotate(180deg)}html .gdaysb:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* the sleep routine: rows to fill, a plus for another one */
+#slp .eh{display:flex;gap:8px;font-size:14.5px;color:var(--mut);padding-inline-end:42px}#slp .eh span:first-child{flex:1}#slp .eh span:last-child{width:64px;text-align:center}
+#slp .er>div input::placeholder,#slp .er .mi::placeholder{color:var(--mut);opacity:.75}#slp .er .mi{flex:none;width:64px;padding:0 4px;text-align:center;margin:0}#slp .er>div input{margin:8px 0}#slp .er small{margin:-4px 2px 8px}#slp .er.new small,#slp .er.one .gr{display:none}#slp .er.one.new .rx{visibility:hidden}
+#slp .ad{display:grid;place-items:center;width:52px;height:52px;margin:10px auto 6px;padding:0;border:1.5px solid var(--acc);border-radius:50%!important;background:none;color:var(--acc);cursor:pointer}#slp .ad svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+/* what helps: five short lines */
+#slp .kl{list-style:none;margin:0;padding:0}#slp .kl li{padding:17px 2px;border-top:1px solid var(--line);font-size:19px;font-weight:600;line-height:1.35}#slp .kl li:first-child{border-top:0}
 </style>
 </body>
 </html>

@@ -96,14 +96,14 @@ const LQ=[
   {r:/^(סירופ )?מייפל|^סירופ בטעם מייפל|\bmaple syrup\b/i,d:1.33,z:SP,lo:200,hi:370,w:1},
   {r:/^סירופ(?! מדולל)(?!.*[^א] מדולל).*(להכנת|לא מדולל)/,d:1.05,a:1,z:SP,lo:0,hi:99,w:1},
   {r:/^(סילאן|סירופ)|תרכיז|\bsyrup\b/i,d:(n,k)=>k!=null&&k<=220?1.2:1.39,a:1,z:SP,lo:100,hi:370,w:1},
-  {r:/^ליקר(?!יץ)|\bliqueur\b/i,d:n=>/שמנת|קרם|cream/i.test(n)?1.06:1.17,a:1,z:[['כוסית',30]],lo:100,hi:400},
+  {al:1,r:/^ליקר(?!יץ)|\bliqueur\b/i,d:n=>/שמנת|קרם|cream/i.test(n)?1.06:1.17,a:1,z:[['כוסית',30]],lo:100,hi:400},
   {r:/^(תחליף )?שמנת|\b(sour|whipping|heavy|cooking|coconut|sweet|double|fresh) cream\b/i,d:1.01,z:SP,lo:60,hi:420,w:1},
   {r:/^טחינה/,d:1,a:1,z:SP,w:1},
-  {r:/^(וודקה|ויסקי|וויסקי|רום(?= |,|$)|ג'ין(?= |,|$)(?! וטוניק)|ערק|עראק|טקילה(?! סאנ)|ברנדי|קוניאק)|\b(vodka|whisky|whiskey|rum|gin|tequila|brandy|arak)\b/i,d:n=>/ויסקי|ג'ין|whisk|\bgin\b/i.test(n)?.95:.96,z:[['כוסית',30]],lo:150,hi:350},
-  {r:/^יין|^משקה אלכוהולי, יין|שמפניה|פרוסקו|קאווה|\bwine\b/i,d:n=>/מבעבע|מוגז|שמפניה|פרוסקו|קאווה|sparkling/i.test(n)?1:/קינוח/.test(n)?1.05:/saki|אורז/i.test(n)?.98:.99,z:[['כוס יין',150],['בקבוק',750]],lo:0,hi:200},
-  {r:/^(קוקטייל(?! פירות)|מוחיטו|מרטיני|טקילה סאנ|ג'ין וטוניק|ערק|משקה אלכוהולי|סיידר)|\b(cocktail|cider|sangria)\b/i,d:1.03,a:1,z:[GL],lo:0,hi:260},
+  {al:1,r:/^(וודקה|ויסקי|וויסקי|רום(?= |,|$)|ג'ין(?= |,|$)(?! וטוניק)|ערק|עראק|טקילה(?! סאנ)|ברנדי|קוניאק)|\b(vodka|whisky|whiskey|rum|gin|tequila|brandy|arak)\b/i,d:n=>/ויסקי|ג'ין|whisk|\bgin\b/i.test(n)?.95:.96,z:[['כוסית',30]],lo:150,hi:350},
+  {al:1,r:/^יין|^משקה אלכוהולי, יין|שמפניה|פרוסקו|קאווה|\bwine\b/i,d:n=>/מבעבע|מוגז|שמפניה|פרוסקו|קאווה|sparkling/i.test(n)?1:/קינוח/.test(n)?1.05:/saki|אורז/i.test(n)?.98:.99,z:[['כוס יין',150],['בקבוק',750]],lo:0,hi:200},
+  {al:1,r:/^(קוקטייל(?! פירות)|מוחיטו|מרטיני|טקילה סאנ|ג'ין וטוניק|ערק|משקה אלכוהולי|סיידר)|\b(cocktail|cider|sangria)\b/i,d:1.03,a:1,z:[GL],lo:0,hi:260},
   {bv:1,r:/^(בירה שחורה|משקה מאלט|נשר מאלט|מאלט)|\bmalt\b/i,d:sw,a:1,z:SODA,lo:0,hi:80},
-  {r:/^בירה|\bbeer\b/i,d:1.01,z:BR,lo:0,hi:80},
+  {al:1,r:/^בירה|\bbeer\b/i,d:1.01,z:BR,lo:0,hi:80},
   {bv:1,r:/^משקה.*אנרגיה|רד בול|מונסטר|\b(energy drink|red bull|monster|energy ultra|xl energy)\b/i,d:(n,k)=>k!=null&&k<=20||k==null&&ZERO.test(n)?1:1.07,z:EN,lo:0,hi:90,b:1},
   {r:/^(משקה|שייק).*(יוגורט|פרוביוטי)| משקה יוגורט|^יוגורט.*(לשתי|לאסי|איירן|רוו?יון)|^(אקטימל|דנאקול|דנכול|איירן|לאסי|קפיר|רוו?יון|גיל(?= |,|$))|\b(ayran|kefir|lassi)\b|\bdrink(able|ing)? yog|\byogh?urt drink/i,d:1.04,a:1,z:[GL],lo:20,hi:160,w:1},
   {r:/^(יוגורט|לבן(?= *\d| *$| *,| בטעם))|\byogh?urt\b/i,d:1.04,z:[],lo:20,hi:200,w:1},
@@ -136,12 +136,17 @@ F.liq=o=>{if(o.src==='rec')return null;const k=F.n(o.v&&o.v.k),b=o.ml?o.b||'':''
   const n=String(o.n0||o.n||'').replace(/[׳’`]/g,"'").replace(/[״”“]/g,'"').trim(),cut=n=>/^(סירופ|חלב) ב?טע/.test(n)?n:n.replace(/[ ,]+(ב?טעמ[יו]?|ב?טעם|בטעמים)(?=[ ,]|$).*$/,'').trim()||n,t=cut(n),hn=t.replace(/מי גבינה|עם גלידה/g,''),val=(x,...a)=>typeof x==='function'?x(...a):x;let r=null;
   const pre=n.replace(/^(פחית|בקבוק|כוס) /,'').replace(/^[^א-ת]+(?=(משקה|מיץ|נקטר|קולה|חלב|שוקו|בירה|יין)( |$))|^.*[ -](?=משקה )/,''); // "PRO משקה קפה", "פחית קולה"
   const at=y=>LQ.find(x=>fit(x)&&x.r.test(y)),fit=x=>k==null||k>=(x.lo??0)&&k<=(x.hi??950),hit=HARD.test(hn)||k==null&&DRY.test(n)?null:LQ.find(x=>fit(x)&&(x.r.test(t)||x.b&&b&&x.r.test(b)))||at(n)||(pre!==n?at(cut(pre))||at(pre):null);
-  if(hit)r={bv:hit.bv,d:val(hit.d,n,k),a:val(hit.a,n,k)||0,z:val(hit.z,n)||[],fx:hit.fx,w:hit.w,f0:hit.f0};
+  if(hit)r={bv:hit.bv,al:hit.al,d:val(hit.d,n,k),a:val(hit.a,n,k)||0,z:val(hit.z,n)||[],fx:hit.fx,w:hit.w,f0:hit.f0};
   else if(o.ml)r=HARD.test(hn)||SAUCE.test(n)||k>150?{d:1,a:1,z:SAUCE.test(n)?SP:[],w:1}:{d:sw(n,k),a:1,z:SODA,bv:1};
   if(r){r.dr=r.z.some(x=>x[1]>=150);let p=+o.pk>0?+o.pk:/פחית/.test(n)&&r.dr?(r.z.find(x=>x[0]==='פחית')||[0,330])[1]:0;if(p&&r.dr){const w=r.z.find(x=>Math.abs(x[1]-p)<=p*.03);const me=w||[p<=600?'כל האריזה':'כל הבקבוק',p],z=r.z.filter(x=>x!==w),g=p>600&&/^כוס/.test(z[0]?.[0]);r.z=g?[z[0],me,...z.slice(1)]:[me,...z];r.pk=p}}
   if(LM.size>4000)LM.clear();LM.set(key,r);return r};
 // a barcode product from the open list often says grams where the label of a drink is per 100 ml, and the other way for a can of tuna in water. Oil tells by itself: 100 g of it are about 900 calories, 100 ml about 828
 F.asMl=p=>{const m=p.ml?1:0,k=F.n(p.v?.k),f=F.n(p.v?.f);if(k==null||p.v2||p.s==='d')return m;if(m&&WET.test(p.n))return 0;const L=F.liq({n:p.n,b:p.b,v:p.v,ml:m});if(!L)return m;if(L.fx)return k<870&&!(f>96.5)?1:0;return m||(L.dr&&!L.w?1:0)};
+// what is drunk and counts in the water of the day: every drink, milk too. Not alcohol, soup, or what is poured on food
+const NOAL=/(ללא|לא|בלי|נטול|נטולת) אלכוהול|0[.,]0 ?%|alcohol.?free|non.?alco/i,ALC=/אלכוהולי|וודקה|ו?ויסקי|קמפרי|אפרול|ורמוט|סנגריה|בריזר|סמירנוף|גולדסטאר|הייניקן|^קורונה|^מכבי|ויינשטפן|קרלסברג|טובורג|סטלה ארטואה|באדווייזר|מרלו|קברנה|סוביניון|שרדונה|שיראז|^רוזה|למברוסקו|פרוסקו|שמפניה|לאגר|\b(beer|wine|lager|goldstar|heineken|corona|carlsberg|tuborg|stella artois|budweiser|merlot|cabernet|chardonnay|prosecco|champagne|breezer|smirnoff|aperol|campari|vermouth|spritz)\b/i;
+F.bev=(f,L=F.liq(f))=>{const n=String(f.n0||f.n||'');return!!(L&&L.dr&&!L.f0&&!/^ציר|מרק(?!ם)|תרכיז|^סירופ(?!.*[^א] מדולל)|concentrate/.test(n)&&(NOAL.test(n)||!(L.al||ALC.test(n)||f.alc>.5)))};
+// the measures as a list to choose from: gram first, then ml, then the sizes
+F.uOpts=(us,cur,ml,esc=x=>x)=>{const at=x=>x[0]==='גרם'?0:x[0]==='מ״ל'?1:2;return us.map((u,i)=>[u,i]).sort((a,b)=>at(a[0])-at(b[0])||a[1]-b[1]).map(([u,i])=>'<option value="'+i+'"'+(i===cur?' selected':'')+'>'+esc(u[0])+(F.isB(u)?'':' ('+F.fq(u[1])+(ml?' מ״ל':' גרם')+')')+'</option>').join('')};
 F.isB=u=>u[0]==='גרם'||u[0]==='מ״ל'; // a measure, not a thing: 100 of it, and not 1
 F.units=o=>{const U=unitsOf(o),p=o.pin;if(!p)return U;const i=U.findIndex(x=>x[0]===p[0]&&x[1]!==1);if(i>=0)U[i]=p;else U.unshift(p);return U}; // pin: the measure a line of the diary was saved with, when the food's own has changed since
 const unitsOf=o=>{const u=(o.us||[]).filter(x=>x[1]>0&&!F.isB(x)).slice(),L=F.liq(o);if(!L){u.push([o.ml?'מ״ל':'גרם',1]);return u}
@@ -149,10 +154,16 @@ const unitsOf=o=>{const u=(o.us||[]).filter(x=>x[1]>0&&!F.isB(x)).slice(),L=F.li
   const m=o.ml?1:L.d,S=L.z.map(([n,v])=>[n,F.r(v*m,2)]),own=u.filter(x=>!S.some(s=>s[0]===x[0]?Math.abs(s[1]-x[1])<=s[1]*.12:L.dr&&Math.abs(s[1]-x[1])<=s[1]*.06)),kp=own.filter(x=>!S.some(s=>s[0]===x[0])).slice(0,4),ov=L.fx?[]:own.filter(x=>S.some(s=>s[0]===x[0]));
   return[...S.map(s=>ov.find(x=>x[0]===s[0])||s),...kp,...(o.ml?[['גרם',F.r(1/L.d,4)],['מ״ל',1]]:[['מ״ל',L.d],['גרם',1]])]};
 // the amount a food opens on the first time: a can or a small bottle is all of it, a big one a glass, the rest 100
-F.first=o=>{if(o.src==='rec')return{q:1,u:0};const us=F.units(o),L=F.liq(o),g=us.length-1;if(L&&L.dr&&!L.f0){const i=L.pk&&L.pk<=600?0:us.findIndex(x=>/^כוס/.test(x[0]));if(i>=0)return{q:1,u:i}}return{q:100,u:g}};
+// Omri, Jan 2 2027: 100 g, to be held against the package. Only a product whose label tells per 100 ml opens on 100 ml, so the numbers are the printed ones. "קולה 330" still means ml. Only an egg opens as one egg
+const EGG=/^(ביצה|ביצת|ביצים|חביתה|חלבון ביצה|חלמון ביצה)/,EGU=[/^ביצה M/,/^יחידה בינונית/,/^יחידה$/];
+F.first=o=>{if(o.src==='rec')return{q:1,u:0};const us=F.units(o),L=F.liq(o),g=us.length-1;if(EGG.test(o.n0||o.n))for(const re of EGU){const i=us.findIndex(x=>re.test(x[0]));if(i>=0)return{q:1,u:i}}return{q:100,u:g}};
+F.baseU=o=>{const us=F.units(o),L=F.liq(o),g=us.length-1,m=!o.ml&&L&&L.dr&&!L.f0?us.findIndex(x=>x[0]==='מ״ל'):-1;return m<0?g:m};
+F.defUnit=(o,size)=>{if(size){const i=F.units(o).findIndex(x=>x[0]===size);if(i>=0)return[1,i]}const f=F.first(o);return[f.q,f.u]};
+// a number typed with a food and no measure ("2 תפוחים", "קולה 1") still means its usual unit
+const nat1=o=>{if(o.src==='rec')return{q:1,u:0};const us=F.units(o),L=F.liq(o),g=us.length-1;if(L&&L.dr&&!L.f0){const i=L.pk&&L.pk<=600?0:us.findIndex(x=>/^כוס/.test(x[0]));if(i>=0)return{q:1,u:i}}return{q:100,u:g}};
 // what an amount of a liquid weighs, or how much room it takes
 F.liqSay=(o,q,u)=>{const L=F.liq(o),x=F.units(o)[u];if(!L||!x||!(q>0))return'';const base=q*x[1],ml=o.ml?base:base/L.d,g=o.ml?base*L.d:base,f=v=>F.fq(F.r(v,v<20?1:0)),t=L.a?'בערך ':'';return x[0]==='גרם'?f(g)+' גרם הם '+t+f(ml)+' מ״ל':f(ml)+' מ״ל שוקלים '+t+f(g)+' גרם'};
-F.defUnit=(o,size)=>{if(o.src==='rec')return[1,0];const us=F.units(o),g=us.length-1,L0=F.liq(o);if(!size&&L0&&L0.dr){const f=F.first(o);return[f.q,f.u]}if(size){const i=us.findIndex(x=>x[0]===size);if(i>=0)return[1,i]}
+F.natUnit=(o,size)=>{if(o.src==='rec')return[1,0];const us=F.units(o),g=us.length-1,L0=F.liq(o);if(!size&&L0&&L0.dr){const f=nat1(o);return[f.q,f.u]}if(size){const i=us.findIndex(x=>x[0]===size);if(i>=0)return[1,i]}
   const pick=[/^ביצה M/,/^יחידה בינונית/,/^יחידה$/,/^פרוסה$/,/^פרוסה בינונית/,/^גביע$/,/^מנה$/,/^אריזה אישית/,/^חטיף/,/^פחית$/];
   if(/שמן|חמאה|טחינה|דבש|מיונז|קטשופ|ריבה|ממרח/.test(o.n)){const i=us.findIndex(x=>x[0]==='כף');if(i>=0)return[1,i]}
   if(/^חלב|^קולה|^קפה|^תה|^מיץ|^משקה|^בירה|^יין/.test(o.n)){const i=us.findIndex(x=>/^כוס/.test(x[0]));if(i>=0)return[1,i]}
@@ -367,7 +378,7 @@ function applyQ(){for(const [p,w] of Object.entries(Q)){const a=p.split('/');if(
   if(k==='food'&&w.merge&&isDate(a[3]))D.days[a[3]]=F.merge(D.days[a[3]]||null,w.data);
   else if(k==='prefs'&&a[3]==='food'&&w.patch)A.S.prefs={...(A.S.prefs||{}),food:{...P(),...w.data}};
   else if(k==='menu'&&w.merge)D.menu[a[3]]=F.merge(D.menu[a[3]]||null,w.data);
-  else if(['foods','meals','body'].includes(k)){const t=k==='foods'?D.mine:k==='meals'?D.meals:D.body;if(w.del)delete t[a[3]];else t[a[3]]=w.data}}}
+  else if(['foods','meals','body'].includes(k)){const t=k==='foods'?D.mine:k==='meals'?D.meals:D.body;if(w.del)delete t[a[3]];else t[a[3]]=k==='foods'?F.fillK({...w.data}):w.data}}}
 F.applyQ=applyQ;
 // the coach closed the diary while one of its screens is open on the client's phone: the screens close too. A screen he typed in waits until he saves or leaves it, so nothing goes from under his fingers
 document.addEventListener('input',e=>{const o=F.top&&F.top();if(o&&e.target.closest&&e.target.closest('#fs'))o.typed=1},true);
@@ -382,7 +393,7 @@ F.init=a=>{A=a;Q=A.store.get('fq',null)||{};if(typeof Q!=='object'||Array.isArra
     if(A.S.lead)L('submissions',q=>{D.subs=Object.fromEntries(q.docs.map(d=>[d.id,{id:d.id,...d.data()}]));A.softRender();if(D.stack.length&&F.top()?.v==='prods')draw()})};
   F.sub=id=>{F.base();if(D.cid===id&&D.off.length)return;D.off.forEach(f=>f());D.off=[];const none=window.FOOD_ONLY&&id!==window.FOOD_ONLY;Object.assign(D,{cid:id,days:{},ld:{},mine:{},meals:{},menu:{},body:{},notes:{},date:D.date&&D.cid===id?D.date:A.today(),undo:null,dayPicked:false});F._use=null;F._lists=null;closeAll();
     if(none)return;const M=(k,t,f)=>D.off.push(L('clients/'+id+'/'+k,q=>{if(D.cid!==id)return;D[t]=Object.fromEntries(q.docs.map(d=>[d.id,f?f(d.data(),d.id):JSON.parse(JSON.stringify(d.data()))]));D.ld[t]=true;F._use=null;F._lists=null;applyQ();if(t==='days')Object.keys(D.days).slice(-3).forEach(syncDaily);redraw(true)}));
-    M('food','days',(d,i)=>F.okDay(d,i));M('foods','mine');M('meals','meals');M('body','body');M('foodnotes','notes');M('menu','menu',(d,i)=>F.okDay(d,i));flush()};
+    M('food','days',(d,i)=>F.okDay(d,i));M('foods','mine',d=>F.fillK(JSON.parse(JSON.stringify(d))));M('meals','meals');M('body','body');M('foodnotes','notes');M('menu','menu',(d,i)=>F.okDay(d,i));flush()};
   document.addEventListener('click',click);document.addEventListener('input',input);document.addEventListener('change',change);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&D.stack.length&&!document.querySelector('#sheet:not([hidden])'))back();if(e.key==='Enter'&&e.target.dataset?.fenter){e.preventDefault();guard=0;lastAct='';act(e.target.dataset.fenter,e.target)}});
   addEventListener('popstate',()=>{if(ign){ign--;if(D.stack.length){armed=false;arm()}return}armed=false;if(D.stack.length){back(true);if(D.stack.length)arm()}})};
@@ -517,23 +528,25 @@ X['w.save']=()=>{const v=num(F.top().ml);if(!(v>0&&v<=3000)){A.toast('אפשר �
 X['w.gsave']=()=>{const v=num(F.top().g);if(!(v>=500&&v<=10000)){A.toast('יעד בין 500 ל-10,000 מ״ל');return}setP({water:Math.round(v)});A.toast('היעד נשמר ✓');back()};
 
 // ---------- search ----------
-F.use=()=>{if(F._use)return F._use;const u={},r=[],last={};Object.keys(D.days).sort().slice(-90).forEach(k=>{const w=1;for(const i of D.days[k].items){if(i.src==='quick'||!i.ref||i.dc)continue;const id=i.src+':'+i.ref;u[id]=(u[id]||0)+w;last[id]={i,k:k+(i.at||''),t:i.t||0}}});
+F.use=()=>{if(F._use)return F._use;const u={},r=[],last={};Object.keys(D.days).sort().slice(-90).forEach(k=>{const w=1;for(const i of D.days[k].items){if(i.src==='quick'||!i.ref||i.dc&&i.src!=='moh')continue;const id=i.src+':'+i.ref;u[id]=(u[id]||0)+w;last[id]={i,k:k+(i.at||''),t:i.t||0}}});
   F._last=last;F._rec=Object.values(last).sort((a,b)=>a.k<b.k?1:a.k>b.k?-1:b.t-a.t).map(x=>x.i);return F._use=u};
 const mk=(src,id,p)=>F.mk({id,src,n:p.n||'ללא שם',b:p.b||'',v:p.v||{},us:(Array.isArray(p.us)?p.us:[]).filter(u=>Array.isArray(u)&&+u[1]>0),ml:p.ml?1:0,pk:p.pk||null,code:p.code||null,st:p.st});
 // a product with a dry and a prepared column stands in the lists twice, id and id~2: a line in the diary, a favourite or a menu keeps the state it was chosen in
-const two=(src,id,p)=>{const g=p.s?null:F.stOf(p.n,p.v?.k),s=p.s||(g==='?'?null:g),x=P().uw?.[id],us=Array.isArray(x)&&+x[1]>0?[x,...(Array.isArray(p.us)?p.us:[]).filter(u=>Array.isArray(u)&&u[0]!==x[0])]:p.us,z={n0:p.n||'ללא שם',pid:id,dk:p.s||p.v2||g?1:0,sg:p.s?0:1},o=F.STO(s||'d'),A1=Object.assign(mk(src,id,{...p,us,n:F.stN(p.n,p.s||(p.v2?s:s==='p'?'p':null))}),z,{s,lo:p.lo||null});if(!p.v2)return[A1];A1.sb=id+'~2';return[A1,Object.assign(mk(src,id+'~2',{...p,us,v:p.v2,n:F.stN(p.n,o)}),z,{s:o,sb:id,lo:p.lo2||null})]};
+const two=(src,id,p)=>{const g=p.s?null:F.stOf(p.n,p.v?.k),s=p.s||(g==='?'?null:g),x=P().uw?.[id],us=Array.isArray(x)&&+x[1]>0?[x,...(Array.isArray(p.us)?p.us:[]).filter(u=>Array.isArray(u)&&u[0]!==x[0])]:p.us,z={n0:p.n||'ללא שם',pid:id,kc:p.kc&1?1:0,dk:p.s||p.v2||g?1:0,sg:p.s?0:1},o=F.STO(s||'d'),A1=Object.assign(mk(src,id,{...p,us,n:F.stN(p.n,p.s||(p.v2?s:s==='p'?'p':null))}),z,{s,lo:p.lo||null});if(!p.v2)return[A1];A1.sb=id+'~2';return[A1,Object.assign(mk(src,id+'~2',{...p,us,v:p.v2,n:F.stN(p.n,o)}),z,{s:o,sb:id,lo:p.lo2||null,kc:p.kc&2?1:0})]};
 // the Israeli barcode products (off_il.json) are made into rows once. A product the person or the coach has for the same barcode, or gave a unit weight to, is taken from there or made again
 const barL=()=>{const L=F._barL||(F._barL=F.BAR.flatMap(barR)),uw=P().uw||{},of=new Set((F.OFF||[]).map(p=>p.code)),skip=c=>D.prod[c]||D.mine[c]||of.has(c),w=new Set(Object.keys(uw).filter(c=>F.BARC.has(c)));if(!w.size&&!L.some(x=>skip(x.pid)))return L;return L.filter(x=>!skip(x.pid)&&!w.has(x.pid)).concat([...w].filter(c=>!skip(c)).flatMap(c=>barR(F.BARC.get(c))))},barR=p=>{const z=two('off',p.code,p);if(p.dup)z.forEach(o=>o.hid=1);return z};
 F.lists=()=>{if(F._lists)return F._lists;const o=[];if(on('mine')||on('label'))o.push(Object.entries(D.mine).filter(([,p])=>p&&p.v).flatMap(([id,p])=>two('own',id,p)));o.push(Object.entries(D.prod).filter(([id,p])=>p&&!D.mine[id]).flatMap(([id,p])=>two('prod',id,p)));
-  if(on('recipe'))o.push(Object.entries(D.meals).filter(([,m])=>m&&m.kind==='recipe').map(([id,m])=>F.recFood(id,m)));if(F.OFF)o.push(F.OFF.filter(p=>!D.prod[p.code]&&!D.mine[p.code]).flatMap(p=>two('off',p.code,p)));if(F.BAR)o.push(barL());if(F.moh)o.push(F.moh);return F._lists=o};
+  if(on('recipe'))o.push(Object.entries(D.meals).filter(([,m])=>F.isRec(m)).map(([id,m])=>F.recFood(id,m)));if(F.OFF)o.push(F.OFF.filter(p=>!D.prod[p.code]&&!D.mine[p.code]).flatMap(p=>two('off',p.code,p)));if(F.BAR)o.push(barL());if(F.moh)o.push(F.moh);return F._lists=o};
+// a meal that was saved before there were recipes is a recipe too: nothing of it is lost
+F.isRec=m=>!!m&&(m.kind==='recipe'||Array.isArray(m.items)&&m.items.length>0);
 F.recFood=(id,m)=>{const t=F.tot(m.items||[]),g=(m.items||[]).reduce((s,i)=>s+(+i.g||0),0)||100,v={};for(const k of F.NK)if(t[k]!=null)v[k]=F.r(t[k]/g*100,2);const s=+m.serv||1;return F.mk({id,src:'rec',n:m.n,b:'מתכון שלי',v,us:[['מנה',F.r(g/s,1)]]})};
 F.food=(src,id)=>{for(const L of F.lists())for(const o of L)if(o.src===src&&o.id===id)return o;return null};
 const SRC={moh:'משרד הבריאות',own:'מוצר שהוספת',prod:'מוצר שנבדק',off:'Open Food Facts',rec:'מתכון שלי',quick:'הוספה מהירה',ai:'הערכה מתמונה'};F.SRC=SRC;
 X.add=(m,)=>{F.open('search',{m:m||meals()[0].id,q:'',tab:'rec',sel:{},focus:'fq'})};
 function rowOf(o,size,P,sel){const [q0,u0]=P&&P.q!=null?qOf(o,P,size):lastQ(o)||F.defUnit(o,size),us=F.units(o),u=us[u0],k=o.v.k!=null?o.v.k*q0*u[1]/100:null,id=o.src+'|'+encodeURIComponent(o.id)+'|'+q0+'|'+u0;
   return'<div class="rowb">'+(sel?'<label class="ckl"><input type="checkbox" data-fc="sel|'+id+'"'+(F.top().sel[o.src+':'+o.id]?' checked':'')+' aria-label="סימון '+esc(o.n)+'"></label>':'')+'<button class="go" data-f="food|'+id+'"><span class="n">'+esc(o.n)+(o.vf===1&&on('verified')?' <span class="vf" title="הושווה למקור נוסף">נבדק</span>':'')+'</span><br><span class="a">'+(o.b?esc(o.b)+' · ':'')+F.fq(q0)+' '+esc(u[0])+' · '+(k==null?'קלוריות לא ידועות':N1(k)+' קלוריות')+'</span></button>'+(on('onetap')?'<button class="pl1" data-f="one|'+id+'" aria-label="הוספה מיידית של '+esc(o.n)+'">+</button>':'')+'</div>'}
-const lastQ=o=>{if(o.src==='rec')return F.recAmt(o);F.use();let l=F._last?.[o.src+':'+o.id];if(!l&&['own','prod'].includes(o.src))for(const z of['own','prod','off']){const y=F._last?.[z+':'+o.id];if(y&&(!l||y.t>l.t)&&(!o.sb||y.i.n===o.n))l=y}if(!l)return null;const us=F.units(o);let i=us.findIndex(u=>u[0]===l.i.u&&Math.abs(u[1]-l.i.ug)<.01);if(i<0)i=us.findIndex(u=>u[0]===l.i.u);return i<0?null:[l.i.q,i]};
-function qOf(o,P,size){if(o.src==='rec')return F.recAmt(o,P)||[1,0];const us=F.units(o),g=us.length-1;const mz={g:['גרם',1],kg:['גרם',1000],ml:['מ״ל',1],lt:['מ״ל',1000]}[P.u];if(mz){const i=us.findIndex(x=>x[0]===mz[0]);return[F.r(P.q*mz[1],2),i<0?g:i]}if(P.u){let i=us.findIndex(u=>u[0]===P.u);if(i<0)i=us.findIndex(u=>u[0].startsWith(P.u));if(i>=0)return[P.q,i]}const d=F.defUnit(o,size);return P.q>=20&&d[1]!==g?[P.q,g]:[P.q,d[1]]}F.qOf=qOf;
+const lastQ=o=>{if(o.src==='rec')return F.recAmt(o);F.use();let l=F._last?.[o.src+':'+o.id];if(!l&&['own','prod'].includes(o.src))for(const z of['own','prod','off']){const y=F._last?.[z+':'+o.id];if(y&&(!l||y.t>l.t)&&(!o.sb||y.i.n===o.n))l=y}if(!l)return null;const us=F.units(o);if(l.i.dc&&+l.i.wm>0)return[Math.round(+l.i.wm),F.baseU(o)];let i=us.findIndex(u=>u[0]===l.i.u&&Math.abs(u[1]-l.i.ug)<.01);if(i<0)i=us.findIndex(u=>u[0]===l.i.u);return i<0?null:[l.i.q,i]};
+function qOf(o,P,size){if(o.src==='rec')return F.recAmt(o,P)||[1,0];const us=F.units(o),g=us.length-1;const mz={g:['גרם',1],kg:['גרם',1000],ml:['מ״ל',1],lt:['מ״ל',1000]}[P.u];if(mz){const i=us.findIndex(x=>x[0]===mz[0]);return[F.r(P.q*mz[1],2),i<0?g:i]}if(P.u){let i=us.findIndex(u=>u[0]===P.u);if(i<0)i=us.findIndex(u=>u[0].startsWith(P.u));if(i>=0)return[P.q,i]}const d=F.natUnit(o,size),b=F.baseU(o);return P.q>=20&&d[1]!==g?[P.q,F.isB(us[b])?b:g]:[P.q,d[1]]}F.qOf=qOf;
 V.search=o=>{const nm=mName(o.m),pick=o.pick;let h='<input id="fq" class="fin" type="search" enterkeyhint="search" autocomplete="off" data-fi="q" data-keep="1" value="'+esc(o.q)+'" placeholder="מה אכלת? למשל: ביצה מדיום" aria-label="חיפוש מאכל">';
   h+='<div class="ftools">'+(on('barcode')?btn('scan|'+encodeURIComponent(o.m),BC+' ברקוד'):'')+(on('photo')&&!pick?btn('ph','תמונה'):'')+(on('quick')&&!pick?btn('quick|'+encodeURIComponent(o.m),'הוספה מהירה'):'')+(on('mine')?btn('mine.new','מאכל חדש'):'')+'</div><div id="fr">'+results(o)+'</div>';
   const n=Object.keys(o.sel).length;return[o.title||(pick?'הוספת מצרך':'הוספה ל'+nm),h,'',n?btn('selgo','הוספה של '+(n===1?'מאכל אחד':n+' מאכלים'),'btn pri'):'']};
@@ -555,7 +568,7 @@ function results(o){if(!F.moh&&!F.loadErr)return'<div class="src">טוען את 
 let sT;IN.q=v=>{const o=F.top();o.q=v;o.more=0;clearTimeout(sT);sT=setTimeout(()=>{const e=document.getElementById('fr');if(e&&F.top()===o)e.innerHTML=(F.results||results)(o)},60)};
 X.tab=k=>{F.top().tab=k;draw()};X.more=()=>{const o=F.top();o.more=(o.more||30)+40;draw()};
 const srch=()=>[...D.stack].reverse().find(x=>x.v==='search');F.srch=srch;
-X.one=(src,id,q,u)=>{const o=F.food(src,id)||oldFood(src,id);if(!o)return;const s=srch(),it=F.item(o,+q,+u,s?.m||meals()[0].id);if(s?.pick){s.pick(it);A.toast(o.n+' נוסף');return}if(on('time'))it.at=now();F.addItems([it],D.date);A.toast(o.n+' נוסף ל'+mName(it.m))};
+X.one=(src,id,q,u)=>{const o=F.food(src,id)||oldFood(src,id);if(!o)return;const s=srch(),it=F.item(o,+q,+u,s?.m||meals()[0].id);if(s?.pick){s.pick(it);A.toast(o.n+' נוסף');return}if(on('time'))it.at=now();if(s&&F.addBar){s.ad={id:it.id,n:o.n,q:F.amt(it),m:it.m,d:D.date};(s.dn=s.dn||[]).push(src+':'+id);F.addItems([it],D.date);return}F.addItems([it],D.date);A.toast(o.n+' נוסף ל'+mName(it.m))};
 const oldFood=(src,id)=>{F.use();const i=F._last?.[src+':'+id]?.i;return i?F.mk({id,src,n:i.n,b:i.b||'',v:i.v,us:i.ug!==1?[[i.u,i.ug]]:[],ml:i.ml}):null};
 IN.sel=(v,src,id,q,u)=>{const o=F.top();if(v)o.sel[src+':'+id]=[src,id,+q,+u];else delete o.sel[src+':'+id];draw()};
 X.selgo=()=>{const o=F.top(),its=Object.values(o.sel).map(([s,id,q,u])=>{const f=F.food(s,id)||oldFood(s,id);return f?F.item(f,q,u,o.m):null}).filter(Boolean);o.sel={};if(o.pick){its.forEach(o.pick);back();return}its.forEach(i=>{if(on('time'))i.at=now()});F.addItems(its,D.date);back()};
@@ -595,15 +608,16 @@ X.fsave=()=>{const o=F.top(),q=num(o.q),us=F.units(o.o),u=us[o.u];if(!(q>0)){A.t
   const it=F.item(o.o,q,o.u,o.m);if(F.markSave&&!F.markSave(it,o))return;if(on('time'))it.at=/^\d\d:\d\d$/.test(o.at||'')?o.at:o.ed?undefined:now();
   if(o.pick){o.pick(it);back();return}
   if(o.ed){const d=F.day(D.date),i=d.items.findIndex(x=>x.id===o.ed);if(i<0){A.toast('המאכל הזה כבר לא ביומן');back();return}d.items[i]={...it,id:o.ed};putDay(d);back();return}
-  back();const s=F.top();if(s&&s.v==='search'){s.q='';s.sel={}}F.addItems([it],D.date);for(const x of o.days){const d=F.day(x);d.items.push({...it,id:F.id()});D.date===x?0:putDay(d)}A.toast(o.o.n+' נוסף ל'+mName(it.m)+(o.days.length?' וגם בעוד '+(o.days.length===1?'יום':o.days.length+' ימים'):''));if(o.done)o.done()};
+  back();const s=F.top();if(s&&s.v==='search'){s.q='';s.sel={};s.rk=null;s.ad={id:it.id,n:o.o.n,q:F.amt(it),m:it.m,d:D.date};const e=document.getElementById('fq');if(e)e.value=''}F.addItems([it],D.date);for(const x of o.days){const d=F.day(x);d.items.push({...it,id:F.id()});D.date===x?0:putDay(d)}if(o.days.length||s&&!(s.ad&&s.ad.id===it.id))A.toast(o.o.n+' נוסף ל'+mName(it.m)+(o.days.length?' וגם בעוד '+(o.days.length===1?'יום':o.days.length+' ימים'):''));if(o.done)o.done()};
 X.fdel=()=>{const o=F.top();back();F.rm([o.ed],D.date);A.render()};
 
 // ---------- quick add ----------
 X.quick=m=>F.open('quick',{m:m||meals()[0].id,n:'',k:'',p:'',c:'',f:''});
-V.quick=o=>{const f=(id,l,v,h)=>'<label for="qk'+id+'">'+l+'</label><input id="qk'+id+'" class="fin" inputmode="decimal" dir="ltr" data-fi="qk|'+id+'" data-keep="1" value="'+esc(v)+'">';
+V.quick=o=>{const f=(id,l,v,h)=>'<label for="qk'+id+'">'+l+'</label><input id="qk'+id+'" class="fin'+(id==='k'?' kcl':'')+'" inputmode="decimal" dir="ltr" data-fi="qk|'+id+'" data-keep="1"'+(id==='k'?' placeholder="'+qkP(o)+'"':'')+' value="'+esc(v)+'">';
   return[o.ed?'עריכה':'הוספה מהירה','<label class="lab" for="qkn">שם (לא חובה)</label><input id="qkn" class="fin" maxlength="60" data-fi="qk|n" data-keep="1" value="'+esc(o.n)+'" placeholder="למשל: ארוחה במסעדה"><div class="frm" style="margin-top:14px">'+f('k','קלוריות',o.k)+f('p','חלבון, גרם',o.p)+f('c','פחמימות, גרם',o.c)+f('f','שומן, גרם',o.f)+'</div><div class="src" id="qks">'+qkSay(o)+'</div>','',btn('qsave',o.ed?'שמירה':'הוספה','btn pri')+(o.ed?btn('fdel','הסרה'):'')]};
-const qkSay=o=>{const m=F.kc(num(o.p),num(o.c),num(o.f)),k=num(o.k);if(m!=null&&k==null)return'לפי המאקרו: '+N1(m)+' קלוריות. אם משאירים את השדה ריק, זה המספר שיירשם.';if(m!=null&&Math.abs(m-k)>Math.max(25,k*.15))return'לפי המאקרו יוצא '+N1(m)+' קלוריות, וכתוב '+N1(k)+'. שומרים את מה שכתבת.';return'בלי מאקרו, הקלוריות נספרות והחלבון, הפחמימות והשומן של היום יהיו חלקיים.'};
-IN.qk=(v,k)=>{const o=F.top();o[k]=v;const e=document.getElementById('qks');if(e)e.innerHTML=qkSay(o)};
+const qkP=o=>{const m=F.kc(num(o.p),num(o.c),num(o.f));return m==null?'':nf(m)};
+const qkSay=o=>{const m=F.kc(num(o.p),num(o.c),num(o.f)),k=num(o.k);if(m!=null&&k==null)return'הקלוריות חושבו מהחלבון, הפחמימות והשומן. אפשר לשנות אותן.';if(m!=null&&Math.abs(m-k)>Math.max(25,k*.15))return'לפי המאקרו יוצא '+N1(m)+' קלוריות, וכתוב '+N1(k)+'. שומרים את מה שכתבת.';return'בלי מאקרו, הקלוריות נספרות והחלבון, הפחמימות והשומן של היום יהיו חלקיים.'};
+IN.qk=(v,k)=>{const o=F.top();o[k]=v;{const x=document.getElementById('qkk');if(x)x.placeholder=qkP(o)}const e=document.getElementById('qks');if(e)e.innerHTML=qkSay(o)};
 X.qsave=()=>{const o=F.top(),v={};for(const k of['k','p','c','f']){if(String(o[k]).trim()==='')continue;const x=num(o[k]);if(x==null||x<0){A.toast('אפשר לרשום רק מספרים');return}v[k]=x}if(v.k==null){const m=F.kc(v.p,v.c,v.f);if(m!=null)v.k=m}if(v.k==null){A.toast('צריך לרשום קלוריות');return}if(v.k>10000||v.p>1000||v.c>1500||v.f>1000){A.toast('המספר גדול מדי. כדאי לבדוק אותו');return}
   const it={id:o.ed||F.id(),m:o.m,n:o.n.trim()||'הוספה מהירה',src:'quick',q:1,u:'מנה',ug:100,g:100,v,t:Date.now()};if(on('time'))it.at=now();const d=F.day(D.date);if(o.ed){const i=d.items.findIndex(x=>x.id===o.ed);if(i>=0){it.at=d.items[i].at;d.items[i]=it;putDay(d)}back();return}closeAll();F.addItems([it],D.date);A.render()};
 
@@ -611,7 +625,7 @@ X.qsave=()=>{const o=F.top(),v={};for(const k of['k','p','c','f']){if(String(o[k
 X.meal=m=>F.open('meal',{m});
 V.meal=o=>{const d=F.day(D.date),its=d.items.filter(i=>i.m===o.m),t=F.tot(its),n=mName(o.m,d),id=encodeURIComponent(o.m);let h=four(t);
   h+=its.length?its.map(i=>'<div class="rowb"><button class="go" data-f="edit|'+encodeURIComponent(i.id)+'"><span class="n">'+esc(i.n)+'</span><br><span class="a">'+esc(F.amt(i))+' · '+N1(F.val(i,'k'))+' קלוריות · חלבון '+N1(F.val(i,'p'),1)+'</span></button><button class="pl1 x" data-f="rm|'+encodeURIComponent(i.id)+'" aria-label="הסרת '+esc(i.n)+'">×</button></div>').join(''):'<div class="src" style="padding:16px 4px">עוד לא נרשם כאן אוכל.</div>';
-  h+=btn('add|'+id,'+ הוספת אוכל','btn pri fw');if(on('copymeal')){h+=btn('cp|from|'+id,'העתקה מיום אחר','btn fw');if(its.length)h+=btn('cp|to|'+id,'העתקה ליום או לארוחה אחרת','btn fw')}if(its.length&&F.recBox&&on('recipe'))h+=btn('mp|save|'+D.date+'|'+id,'שמירה כמתכון','btn fw')+btn('mp|to|'+D.date+'|'+id,'הוספה לארוחה אחרת','btn fw');else if(on('saved')&&its.length)h+=btn('sm.new|'+id,'שמירה כארוחה קבועה','btn fw');
+  h+=btn('add|'+id,'+ הוספת אוכל','btn pri fw');if(its.length&&F.recBox&&on('recipe'))h+=btn('mp|save|'+D.date+'|'+id,'שמירה כמתכון','btn fw');if(on('copymeal')){h+=btn('cp|from|'+id,'העתקה מיום אחר','btn fw');if(its.length)h+=btn('cp|to|'+id,'העתקה ליום או לארוחה אחרת','btn fw')}if(its.length&&F.recBox&&on('recipe'))h+=btn('mp|to|'+D.date+'|'+id,'הוספה לארוחה אחרת','btn fw');else if(on('saved')&&its.length)h+=btn('sm.new|'+id,'שמירה כארוחה קבועה','btn fw');
   if(its.length)h+='<details class="fdt"><summary>כל הערכים של הארוחה</summary>'+F.N.filter(([k])=>t[k]!=null).map(([k,l,u,dg])=>'<div class="fr2"><span>'+l+(t['_'+k]?' <span class="muted">(חלקי)</span>':'')+'</span><span>'+N1(t[k],dg,u)+'</span></div>').join('')+'</details>';
   return[n,h]};
 X.rm=id=>{const d=F.day(D.date),i=d.items.find(x=>x.id===id);if(!i)return;F.rm([id],D.date);A.toast(i.n+' הוסר');draw()};
@@ -826,7 +840,7 @@ V.miss=o=>['הברקוד לא במאגר',o.shop?'<div class="warn">הברקוד
 const N1n=c=>'<span class="num">'+esc(c)+'</span>';
 // a scanned product opens on 100 g the first time, to compare with the package, and later on the amount it was eaten in last. With two states: the one eaten last, and the first time the person is asked
 F.g100=F.first;
-F.openScan=(f,x={})=>{let ask=0;if(f.sb){F.use();const g=F.food(f.src,f.sb),t=y=>F._last?.[y.src+':'+y.id]?.i?.t||0;if(g){if(t(g)>t(f))f=g;ask=t(f)?0:1}}const l=ask?null:F.lastQ(f);F.openFood(f,{...x,...(l?{q:l[0],u:l[1]}:F.g100(f)),ask,sc:1,note:f.src==='off'?'מאגר שגולשים ממלאים:|Open Food Facts':''})};
+F.openScan=(f,x={})=>{let ask=0;if(f.sb){F.use();const g=F.food(f.src,f.sb),t=y=>F._last?.[y.src+':'+y.id]?.i?.t||0;if(g){if(t(g)>t(f))f=g;ask=t(f)?0:1}}const l=ask?null:F.lastQ(f);F.openFood(f,{...x,...(l?{q:l[0],u:l[1]}:F.g100(f)),ask,sc:1})};
 async function offLive(c,m,s){A.toast('מחפש את המוצר…');const at=top(),moved=()=>top()!==at;let nm=null;try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+c+'.json?fields=product_name_he,product_name,brands,quantity,serving_quantity,nutriments,product_quantity,product_quantity_unit,nutrition_data_per,nutrition_data_prepared,nutrition_data_prepared_per',{signal:AbortSignal.timeout?.(8000)});const j=await r.json(),p=F.offMap(c,j.product);nm=F.offName(j.product);if(moved())return;if(p){F.OFF=[...(F.OFF||[]).filter(x=>x.code!==c),p];F._lists=null;const f=F.byCode(c);if(f){F.openScan(f,{m,pick:s?.pick});return}}}catch{}if(!moved())F.open('miss',{c,m,...(nm||{})})}
 F.offName=p=>{const t=(x,n)=>String(x||'').trim().slice(0,n);return p&&(t(p.product_name_he,1)||t(p.product_name,1))?{n:t(p.product_name_he||p.product_name,120),b:t(p.brands,60)}:null};
 // what shoppers typed there: the values of the product as it is sold, and next to them, when the package has it, the prepared ones
@@ -846,8 +860,10 @@ const LK=[['k','קלוריות'],['p','חלבון, גרם'],['c','פחמימות
 const newLab=(o={})=>({now:'100',code:'',n:'',b:'',per:'g',serv:'',pack:'',vals:{},pics:null,url:null,read:null,hand:false,m:F.srch()?.m||top()?.m||F.meals()[0].id,...o});
 X.lab=c=>F.open('label',newLab({hand:!on('labelai')&&!F.readLabel,code:c&&!F.code(c).e?F.code(c).s:''}));
 X['mine.new']=(n,c)=>F.open('label',newLab({hand:!F.readLabel,n:n&&n!=='undefined'&&typeof n==='string'?n:/^[\d\s-]*$/.test(F.srch()?.q||'')?'':F.srch().q.trim(),code:c||''}));
-X['mine.ed']=id=>{const p=D.mine[id];if(!p)return;const vals={};for(const [k] of LK)if(p.v[k]!=null)vals[k]=String(p.v[k]);F.open('label',newLab({hand:true,ed:id,n:p.n,b:p.b||'',code:p.code||'',per:p.ml?'ml':'g',serv:String(p.us?.[0]?.[1]||''),un:p.us?.[0]?.[0],vals}))};
-const toBase=o=>{const v={},per=o.per==='serv'?100/(num(o.serv)||NaN):1;for(const [k] of LK){const s=String(o.vals[k]??'').trim();if(!s)continue;const x=num(s);if(x==null)return{bad:k};v[k]=F.r(x*per,2)}return{v}};
+X['mine.ed']=id=>{const p=D.mine[id];if(!p)return;const vals={};for(const [k] of LK)if(p.v[k]!=null&&!(k==='k'&&p.kc&1))vals[k]=String(p.v[k]);F.open('label',newLab({hand:true,ed:id,n:p.n,b:p.b||'',code:p.code||'',per:p.ml?'ml':'g',serv:String(p.us?.[0]?.[1]||''),un:p.us?.[0]?.[0],vals}))};
+const toBase=o=>{const v={},per=o.per==='serv'?100/(num(o.serv)||NaN):1;for(const [k] of LK){const s=String(o.vals[k]??'').trim();if(!s)continue;const x=num(s);if(x==null)return{bad:k};v[k]=F.r(x*per,2)}if(v.k==null&&F.kOK(o)&&v.p!=null&&v.c!=null&&v.f!=null){v.k=F.kc(v.p,v.c,v.f);return{v,kc:1}}return{v}};
+// kc = the calories of this product are calculated (1: of v, 2: of v2, 3: both). In the database that number is left out, so the shared list can't take it as read; here it is worked out again each time
+F.kOK=o=>!!(o.hand||o.kt>1||o.ty?.k);F.chkL=(o,v)=>{const c=F.check(v);if(F.kOK(o)&&c.e.some(x=>x[0]!=='k'))c.e=c.e.filter(x=>!(x[0]==='k'&&v.k==null));return c};F.fillK=p=>{for(const[b,k]of[[1,'v'],[2,'v2']])if(p&&p.kc&b&&p[k]&&F.n(p[k].k)==null)p[k]={...p[k],k:F.kc(F.n(p[k].p),F.n(p[k].c),F.n(p[k].f))};return p};F.noK=p=>{const o={...p};for(const[b,k]of[[1,'v'],[2,'v2']])if(p.kc&b&&p[k]){const{k:_,...v}=p[k];o[k]=v}return o};
 V.label=o=>{let h='';if(!o.hand)h+='<div class="src">שני צילומים: החזית, כדי לדעת איזה מוצר זה, והתווית עם הטבלה. אחר כך בודקים שהמספרים נכונים.</div><div style="margin-top:10px">'+pickBox('front','1. חזית האריזה',o.url?.front?'אפשר להחליף':'השם, החברה והסוג',o.url?.front,1)+pickBox('back','2. טבלת הערכים',o.url?.back?'אפשר להחליף':'ישר, קרוב וחד. עדיף שגם הברקוד ייכנס',o.url?.back,1)+'</div>'+(o.pics?.back?btn('lab.read',o.busy?'קורא את התווית…':o.read?'לקרוא שוב':'לקרוא את התווית',o.read?'btn fw':'btn pri fw'):'');
   if(o.msg)h+='<div class="warn" role="status">'+esc(o.msg)+'</div>';
   if(o.hand||o.read||o.msg){const t=toBase(o),c=t.v?F.check(t.v):{e:[],w:[]};h+=field('n','שם המוצר',o.n,{max:120,ph:'למשל: ביסלי גריל 70 גרם'})+field('b','חברה',o.b,{max:60,ph:'למשל: אסם'})+field('code','ברקוד, כדי שהסריקה הבאה תמצא אותו',o.code,{num:1,max:20})+(o.hand?btn('lab.scan',o.code?'לסרוק שוב':'לסרוק את הברקוד','btn fw'):'');
@@ -855,7 +871,7 @@ V.label=o=>{let h='';if(!o.hand)h+='<div class="src">שני צילומים: הח
     h+='<div class="frm" style="margin-top:12px">'+LK.map(([k,l,s])=>'<label for="lv'+k+'"'+(s?' class="s"':'')+'>'+l+'</label><input id="lv'+k+'" class="fin" inputmode="decimal" dir="ltr" data-keep="1" data-fi="labv|'+k+'" value="'+esc(o.vals[k]??'')+'"'+(c.e.some(x=>x[0]===k)&&o.tried?' aria-invalid="true"':'')+'>').join('')+'</div><div id="labc">'+labSay(o)+'</div>'}
   else if(!o.pics?.back)h+=btn('lab.hand','אני מעדיף להקליד','flnk');
   return[o.ed?'תיקון מוצר':'מוצר חדש',h,'',o.hand||o.read||o.msg?btn('lab.save','שמירה','btn pri'):'']};
-const labSay=o=>{const t=toBase(o);if(t.bad)return'<div class="err">'+esc(F.NL[t.bad][1])+': אפשר לרשום רק מספר</div>';if(o.per==='serv'&&!(num(o.serv)>0))return'<div class="src">צריך לרשום כמה גרם במנה, כדי לחשב ל-100 גרם.</div>';const c=F.check(t.v);let h='';if(o.tried)h+=c.e.map(x=>'<div class="err">'+esc(x[1])+'</div>').join('');h+=c.w.map(x=>'<div class="warn">'+esc(x[1])+'. כדאי להשוות לתווית.</div>').join('');if(!c.e.length&&o.per==='serv')h+='<div class="src">ל-100 גרם: '+N1(t.v.k)+' קלוריות, חלבון '+N1(t.v.p,1)+', פחמימות '+N1(t.v.c,1)+', שומן '+N1(t.v.f,1)+'.</div>';return h};
+const labSay=o=>{const t=toBase(o);if(t.bad)return'<div class="err">'+esc(F.NL[t.bad][1])+': אפשר לרשום רק מספר</div>';if(o.per==='serv'&&!(num(o.serv)>0))return'<div class="src">צריך לרשום כמה גרם במנה, כדי לחשב ל-100 גרם.</div>';const c=F.chkL(o,t.v);let h='';if(o.tried)h+=c.e.map(x=>'<div class="err">'+esc(x[1])+'</div>').join('');h+=c.w.map(x=>'<div class="warn">'+esc(x[1])+'. כדאי להשוות לתווית.</div>').join('');if(!c.e.length&&o.per==='serv')h+='<div class="src">ל-100 גרם: '+N1(t.v.k)+' קלוריות, חלבון '+N1(t.v.p,1)+', פחמימות '+N1(t.v.c,1)+', שומן '+N1(t.v.f,1)+'.</div>';return h};
 IN.labv=(v,k)=>{const o=top();if(k==='serv')o.serv=v;else o.vals[k]=v;const e=document.getElementById('labc');if(e)e.innerHTML=labSay(o)};
 const UN=[['פרוסה','פרוסה'],['יחידה','יחידה'],['מנה','מנה'],['כף','כף'],['כוס','כוס']];
 const unOf=o=>o.un||(/לחם|חלה|גבינה צהובה|פסטרמה|נקניק/.test(o.n)?'פרוסה':o.per==='ml'?'כוס':'יחידה');
@@ -868,11 +884,11 @@ X['lab.read']=async()=>{const o=top();if(o.busy||!o.pics?.back)return;o.busy=tru
     else{o.vals=vals;o.per=r.per==='100ml'?'ml':r.per==='serving'?'serv':'g';if(F.n(r.serving_g)>0)o.serv=String(r.serving_g);if(!o.n&&r.name_he)o.n=String(r.name_he).slice(0,120);if(!o.b&&r.brand)o.b=String(r.brand).slice(0,60);if(!o.code&&r.barcode){const c=F.code(r.barcode);if(!c.e)o.code=c.s}const t=toBase(o);o.read=t.v||{};o.msg=typeof r.problem_he==='string'&&r.problem_he?r.problem_he.slice(0,160):'';o.msg=o.ex?'אלה מספרים לדוגמה, הם לא נקראו מהתמונה. קריאה אמיתית דורשת שירות בתשלום שעוד לא מחובר. כדי לרשום את המוצר באמת, מקלידים מהתווית.':(o.msg?o.msg+' ':'')+'כדאי להשוות את המספרים לתווית לפני השמירה.'}}
   catch(e){o.msg=e?.code==='none'||e?.code==='noimg'?NOAI+' אפשר להקליד את המספרים.':aiErr(e)+' אפשר גם להקליד את המספרים.'}o.busy=false;if(top()===o)draw()};
 X['lab.save']=async()=>{const o=top();if(o.saving)return;o.tried=true;const n=o.n.trim();if(!n){A.toast('צריך לכתוב שם למוצר');draw();return}let code=null;if(String(o.code).trim()){const c=F.code(o.code);if(c.e){A.toast('הברקוד: '+c.e);return}code=c.s}
-  if(o.per==='serv'&&!(num(o.serv)>0&&num(o.serv)<=2000)){A.toast('צריך לרשום כמה גרם במנה');draw();return}const t=toBase(o);if(t.bad){A.toast(F.NL[t.bad][1]+': אפשר לרשום רק מספר');return}const c=F.check(t.v);if(c.e.length){A.toast(c.e[0][1]);draw();return}
+  if(o.per==='serv'&&!(num(o.serv)>0&&num(o.serv)<=2000)){A.toast('צריך לרשום כמה גרם במנה');draw();return}const t=toBase(o);if(t.bad){A.toast(F.NL[t.bad][1]+': אפשר לרשום רק מספר');return}const c=F.chkL(o,t.v);if(c.e.length){A.toast(c.e[0][1]);draw();return}
   if(c.w.length&&!o.sure){o.sure=1;A.toast('כדאי להשוות לתווית. אם זה נכון, אפשר ללחוץ שוב על שמירה');draw();return}
   o.saving=true;const id=o.ed||code||'x'+F.id(),sv=num(o.serv),p={n,b:o.b.trim(),v:t.v,us:sv>0&&sv<=2000?[[o.per==='serv'?'מנה':unOf(o),sv]]:[],ml:o.per==='ml'?1:0,code,at:Date.now()};if(F.labPack)F.labPack(o,p,id);
-  D.mine[id]=p;F._lists=null;F.put(base()+'foods/'+id,p);
-  {const sid=D.cid+'_'+id,sub={code,key:id,...(o.ex?{ex:1}:{}),cid:D.cid,n,b:p.b,v:p.v,...(p.s?{s:p.s}:{}),...(p.v2?{v2:p.v2}:{}),...(p.lo||p.lo2?{lo:[...(p.lo||[]),...(p.lo2||[])]}:{}),us:p.us,ml:p.ml,read:o.read||null,photos:[],status:'wait',warn:c.w.map(x=>x[1]),at:Date.now()};if(o.pics&&S().assets)for(const k of['front','back'])if(o.pics[k])try{const u=await S().assets.upload(new File([o.pics[k]],k+'.jpg',{type:'image/jpeg'}));sub.photos.push({k,id:u.id||null,url:u.id?null:u.url})}catch{}
+  D.mine[id]=p;F._lists=null;F.put(base()+'foods/'+id,F.noK(p));
+  {const sid=D.cid+'_'+id,sub={code,key:id,...(o.ex?{ex:1}:{}),cid:D.cid,n,b:p.b,v:F.noK(p).v,...(p.kc?{kc:p.kc}:{}),...(p.s?{s:p.s}:{}),...(p.v2?{v2:F.noK(p).v2}:{}),...(p.lo||p.lo2?{lo:[...(p.lo||[]),...(p.lo2||[])]}:{}),us:p.us,ml:p.ml,read:o.read||null,photos:[],status:'wait',warn:c.w.map(x=>x[1]),at:Date.now()};if(o.pics&&S().assets)for(const k of['front','back'])if(o.pics[k])try{const u=await S().assets.upload(new File([o.pics[k]],k+'.jpg',{type:'image/jpeg'}));sub.photos.push({k,id:u.id||null,url:u.id?null:u.url})}catch{}
     D.subs[sid]={id:sid,...sub};F.put('submissions/'+sid,sub,{quiet:1});if(S().lead||window.FOOD_MOCK)setTimeout(()=>F.review(sid),200)}
   const f=F.food('own',id);if(F.afterSave&&f&&F.afterSave(o,f))return;
   back();if(top()?.v==='miss')back();A.toast('נשמר אצלך. אפשר להשתמש בו כבר עכשיו');if(f)F.openFood(f,{m:o.m,pick:F.srch()?.pick})};
@@ -898,7 +914,7 @@ F.judge=(s,ctx)=>{const out=(st,why,x={})=>({status:st,why,...x}),c=F.check(s.v)
   if(!ctx.ai)return out(c.w.length?'look':'wait',c.w.length?c.w.map(x=>x[1]):[on('labelai')?'ההשוואה לרשת עוד לא רצה':'המספרים מסתדרים. מוצג רק למי שהוסיף, עד שתאשר'],{need:1});
   if(c.w.length)return out('look',c.w.map(x=>x[1]));if(ctx.others.length)return out('look',['שני מתאמנים רשמו ערכים שונים לאותו ברקוד']);
   if(same&&s.photos?.length)return out('ok',['המספרים זהים למה שנקרא מהתווית. ברשת לא נמצא מידע להשוואה'],{flag:1});return out('look',['ברשת לא נמצא מידע להשוואה, אז המוצר נשאר רק אצל מי שהוסיף'])};
-F.review=async sid=>{const s=D.subs[sid];if(!s||s.busy||s.kind==='report')return;s.busy=1;F.redraw();let web=null,ai=false;const key=F.pkey(s),gen=!s.code&&(F.moh||[]).find(x=>x._n===F.mk({n:s.n,v:{}})._n&&!F.near(x.v,s.v).length);
+F.review=async sid=>{const s=D.subs[sid];if(!s||s.busy||s.kind==='report'||s.kc)return;s.busy=1;F.redraw();let web=null,ai=false;const key=F.pkey(s),gen=!s.code&&(F.moh||[]).find(x=>x._n===F.mk({n:s.n,v:{}})._n&&!F.near(x.v,s.v).length);
   const ctx=()=>({gen,prod:D.prod[key]||null,others:s.code?Object.values(D.subs).filter(x=>x.code===s.code&&x.id!==s.id&&x.cid!==s.cid&&x.v&&x.kind!=='report'&&x.status!=='no'):[],web,ai});let r=F.judge(s,ctx());
   if(r.need&&on('labelai')){try{const j=await F.askJson(F.WEBP(s),{web:1,mock:()=>mockWeb(s)});ai=true;if(j?._ex)s.ex=1;const p=j?.per100||{};web={found:!!j?.found,same:!!j?.same_product,v:{k:F.n(p.kcal),p:F.n(p.protein),c:F.n(p.carbs),f:F.n(p.fat)},urls:(Array.isArray(j?.urls)?j.urls:[]).filter(u=>/^https:\/\/[^\s"'<>]+$/.test(u)).slice(0,3)};if(web.v.k==null)web.found=false}catch(e){}r=F.judge(s,ctx())}
   delete s.busy;if(D.subs[sid]!==s&&D.subs[sid])delete D.subs[sid].busy;setStatus(sid,r.status,r.why,web,null,r)};
@@ -1083,7 +1099,7 @@ const tail=o=>!may()?(on('hours')&&meals().some(m=>F.hrOf(m.id))?btn('wm.h','ש�
 const card=(wd,x,d)=>{const its=d.items.filter(i=>i.m===x.id),t=F.tot(its),id=encodeURIComponent(x.id),left=its.filter(i=>!logged(i.id)).length;
   return'<section class="card fmeal" aria-label="'+esc(x.n)+'"><div class="fmh"><span><span class="t">'+esc(x.n)+(F.hrOf(x.id)?' <span class="fhr num">'+F.hrOf(x.id)+'</span>':'')+'</span>'+(its.length?'<span class="s" style="display:block">'+mac(t)+'</span>':'')+'</span><span class="kc">'+(its.length?N1(t.k||0)+' <small class="muted">קלוריות</small>':'')+'</span></div>'+
     its.map(i=>(may()?'<button class="fit" data-f="wm.e|'+wd+'|'+encodeURIComponent(i.id)+'">':'<div class="fit">')+'<span><span class="n">'+esc(i.n)+'</span><br><span class="a">'+esc(F.amt(i))+'</span></span><span class="kc">'+N1(F.val(i,'k'))+'</span>'+(may()?'</button>':'</div>')).join('')+
-    (may()?'<div class="faddr"><button class="fadd" data-f="wm.a|'+wd+'|'+id+'">+ הוספת אוכל</button>'+(on('water')&&!its.some(i=>i.dr)?'<button class="fadd" data-f="wm.dr|'+wd+'|'+id+'">+ שתייה</button>':'')+'</div>':its.length?'':'<div class="fit frep"><span class="a">אין כאן אוכל בתפריט</span></div>')+
+    (may()?'<div class="faddr"><button class="fadd" data-f="wm.a|'+wd+'|'+id+'">+ הוספת אוכל</button>'+'</div>':its.length?'':'<div class="fit frep"><span class="a">אין כאן אוכל בתפריט</span></div>')+
     (its.length&&!own()?left?'<button class="fit frep" data-f="wm.log|'+wd+'|'+id+'"><span class="a">אכלתי, לרשום ביומן של היום</span></button>':'<div class="fit frep"><span class="a">נרשם ביומן של היום</span></div>':'')+'</section>'};
 const table=(ds,T)=>{const S=slots(ds);return'<div class="wmt" tabindex="0" aria-label="טבלת השבוע"><table><thead><tr><th></th>'+W.map(i=>'<th scope="col"'+(i===T?' class="td"':'')+'><button data-f="wm.go|'+i+'">'+L7[i]+'</button></th>').join('')+'</tr></thead><tbody>'+
     S.map(x=>'<tr><th scope="row">'+esc(x.n)+(F.hrOf(x.id)?'<br><span class="fhr num">'+F.hrOf(x.id)+'</span>':'')+'</th>'+W.map(i=>{const its=ds[i].items.filter(y=>y.m===x.id),t=F.tot(its);return'<td><button data-f="wm.c|'+i+'|'+encodeURIComponent(x.id)+'" aria-label="'+esc(x.n)+', יום '+L7[i]+'">'+(its.length?'<b>'+nf(t.k||0)+' קלוריות</b><small>חלבון '+N1(t.p||0)+' · שומן '+N1(t.f||0)+'</small>'+its.map(y=>'<span>'+esc(y.n)+' <i>'+esc(F.amt(y))+'</i></span>').join(''):may()?'<em aria-hidden="true">+</em>':'')+'</button></td>'}).join('')+'</tr>').join('')+
@@ -1233,9 +1249,10 @@ F.readLabel=async(file)=>{const{c}=await F.shrink(file,MAX,.5),g=c.getContext('2
   const bar=F.readPhoto(file).catch(()=>null);
   const r=await Promise.race([ask({w:c.width,h:c.height,d:im.data},[im.data.buffer]),new Promise((_,no)=>setTimeout(()=>no(new Error('label slow')),60000))]);
   // what to show and what to mark is decided in parse.js (L.decide), so it can be measured without a phone
-  const NM={k:'קלוריות',p:'חלבון',c:'פחמימות',f:'שומן'},miss=r.miss||[],WHY={none:'לא מצאתי טבלת ערכים בתמונה. אפשר לצלם שוב, ישר וקרוב, או להקליד.',cut:'חלק מהטבלה נחתך. כדאי לצלם שוב כשכל הטבלה בתמונה, או להקליד.',far:'הטבלה רחוקה מדי. כדאי לצלם שוב מקרוב, או להקליד.',blur:'התמונה לא מספיק חדה. כדאי לצלם שוב, ישר וקרוב, או להקליד.'};
-  const note=r.hint?'':miss.length?'לא הצלחתי לקרוא '+miss.map(k=>NM[k]).join(' ו')+'. כדאי להשלים מהתווית ולבדוק את המסומנים.':!r.fit?'הקלוריות והמאקרו לא מסתדרים, אז אולי מספר אחד נקרא לא נכון. כדאי להשוות את המסומנים לתווית.':'';
-  return{v:r.v,low:r.low,col:r.col,alt:r.alt||null,st:r.st||null,serv:r.serv||null,un:r.un||null,code:await Promise.race([bar,new Promise(k=>setTimeout(()=>k(null),2500))]),note,per:r.ml?'ml':'g',ms:r.ms,why:WHY[r.hint]||WHY.blur}};
+  const NM={k:'קלוריות',p:'חלבון',c:'פחמימות',f:'שומן'},miss=r.miss||[],WHY={none:'לא מצאתי טבלת ערכים בתמונה. אפשר לצלם שוב, ישר וקרוב.',cut:'חלק מהטבלה נחתך. כדאי לצלם שוב כשכל הטבלה בתמונה.',far:'הטבלה רחוקה מדי. כדאי לצלם שוב מקרוב.',blur:'התמונה לא מספיק חדה. כדאי לצלם שוב, ישר וקרוב.'};
+  if(r.kc&&r.v){delete r.v.k;r.low=(r.low||[]).filter(k=>k!=='k')}
+  const note=r.hint||r.kc||miss.length?'':!r.fit?'הקלוריות והמאקרו לא מסתדרים, אז אולי מספר אחד נקרא לא נכון. כדאי להשוות את המסומנים לתווית.':'';
+  return{v:r.v,low:r.low,col:r.col,alt:r.alt||null,st:r.st||null,serv:r.serv||null,un:r.un||null,code:await Promise.race([bar,new Promise(k=>setTimeout(()=>k(null),2500))]),note,k1:r.k1??null,per:r.ml?'ml':'g',ms:r.ms,why:WHY[r.hint]||WHY.blur}};
 // the front of the package. Only words we know (foods, products, companies) are kept, one wrong letter forgiven; the person sees the name and fixes it
 const CO="תנובה,שטראוס,טרה,יטבתה,גד,מחלבות גד,אחלה,צבר,אסם,עלית,תלמה,יד מרדכי,סוגת,ויסוצקי,אנג'ל,ברמן,דוידוביץ,אגמי,זוגלובק,טירת צבי,עוף טוב,מאמא עוף,סנפרוסט,ויליפוד,סטארקיסט,פוסידון,יופלה,דנונה,מולר,אלפרו,הדסה,אל ארז,מאסטר שף,יכין,פרי הגליל,וילי פוד,מעדני יחיעם,סולתם,קלוגס,נסטלה,מילקה,רמי לוי,שופרסל,ויקטורי,נייטשר ואלי,קוואקר,פיטנס,בייגל בייגל,מעדנות,טבעול,דליקטס,קוקה קולה,פריגת,תפוגן,מיה,סלטי צבר,הארוחות של אמא,דגנית עין בר,האחים".split(',');
 const FN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'},nz=w=>w.replace(/[ךםןףץ]/g,c=>FN[c]).replace(/[^א-ת]/g,'');let VO=null;
@@ -1377,6 +1394,7 @@ const I=(p,s=22)=>'<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="n
 const DN=I('<path d="m6 9 6 6 6-6"/>',18),GO=I('<path d="m15 6-6 6 6 6"/>',18),PL=I('<path d="M12 5v14M5 12h14"/>',20),LUP=I('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',20),BC=I('<path d="M3 8V5a1 1 0 0 1 1-1h3M17 4h3a1 1 0 0 1 1 1v3M21 16v3a1 1 0 0 1-1 1h-3M7 20H4a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/>',24),CAM=I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',28);
 const line=(f,t,ic=GO,c='')=>'<button type="button" class="card cln '+c+'" data-f="'+esc(f)+'"><span>'+t+'</span>'+ic+'</button>';
 const kc=v=>v==null?'<em class="mut">–</em>':'<em class="num">'+nf(v)+'</em>';
+const OK=I('<path d="m5 12.500 4.500 4.500L19 7.500"/>',20);
 const mealSel=(m,act,d)=>'<label class="cms"><select data-fc="'+act+'" aria-label="לאיזו ארוחה">'+F.meals().map(x=>'<option value="'+esc(x.id)+'"'+(x.id===m?' selected':'')+'>'+esc(x.n)+'</option>').join('')+(F.meals().some(x=>x.id===m)?'':'<option value="'+esc(m)+'" selected>'+esc(F.mName(m,d))+'</option>')+'</select>'+DN+'</label>';
 
 // ---------- the day ----------
@@ -1409,7 +1427,7 @@ F.render=()=>{const A=F.app(),c=A.client();if(c&&F.has(c)&&!F.BAR)setTimeout(()=
   const ms=F.meals().slice();for(const it of d.items)if(it.m!=='dr'&&!ms.some(x=>x.id===it.m))ms.push({id:it.m,n:F.mName(it.m,d)});
   let em='';const flush=()=>{if(em)h+='<section class="card cem">'+em+'</section>';em=''};
   for(const x of ms){const its=d.items.filter(i=>i.m===x.id),id=e_(x.id);
-    if(its.length){flush();const s=F.tot(its);h+='<section class="card cml" aria-label="'+esc(x.n)+'"><div class="cmh"><button data-f="meal|'+id+'"><h3>'+esc(x.n)+'</h3>'+kc(s.k)+'</button><button class="cpl" data-f="add|'+id+'" aria-label="הוספת אוכל ל'+esc(x.n)+'">'+PL+'</button></div>'+its.map(i=>'<button class="cr" data-f="edit|'+e_(i.id)+'"><span><b>'+esc(i.n)+'</b><small>'+(pland(i,dt)?'<span class="ptag">'+(dt>T?'מתוכנן':'תוכנן מראש')+'</span>, ':'')+esc(F.amt(i))+'</small></span>'+kc(F.val(i,'k'))+'</button>').join('')+'</section>';continue}
+    if(its.length){flush();const s=F.tot(its);h+='<section class="card cml" aria-label="'+esc(x.n)+'"><div class="cmh"><button data-f="meal|'+id+'"><h3>'+esc(x.n)+'</h3>'+kc(s.k)+'</button><button class="cpl" data-f="add|'+id+'" aria-label="הוספת אוכל ל'+esc(x.n)+'">'+PL+'</button></div>'+its.map(i=>'<button class="cr" data-f="edit|'+e_(i.id)+'"><span><b>'+esc(i.n)+'</b><small>'+(pland(i,dt)?'<span class="ptag">'+(dt>T?'מתוכנן':'תוכנן מראש')+'</span>, ':'')+esc(F.amt(i))+'</small></span>'+kc(F.val(i,'k'))+'</button>').join('')+recLn(d,x.id,its,dt)+'</section>';continue}
     const pln=F.menuRow?F.menuRow(x.id,dt):'',l=!pln&&on('repeat')?F.lastMeal(x.id,dt):null,hr=F.hrOf&&F.hrOf(x.id);
     em+='<div class="cer"><button class="cen" data-f="add|'+id+'"><span><b>'+esc(x.n)+'</b>'+(hr?'<small class="num">'+hr+'</small>':'')+'</span></button><button class="cpl" data-f="add|'+id+'" aria-label="הוספת אוכל ל'+esc(x.n)+'">'+PL+'</button></div>'+(pln?pln.replace('fit frep','crep'):l?'<button class="crep" data-f="rep|'+id+'"><span class="a">כמו בפעם הקודמת: '+l.items.slice(0,2).map(i=>'<bdi>'+esc(i.n)+'</bdi>').join(', ')+(l.items.length>2?' ועוד '+(l.items.length-2):'')+'</span></button>':'')}
   flush();
@@ -1423,7 +1441,7 @@ F.render=()=>{const A=F.app(),c=A.client();if(c&&F.has(c)&&!F.BAR)setTimeout(()=
 const wT=x=>+x.h||+x.t||0,wOwn=()=>{let l=null;for(const d of Object.values(D.days))for(const x of d.wat||[])if(+x.ml>0&&(!l||wT(x)>=wT(l)))l=x;return l},wQ=()=>{const l=wOwn();return l&&l.ml<=3000?Math.round(l.ml):250};
 const wHm=t=>{const x=new Date(t);return String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')},wDay=t=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const wWhen=(t,dt)=>!t?'':wDay(t)===dt?wHm(t):'נוסף ב-'+A0().heDate(wDay(t)),A0=()=>F.app(); // an entry written on another day has no true hour of its own
-const wList=d=>[...d.wat.map(x=>({id:x.id,ml:+x.ml,t:wT(x)})),...d.items.filter(i=>i.dr).map(i=>({id:i.id,i,ml:+(i.wm??i.g)||0,t:+i.h||+i.t||0,meal:i.m==='dr'?'':F.mName(i.m,d),n:i.n,k:i.nv?0:F.val(i,'k')}))].sort((a,b)=>b.t-a.t);F.wListOf=wList;
+const wList=d=>[...d.wat.map(x=>({id:x.id,ml:+x.ml,t:wT(x)})),...d.items.filter(i=>i.dr).map(i=>({id:i.id,i,ml:+(i.wm??i.g)||0,t:+i.h||+i.t||0,meal:i.m==='dr'?'':F.mName(i.m,d),n:i.n,k:i.nv?0:F.val(i,'k')}))].sort((a,b)=>b.t-a.t);F.wListOf=wList;F.wQ=()=>wQ();
 const wCard=d=>{const l=wList(d)[0],w=l&&wWhen(l.t,d.date);return'<section class="card cwt" aria-label="מים"><button data-f="w.goal" aria-label="מים, '+nf(F.water(d)/1000,2)+' מתוך '+nf(F.wGoal()/1000,2)+' ליטר. לרשימה של היום"><span class="wt"><span>מים</span><b class="num">'+nf(F.water(d)/1000,2)+'</b><small>מתוך '+nf(F.wGoal()/1000,2)+' ליטר</small></span>'+(l?'<small class="wl">'+(l.n?esc(l.n)+', ':'')+nf(l.ml)+' מ״ל'+(w?', '+w:'')+'</small>':'')+'</button><button class="csm" data-f="w.add|'+wQ()+'">+ '+nf(wQ())+' מ״ל</button>'+(F.dkRows?F.dkRows(d):'')+'</section>'};F.wCardOf=wCard;
 const wPut=(d,x)=>{d.wat.push(x);F.putDay(d)},wShow=()=>{if(F.top())F.draw();else{const a=A0();a.keepScroll(a.render)}};
 const wUndo=(l,fn)=>{F.undo(l,()=>{fn();wShow()})};
@@ -1442,30 +1460,32 @@ F.V.water=o=>{const d=F.day(D.date),L=wList(d),T=A0().today(),nm=D.date===T?'ה�
     return o.ed===x.id?'<div class="wr on"><span class="wh num">'+w+'</span><input id="wem" class="fin" inputmode="numeric" dir="ltr" data-fi="wem" data-fenter="w.eds" data-keep="1" value="'+esc(o.em)+'" aria-label="הכמות במ״ל"><button class="btn pri sm" data-f="w.eds">שמירה</button></div>':'<div class="wr"><button class="wb" data-f="w.ed|'+esc(x.id)+'" aria-label="'+q+', '+w+'. תיקון"><span class="wh num">'+w+'</span><b>'+q+'</b></button><button class="wx" data-f="w.rm|'+esc(x.id)+'" aria-label="מחיקת '+q+', '+w+'">'+I('<path d="M6 6l12 12M18 6 6 18"/>',16)+'</button></div>'}).join('')+'</section><div class="src cno">לחיצה על כמות מתקנת אותה.'+(L.some(x=>x.meal)?' שתייה של ארוחה משנים בארוחה.':'')+'</div>':'<div class="src cno">עוד לא נרשמו מים.</div>';
   return['מים',h+'<label class="lab" for="wg" style="margin-top:22px">יעד יומי, במ״ל</label><div class="wadd"><input id="wg" class="fin" inputmode="numeric" dir="ltr" data-fi="wg" data-keep="1" value="'+esc(o.g)+'"><button class="btn" data-f="w.gsave">שמירת היעד</button></div><div class="src">כל אדם צריך כמות אחרת. 2,500 הוא רק מספר התחלתי.</div>']};
 X.cmore=()=>F.open('cmore');
+// the meal that was logged last, when it is more than one food and not a recipe yet: saving it as a recipe stands right under it
+const sigR=L=>L.map(i=>i.src+':'+(i.ref||i.n)).sort().join('|'),recLn=(d,id,its,dt)=>{if(!on('recipe')||!F.recBox||its.length<2)return'';const z=d.items.reduce((a,i)=>i.m!=='dr'&&(i.t||0)>=(a?.t||0)?i:a,null);if(!z||z.m!==id)return'';const s=sigR(its);if(Object.values(D.meals).some(m=>F.isRec(m)&&m.items&&sigR(m.items)===s))return'';return'<button type="button" class="csv" data-f="mp|save|'+dt+'|'+e_(id)+'">'+I('<path d="M7 4h10v16l-5-4-5 4z"/>',18)+'<span>שמירה כמתכון</span></button>'};
 const moreL=()=>{const A=F.app(),L=[];if(F.mayGoal(A.client()))L.push(['goals','היעדים שלי']);if(on('mplan')&&F.menuShow?.())L.push(['wm','התפריט השבועי']);if(on('names'))L.push(['m.names','שמות ומספר הארוחות']);
   const seen=new Set(L.map(x=>x[0]));for(const m of V.menu()[1].matchAll(/data-f="([^"]+)"><span><b>([^<]+)/g))if(!seen.has(m[1]))L.push([m[1],m[2]]);return L};
 V.cmore=()=>['עוד',moreL().map(x=>line(...x)).join('')];
 
 // ---------- adding: search, last foods ----------
-const rowC=(o,size,Q)=>{const ri=F.top()?.ri,r=ri&&F.riArg?F.riArg(o,size,Q):F.rowQ(o,size,Q),u=F.units(o)[r.u],k=o.v.k!=null?o.v.k*r.q*u[1]/100:null,id=o.src+'|'+e_(o.id)+'|'+r.q+'|'+r.u;if(ri&&ri===o.id)return'';return'<div class="crw"><button class="cr" data-f="'+(ri?'ri.put|':'food|')+id+'"><span><b>'+esc(o.n)+'</b><small>'+(o.b?esc(o.b)+', ':'')+F.fq(r.q)+' '+esc(u[0])+'</small></span></button><button class="cpl" data-f="'+(ri?'ri.put|':'one|')+id+'" aria-label="הוספה מיידית של '+esc(o.n)+'">'+PL+'</button></div>'};
+const rowC=(o,size,Q)=>{const ri=F.top()?.ri,r=ri&&F.riArg?F.riArg(o,size,Q):F.rowQ(o,size,Q),u=F.units(o)[r.u],k=o.v.k!=null?o.v.k*r.q*u[1]/100:null,id=o.src+'|'+e_(o.id)+'|'+r.q+'|'+r.u;if(ri&&ri===o.id)return'';return'<div class="crw"><button class="cr" data-f="'+(ri?'ri.put|':'food|')+id+'"><span><b>'+esc(o.n)+'</b><small>'+(o.b?esc(o.b)+', ':'')+F.fq(r.q)+' '+esc(u[0])+'</small></span>'+kc(k)+'</button>'+(F.top()?.dn?.includes(o.src+':'+o.id)?'<button class="cpl ok" data-f="one|'+id+'" aria-label="נוסף. הוספה נוספת של '+esc(o.n)+'">'+OK+'</button>':'<button class="cpl" data-f="'+(ri?'ri.put|':'one|')+id+'" aria-label="הוספה מיידית של '+esc(o.n)+'">'+PL+'</button>')+'</div>'};
 const list=(L,Q)=>'<section class="card clst" style="margin-top:12px">'+L.map(x=>rowC(x.o||x,x.size,Q)).join('')+'</section>';
 const miss=(q,t)=>line('mine.new|'+e_(q),t,GO,'cmiss');
 const known=i=>F.food(i.src,i.ref)||{...F.mk({id:i.ref,src:i.src,n:i.n,b:i.b||'',v:i.v,us:i.ug!==1?[[i.u,i.ug]]:[],ml:i.ml}),gone:1};
 F.results=o=>{if(!F.moh&&!F.loadErr)return'<div class="src">טוען את המאגר…</div>';const u=F.use();let h='';
-  if(!o.q.trim()){const T=[['rec','אחרונים']];if(on('recipe')&&!o.ri)T.push(['dish','מתכונים']);if(!o.pick&&(on('saved')))T.push(['meals','ארוחות']);T.push(['mine','שלי']);if(!T.some(x=>x[0]===o.tab))o.tab='rec';
+  if(!o.q.trim()){const T=[['rec','אחרונים']];if(on('recipe')&&!o.ri)T.push(['dish','מתכונים']);T.push(['mine','שלי']);if(!T.some(x=>x[0]===o.tab))o.tab='rec';
     h+=(o.tab!=='dish'&&F.dishBar?F.dishBar(o):'')+'<div class="ctb" role="group" aria-label="רשימות">'+T.map(([k,l])=>'<button data-f="tab|'+k+'" aria-pressed="'+(o.tab===k)+'">'+l+'</button>').join('')+'</div>';
-    const foot=o.pick?'':line('quick|'+e_(o.m),'רישום קלוריות בלבד');
+    const foot=o.pick?'':line('quick|'+e_(o.m),'הוספה מהירה');
     if(o.tab==='dish')return h+F.dishTab(o);if(o.tab==='meals'&&F.mealsTab)return h+F.mealsTab(o);
     if(o.tab==='meals'){const l=F.lastMeal(o.m,D.date),M=Object.entries(D.meals).filter(([,m])=>m&&m.kind!=='recipe');const R=(f,a,n,s,k)=>'<div class="crw"><button class="cr" data-f="'+f+'"><span><b>'+esc(n)+'</b><small>'+esc(s)+'</small></span></button><button class="cpl" data-f="'+a+'" aria-label="הוספה של '+esc(n)+'">'+PL+'</button></div>';
       const L=(l?[R('crep|'+e_(o.m),'crep|'+e_(o.m),'כמו בפעם הקודמת',l.items.map(i=>i.n).join(', '),F.tot(l.items).k)]:[]).concat(M.map(([id,m])=>R('sm|'+e_(id),'sm.add|'+e_(id),m.n,(m.items||[]).map(i=>i.n).join(', '),F.tot(m.items||[]).k)));
       return h+(L.length?'<section class="card clst cml2">'+L.join('')+'</section>':'<div class="src cno">עוד אין ארוחות שמורות. פותחים ארוחה ביומן, ובוחרים "שמירה כארוחה קבועה".</div>')}
     let L=[];if(o.tab==='mine'){const f=(P().fav||[]).map(k=>{const i=k.indexOf(':');return F.food(k.slice(0,i),k.slice(i+1))}).filter(Boolean);L=[...new Set([...f,...F.lists().flat().filter(x=>x.src==='own')])];if(!L.length)return h+'<div class="src cno">כאן יופיעו מוצרים שהוספת ומאכלים שסימנת כמועדפים.</div>'+miss('','הוספת מוצר')}
-    else{F.use();L=F._rec.filter(i=>!F.recentOk||F.recentOk(i,o)).slice(0,60).map(known);if(!L.length){L=(F.moh||[]).filter(x=>x.cm!=null).sort((a,b)=>a.cm-b.cm).slice(0,24);h+='<div class="lab">מאכלים נפוצים</div>'}}
+    else{F.use();L=(o.rk||(o.rk=F._rec.filter(i=>!F.recentOk||F.recentOk(i,o)).slice(0,60))).map(known);if(!L.length){L=(F.moh||[]).filter(x=>x.cm!=null).sort((a,b)=>a.cm-b.cm).slice(0,24);h+='<div class="lab">מאכלים נפוצים</div>'}}
     const n=o.more||8;h+=list(L.slice(0,n));if(L.length>n)h+=btn('cmo','עוד '+DN,'cmb');return h+(o.tab==='mine'?miss('','הוספת מוצר'):foot)}
   const code=o.q.replace(/[\s-]/g,'');if(/^\d{8,14}$/.test(code)&&on('barcode'))return btn('code|'+code,'חיפוש לפי ברקוד '+code,'btn pri fw');
   const n=o.more||6,R=F.find(o.q,F.lists(),u,n);
   if(!R.r.length){let w=o.q.trim().split(/\s+/),near=[],P0=null;while(w.length>1&&!near.length){w=w.slice(0,-1);const x=F.find(w.join(' '),F.lists(),u,3);near=x.r;P0=x.P} // the name of a brand is dropped first, so the plain food comes up
-    return'<div class="cnf">לא מצאתי "'+esc(o.q)+'"</div>'+miss(o.q,'הוספת המוצר')+(near.length?'<div class="src cno">או מאכל דומה:</div>'+list(near,P0):'')+(o.pick?'':line('quick|'+e_(o.m),'רישום קלוריות בלבד'))}
+    return'<div class="cnf">לא מצאתי "'+esc(o.q)+'"</div>'+miss(o.q,'הוספת המוצר')+(near.length?'<div class="src cno">או מאכל דומה:</div>'+list(near,P0):'')+(o.pick?'':line('quick|'+e_(o.m),'הוספה מהירה'))}
   if(R.near)h+='<div class="src cno">אין בדיוק "'+esc(o.q)+'". הכי קרוב:</div>';
   if(R.pc?.alt){const a=R.pc.alt,P=F.parse(a.t),t=a.top,r=ri0(o)?F.riArg(t.o,t.size,P):F.rowQ(t.o,t.size,P);h+='<button type="button" class="cpq" data-f="pq|'+e_(a.t)+'"><span>אלה עם '+R.pc.n+'%. התכוונת לכמות?</span><b>'+F.fq(r.q)+' '+esc(F.units(t.o)[r.u][0])+'</b></button>'}
   h+=list(R.r,R.P);if(R.n>R.r.length)h+=btn('cmo','עוד תוצאות '+DN,'cmb');h+=miss(o.q,'לא מצאת? הוספת מוצר');
@@ -1473,7 +1493,7 @@ F.results=o=>{if(!F.moh&&!F.loadErr)return'<div class="src">טוען את המא
 const ri0=o=>o.ri&&F.riArg;X.pq=t=>{const o=F.top();o.q=t;o.more=0;F.draw()};
 X.cmo=()=>{const o=F.top();o.more=(o.more||(o.q.trim()?6:8))+20;F.draw()};
 X.crep=m=>{const l=F.lastMeal(m,D.date);if(l){F.addItems(l.items.map(i=>F.clone(i)),D.date);F.closeAll()}};
-V.search=o=>[o.ri?'הוספת מצרך':'הוספה','<div class="cq">'+LUP+'<input id="fq" type="search" enterkeyhint="search" autocomplete="off" data-fi="q" data-keep="1" value="'+esc(o.q)+'" placeholder="'+(o.ri?'איזה מצרך?':o.pick?'איזה מאכל?':'מה אכלת או שתית?')+'" aria-label="חיפוש מאכל או משקה">'+(on('barcode')?'<button type="button" data-f="scan|'+e_(o.m||'')+'" aria-label="סריקת ברקוד">'+BC+'</button>':'')+'</div><div id="fr">'+F.results(o)+'</div>',o.pick?'':mealSel(o.m,'cms',F.day(D.date))];
+V.search=o=>[o.ri?'הוספת מצרך':'הוספה','<div class="cq">'+LUP+'<input id="fq" type="search" enterkeyhint="search" autocomplete="off" data-fi="q" data-keep="1" value="'+esc(o.q)+'" placeholder="'+(o.ri?'איזה מצרך?':o.pick?'איזה מאכל?':'מה אכלת או שתית?')+'" aria-label="חיפוש מאכל או משקה">'+(on('barcode')?'<button type="button" data-f="scan|'+e_(o.m||'')+'" aria-label="סריקת ברקוד">'+BC+'</button>':'')+'</div><div id="fr">'+F.results(o)+'</div>',o.pick?'':mealSel(o.m,'cms',F.day(D.date)),F.addBar?F.addBar(o):''];
 IN.cms=v=>{F.top().m=v;F.draw()};
 
 // ---------- one food: how much ----------
@@ -1485,13 +1505,15 @@ const mz=(f,us)=>{const L=F.liq(f),m=L?(f.ml?1:1/L.d):1,A=us.map((u,j)=>[j,esc(u
 // a liquid: what the amount weighs, and the label's own line to compare with
 const liqL=(f,q,u)=>{const s=F.liqSay(f,q,u);return s?'<div class="src cno cliq">'+s+'.'+(f.ml?' ל-100 מ״ל: '+nf(f.v.k)+' קלוריות.':'')+'</div>':''};
 const calc=o=>{const u=F.units(o.o)[o.u]||F.units(o.o).slice(-1)[0],q=num(o.q),g=q>0?q*u[1]:0;return{t:vals(o.o,g),g,bad:badQ(q,g,o.o.ml)}};
-const aw=v=>(Math.min(6,Math.max(2,String(v??'').length))+.35)+'ch';
+const aw=v=>(Math.min(10,Math.max(1,String(v??'').length))+.2)+'ch';
+F.amtBox=(inp,fc,us,u,ml)=>'<div class="camt'+(n=>n>7?' lg xl':n>4?' lg':'')((inp.match(/value="([^"]*)/)?.[1]||'').length)+'"><label class="cnum">'+inp+'<i aria-hidden="true"></i></label>'+(us.length>1?'<label class="cun"><select data-fc="'+fc+'" aria-label="מידה">'+F.uOpts(us,u,ml,esc)+'</select><span>'+esc(us[u]?.[0]||'')+'</span>'+DN+'</label>':'<span class="cun one"><span>'+esc(us[u]?.[0]||'')+'</span></span>')+'</div>';
 // dry / prepared, and the measures: one tap each
 F.segs=e=>e.querySelectorAll('.cseg').forEach(s=>{const mx=s.scrollWidth-s.clientWidth;if(mx<2)return;const b=s.querySelector('[aria-pressed=true]');if(b){const r=b.getBoundingClientRect(),q=s.getBoundingClientRect();if(r.left<q.left+44)s.scrollLeft-=q.left+44-r.left;else if(r.right>q.right-4)s.scrollLeft+=r.right-q.right+44}const m=()=>{const x=Math.abs(s.scrollLeft);s.classList.toggle('mr',x<mx-3);s.classList.toggle('ml',x>3)};s.onscroll=m;m()});
 const seg=(act,L,cur,lab)=>'<div class="cseg" role="group" aria-label="'+lab+'">'+L.map(([k,l,s])=>'<button type="button" data-f="'+act+'|'+k+'" aria-pressed="'+(cur===k)+'">'+l+(s?'<small>'+s+'</small>':'')+'</button>').join('')+'</div>';
-const askSt=(n,act,L,q)=>'<h1 class="cfn">'+esc(n)+'</h1><div class="cask"><b>'+q+'</b>'+L.map(([k,l,v])=>'<button type="button" class="card" data-f="'+act+'|'+k+'"><b>'+l+'</b><span><span class="num">'+nf(v)+'</span> קלוריות ל-100 גרם</span></button>').join('')+'</div>';
+const askSt=(n,act,L,q)=>'<h1 class="cfn">'+esc(n)+'</h1><div class="cask"><b>'+q+'</b>'+L.map(([k,l,v])=>'<button type="button" class="card" data-f="'+act+'|'+k+'"><b>'+l+'</b><span>'+(v==null?'הקלוריות לא נקראו':'<span class="num">'+nf(v)+'</span> קלוריות ל-100 גרם')+'</span></button>').join('')+'</div>';
 const photo=(fc,t,sm,busy)=>busy?'<div class="card cph"><span class="csp" aria-hidden="true"></span><b>קורא את התווית…</b></div>':'<label class="card cph">'+CAM+'<b>'+t+'</b><small>'+sm+'</small><input type="file" accept="image/*" capture="environment" data-fc="'+fc+'" aria-label="'+t+'"></label>';
 const photoL=(fc,t)=>'<label class="card cln cpl2"><span>'+t+'</span>'+CAM+'<input type="file" accept="image/*" capture="environment" data-fc="'+fc+'" aria-label="'+t+'"></label>';
+const lnks=L=>'<div class="flinks clk">'+L.map(([a,t])=>btn(a,t,'flnk')).join('')+'</div>';
 const isP=f=>['own','prod','off'].includes(f.src)&&!f.gone&&F.food(f.src,f.id);
 const SN={d:'לפני הכנה',p:'אחרי הכנה'};
 X.fst=k=>{const o=F.top(),f=o.o;if(k===f.s){o.want=null;o.ask=0;F.draw();return}const g=f.sb&&F.food(f.src,f.sb);if(g){o.o=g;o.ask=0;o.want=null}else if(f.s||f.dk){o.want=k;o.ask=0}F.draw()};
@@ -1501,7 +1523,10 @@ const MIC=['vc','vd','vb','ca','fe','mg','ka','na'],noM=v=>{const w={...v};MIC.f
 const mdg=(v,k)=>v===0?0:k==='vc'||k==='vd'?(v<10?1:0):k==='vb'||k==='fe'?(v<1?2:1):v<10?1:0;
 const micT=(f,g)=>'<table class="nt nmic"><thead><tr><th><span class="sr">ויטמין או מינרל</span></th><th>בכמות הזאת</th><th>ל-100 '+(f.ml?'מ״ל':'ג׳')+'</th></tr></thead><tbody>'+MIC.map(k=>{const[,l,u]=F.NL[k],x=F.n(f.v[k]),c=v=>(f.mis?.[k]&&v>0?'לפחות ':'')+c0(v,k,u);return'<tr><td>'+l+'</td>'+(x==null?'<td colspan="2" class="mno">אין נתון</td>':'<td>'+c(x*g/100)+'</td><td>'+c(x)+'</td>')+'</tr>'}).join('')+'</tbody></table>';const c0=(v,k,u)=>v>0&&+v.toFixed(2)===0?'פחות מ-<span class="num">0.01</span> '+u:N1(v,mdg(v,k),u);
 const mic=(f,g)=>{const n=MIC.filter(k=>F.n(f.v[k])!=null).length;return n<2?'<div class="src cno">'+(isP(f)?'על האריזה לרוב לא כתובים ויטמינים ומינרלים, ולכן אין לנו אותם.':'עוד אין לנו ויטמינים ומינרלים למאכל הזה.')+(n&&F.n(f.v.na)!=null?' נתרן: '+N1(f.v.na*g/100,0,'מ״ג')+'.':'')+'</div>':micT(f,g)};
-X.cmic=()=>{D.mic=!D.mic;F.draw()};
+// Jan 2 2027, his note: one table, like a label. What the source does not give is never shown as zero: a main value says so in its row, a vitamin in the line under the table
+const FULL=[['k'],['p'],['c'],['su',1],['f'],['sf',1],['tf',1],['ch',1],['fi'],['na']],VIT=['vc','vd','vb','ca','fe','mg','ka'];
+const full=(f,g)=>{const has=k=>F.n(f.v[k])!=null,V1=VIT.filter(has),no=VIT.filter(k=>!has(k)),row=(k,sub)=>{const[,l,u,d]=F.NL[k],x=F.n(f.v[k]);if(x==null&&['tf','ch'].includes(k))return'';const c=v=>(f.mis?.[k]&&v>0?'לפחות ':'')+(VIT.includes(k)||k==='na'?c0(v,k,u):N1(v,d,u));return'<tr'+(sub?' class="sub"':'')+'><td>'+(k==='su'?'מתוכן סוכרים':k==='sf'?'מתוכו שומן רווי':l)+'</td>'+(x==null?'<td colspan="2" class="mno">לא ידוע</td>':'<td>'+c(x*g/100)+'</td><td>'+c(x)+'</td>')+'</tr>'};
+  return'<table class="nt nfl"><thead><tr><th><span class="sr">ערך תזונתי</span></th><th>בכמות הזאת</th><th>ל-100 '+(f.ml?'מ״ל':'גרם')+'</th></tr></thead><tbody>'+FULL.map(x=>row(...x)).join('')+(V1.length?'<tr class="hd"><td colspan="3">ויטמינים ומינרלים</td></tr>'+V1.map(k=>row(k)).join(''):'')+'</tbody></table>'+(no.length?'<div class="src cno">'+(V1.length?'אין נתון על '+no.map(k=>F.NL[k][1]).join(', ')+'.':isP(f)?'ויטמינים ומינרלים לרוב לא כתובים על האריזה, ולכן הם לא כאן.':'עוד אין לנו ויטמינים ומינרלים למאכל הזה.')+'</div>':'')};
 V.food=o=>{const f=o.o,A=F.app(),us=F.units(f),pr=isP(f),{t,g,bad}=calc(o);
   if(o.ask&&f.sb){const z=F.food(f.src,f.sb),L=[f,z].sort((a,b)=>a.s<b.s?-1:1);return[o.pick?'כמות':'הוספה',askSt(f.n0,'fst',L.map(x=>[x.s,F.ST[x.s],x.v.k]),'איך שקלת אותו?')]}
   const T=pr&&f.dk;let h='<h1 class="cfn">'+esc(T?f.n0:f.n)+'</h1>'+(f.b?'<div class="cfb">'+esc(f.b)+'</div>':'');
@@ -1510,14 +1535,14 @@ V.food=o=>{const f=o.o,A=F.app(),us=F.units(f),pr=isP(f),{t,g,bad}=calc(o);
   if(T&&!f.sb)h+='<div class="src cno">'+(!f.s?'לא כתוב אם הערכים הם לפני הכנה או אחריה.':f.sg&&f.s==='p'?'לפי הקלוריות, אלה ערכים של המוצר המוכן.':'הערכים הם '+SN[f.s]+'.')+'</div>';
   if(o.note&&!o.ed)h+='<div class="src cno cen2">'+o.note.split('|').map((t,i)=>i?EN(esc(t)):'<span>'+esc(t)+'</span>').join('')+'</div>';
   if(o.ed){const n=F.food(f.src,f.id)||F.food('own',f.pid||f.id);if(n&&['own','prod','off'].includes(n.src)&&['k','p','c','f'].some(k=>n.v[k]!==f.v[k]))h+=line('fnew','הערכים של המוצר תוקנו מאז. עדכון גם כאן')}
-  h+='<div class="camt"><button data-f="q-" aria-label="פחות">−</button><div><input id="famt" inputmode="decimal" dir="ltr" autocomplete="off" data-fi="amt" data-keep="1" style="width:'+aw(o.q)+'" value="'+esc(o.q)+'" aria-label="כמות"'+(bad?' aria-invalid="true"':'')+'><label class="cun"><select data-fc="cun" aria-label="יחידה">'+us.map((u,i)=>'<option value="'+i+'"'+(i===o.u?' selected':'')+'>'+esc(u[0])+(F.isB(u)?'':' ('+F.fq(u[1])+(f.ml?' מ״ל':' גרם')+')')+'</option>').join('')+'</select><span>'+esc(us[o.u]?.[0]||'')+'</span>'+DN+'</label></div><button data-f="q+" aria-label="יותר">+</button></div>'+((pr||F.liq(f))&&us.length>1?seg('fun',mz(f,us),o.u,'מידה'):'')+'<div id="ffv">'+resC(t,bad,pr)+liqL(f,num(o.q),o.u)+'</div><div id="fcf">'+(F.cafBox?F.cafBox(o):'')+'</div>'+(F.recBox?F.recBox(o):'')+(pr&&f.lo?.length?'<div class="src cno">כדאי להשוות לתווית: '+f.lo.map(k=>L4[k]).filter(Boolean).join(', ')+'.</div>':'');
-  if(pr){h+=(F.readLabel?photoL('fpic','לא כמו בתווית? צילום הטבלה'):'')+line('ffix','תיקון ביד');if(us.length===1&&!f.ml)h+=line('fuw','הוספת משקל של פרוסה או יחידה')}
-  h+=line('cmic','ויטמינים ומינרלים',D.mic?DN:GO);if(D.mic)h+=mic(f,g);
-  h+=line('cdet','שאר הערכים והמקור',o.det?DN:GO);
-  if(o.det){h+=F.facts(noM(f.v),g,f.ml,1)+'<div class="src">'+(f.sr||f.src!=='off'?esc(f.sr||F.SRC[f.src]||''):EN('Open Food Facts'))+(f.full&&f.full!==f.n&&!f.sr?'. השם המלא בטבלה: '+esc(f.full):'')+'</div>'+F.ownLine(f);
+  h+=F.amtBox('<input id="famt" inputmode="decimal" dir="ltr" autocomplete="off" data-fi="amt" data-keep="1" style="width:'+aw(o.q)+'" value="'+esc(o.q)+'" aria-label="כמות"'+(bad?' aria-invalid="true"':'')+'>','cun',us,o.u,f.ml)+'<div id="ffv">'+resC(t,bad,pr)+liqL(f,num(o.q),o.u)+'</div><div id="fcf">'+(F.cafBox?F.cafBox(o):'')+'</div>'+(F.recBox?F.recBox(o):'')+(pr&&f.lo?.length?'<div class="src cno">כדאי להשוות לתווית: '+f.lo.map(k=>L4[k]).filter(Boolean).join(', ')+'.</div>':'');
+  if(f.kc)h+='<div class="src cno">הקלוריות מחושבות מהחלבון, הפחמימות והשומן. הן לא נקראו מהתווית.</div>';
+  let px='';if(pr)px=(F.readLabel?photoL('fpic','לא כמו בתווית? צילום הטבלה'):'')+lnks([['ffix',F.readLabel?'תיקון ביד':'לא כמו בתווית? תיקון'],...(us.length===1&&!f.ml?[['fuw','הוספת משקל של פרוסה או יחידה']]:[])]);
+  h+=line('cdet','ערכים מלאים',o.det?DN:GO);
+  if(o.det){h+='<div id="cfull">'+full(f,g)+'</div><div class="src cso">מקור: '+(f.sr||f.src!=='off'?esc(f.sr||F.SRC[f.src]||''):EN('Open Food Facts')+', מאגר שגולשים ממלאים')+(f.full&&f.full!==f.n&&!f.sr?'. השם המלא בטבלה: '+esc(f.full):'')+'</div>'+F.ownLine(f);
     if(f.fl===1)h+='<div class="src">בטבלה של משרד הבריאות הקלוריות של המאכל הזה לא מסתדרות עם המאקרו. במוצרים עם ממתיקים או סיבים זה יכול להיות תקין.</div>';if(f.fl===2)h+='<div class="src">חסר ערך למאכל הזה, אז הסיכום של היום יהיה חלקי.</div>';
     h+='<div class="flinks">'+(f.src!=='rec'?btn('fav|'+f.src+'|'+e_(f.id),(P().fav||[]).includes(f.src+':'+f.id)?'הסרה מהמועדפים':'הוספה למועדפים','flnk'):'')+'</div>'}
-  if(f.vf===4||f.uv)h+='<div class="src cno">הערכים עוד לא אומתו.</div>';
+  if(f.vf===4||f.uv)h+='<div class="src cno">הערכים עוד לא אומתו.</div>';h+=px;
   const ed=o.ed||o.rm;return[ed?'עריכה':o.pick?'כמות':'הוספה',h,o.rm||o.pick?'':mealSel(o.m,'cfm',F.day(D.date)),btn('fsave',ed?'שמירה':o.pick?'הוספה':'הוספה ל'+esc(F.mName(o.m)),'btn pri')+(o.ed?btn('fdel','הסרה'):o.rm?btn('frm','הסרה'):'')]};
 X.fnew=()=>{const o=F.top(),f=o.o,n=(f.src==='own'?null:F.food('own',f.pid||f.id))||F.food(f.src,f.id);if(!n)return;const c=n.sb&&F.food(n.src,n.sb),z=c&&/, מוכן$/.test(f.n)&&c.s==='p'?c:n,g=(num(o.q)||0)*(F.units(f)[o.u]?.[1]||1);setU(o,z,g);o.ask=z.sb&&!/, (מוכן|יבש)$/.test(f.n)?1:0;F.draw()};
 const setU=(o,f,g)=>{const a=F.units(o.o)[o.u],us=F.units(f),i=a?us.findIndex(u=>u[0]===a[0]&&u[1]===a[1]):-1;o.o=f;if(i>=0)o.u=i;else{o.u=us.length-1;o.q=String(F.r(g,0)||100)}o.want=null;o.note=''};
@@ -1525,8 +1550,8 @@ const setU=(o,f,g)=>{const a=F.units(o.o)[o.u],us=F.units(f),i=a?us.findIndex(u=
 X.fuw=()=>{const o=F.top();F.open('fuw',{f:o.o,un:F.unOf({n:o.o.n,per:o.o.ml?'ml':'g'}),g:''})};
 V.fuw=o=>['משקל של פרוסה או יחידה','<h1 class="cfn">'+esc(o.f.n0||o.f.n)+'</h1><section class="card"><label class="cir"><span><select class="cus" data-fc="fuu" aria-label="יחידה">'+F.UN.map(([k])=>'<option'+(k===o.un?' selected':'')+'>'+k+'</option>').join('')+'</select> אחת, ב'+(o.f.ml?'מ״ל':'גרמים')+'</span><input id="fuw" inputmode="decimal" dir="ltr" autocomplete="off" data-keep="1" data-fi="fuw" data-fenter="fuw.go" value="'+esc(o.g)+'"></label></section><div class="src cno">לפעמים כתוב על האריזה, למשל "פרוסה, 30 גרם".</div>','',btn('fuw.go','שמירה','btn pri')];
 IN.fuu=v=>{F.top().un=v};IN.fuw=v=>{F.top().g=v};X['fuw.go']=()=>{const o=F.top(),g=num(o.g);if(!(g>0&&g<=2000)){F.app().toast('צריך לרשום כמה גרם');return}const pid=o.f.pid||o.f.id;F.H.setP({uw:{...(P().uw||{}),[pid]:[o.un,g]}});F._lists=null;F.back();const b=F.top(),f=F.food(o.f.src,o.f.id);if(b?.v==='food'&&f){b.o={...f,v:b.o.v,n:b.o.n};b.u=F.units(f).findIndex(u=>u[0]===o.un&&u[1]===g);b.q='1'}F.draw()};
-IN.cfm=v=>{F.top().m=v;F.draw()};IN.cun=v=>X.u(v);X.cdet=()=>{const o=F.top();o.det=!o.det;F.draw()};
-IN.amt=(v,...a)=>{const o=F.top();o.q=v;const{t,g,bad}=calc(o),e=document.getElementById('ffv'),i=document.getElementById('famt');if(i)i.style.width=aw(v);if(e)e.innerHTML=resC(t,bad,isP(o.o))+liqL(o.o,num(v),o.u);F.cafUp&&F.cafUp();const m=document.querySelector('#fs table.nmic');if(m)m.outerHTML=micT(o.o,g);const n=document.querySelector('#fs table.nt:not(.nmic)');if(n)n.outerHTML=F.facts(noM(o.o.v),g,o.o.ml,1)};
+IN.cfm=v=>{F.top().m=v;F.draw()};IN.cun=v=>F.swU(v);X.cdet=()=>{const o=F.top();o.det=!o.det;F.draw()};
+IN.amt=(v,...a)=>{const o=F.top();o.q=v;const{t,g,bad}=calc(o),e=document.getElementById('ffv'),i=document.getElementById('famt');if(i)i.style.width=aw(v);if(e)e.innerHTML=resC(t,bad,isP(o.o))+liqL(o.o,num(v),o.u);F.cafUp&&F.cafUp();const m=document.getElementById('cfull');if(m)m.innerHTML=full(o.o,g)};
 F.four=t=>resC(t,'').replace('card cres','card cres sm');
 
 // ---------- a product we do not have: from the package to the diary on one screen ----------
@@ -1534,7 +1559,7 @@ const open0=F.open;F.open=(v,o={})=>{return open1(v,o)};
 document.addEventListener('click',e=>{if(e.target.matches?.('input[type=file][data-fc=cpic],input[type=file][data-fc=cfr]')&&F.warmLabel)F.warmLabel()},true); // the reader (about 22 MB) is fetched only when a picture is asked for, not when the screen opens
 const open1=(v,o)=>v==='miss'&&!o.shop&&on('label')?open0('label',F.newLab({code:o.c,m:o.m||F.meals()[0].id,n:o.n||'',b:o.b||'',miss:1,hand:!F.readLabel})):open0(v,o);
 const usT=o=>{if(!F.usual||o.per==='serv')return'';const t=F.toBase(o),u=t.v&&!/^[dp]$/.test(F.stOf(o.n,t.v.k)||'')&&F.usual(o.n,t.v.k);return u?'במאכלים דומים יש '+(u[0]===u[1]?u[0]:u[0]+' עד '+u[1])+'. כדאי לבדוק':''},usUp=()=>{const o=F.top(),e=document.getElementById('usk');if(e&&o){const t=usT(o);if(e.textContent!==t)e.textContent=t}};
-const LX=F.LK,MAIN4=['k','p','c','f'],inp=(k,l,o)=>'<label class="cir'+(o.low?.includes(k)?' lw':'')+'"><span>'+l+(o.low?.includes(k)?'<small>'+(String(o.vals[k]??'')===''?'חסר':'כדאי לבדוק')+'</small>':'')+(k==='k'?'<small id="usk" class="us1">'+usT(o)+'</small>':'')+'</span><input id="lv'+k+'" inputmode="decimal" dir="ltr" autocomplete="off" data-keep="1" data-fi="labv|'+k+'" value="'+esc(o.vals[k]??'')+'"></label>';
+const LX=F.LK,MAIN4=['k','p','c','f'],kcT=o=>{if(!F.kOK(o)||String(o.vals.k??'').trim()!=='')return null;const k=F.kc(num(o.vals.p),num(o.vals.c),num(o.vals.f));return[k==null?'':nf(k),k==null?'יחושב לבד':'מחושב מהחלבון, הפחמימות והשומן']},inp=(k,l,o)=>k==='k'?'<label class="cir'+(o.low?.includes('k')&&!kcT(o)?' lw':'')+'"><span>'+l+(o.low?.includes('k')&&!kcT(o)?'<small>'+(String(o.vals.k??'')===''?'חסר':'כדאי לבדוק')+'</small>':'')+'<small id="kcs">'+(kcT(o)?.[1]||'')+'</small><small id="usk" class="us1">'+usT(o)+'</small></span><input id="lvk" class="kcl" inputmode="decimal" dir="ltr" autocomplete="off" data-keep="1" data-fi="labv|k" placeholder="'+(kcT(o)?.[0]||'')+'" value="'+esc(o.vals.k??'')+'"></label>':'<label class="cir'+(o.low?.includes(k)?' lw':'')+'"><span>'+l+(o.low?.includes(k)?'<small>'+(String(o.vals[k]??'')===''?'חסר':'כדאי לבדוק')+'</small>':'')+(k==='k'?'<small id="usk" class="us1">'+usT(o)+'</small>':'')+'</span><input id="lv'+k+'" inputmode="decimal" dir="ltr" autocomplete="off" data-keep="1" data-fi="labv|'+k+'" value="'+esc(o.vals[k]??'')+'"></label>';
 const L4={k:'קלוריות',p:'חלבון',c:'פחמימות',f:'שומן',su:'מתוכן סוכרים',sf:'מתוכו שומן רווי',fi:'סיבים תזונתיים',na:'נתרן, מ״ג'};
 const S4=['su','sf','fi','na'];
 const PER=[['g','ל-100 גרם'],['ml','ל-100 מ״ל'],['serv','למנה אחת']];
@@ -1547,59 +1572,68 @@ const lF=o=>{const s=num(o.serv);return{n:o.n,ml:o.per==='ml'?1:0,us:s>0&&s<=200
 const lG=o=>{const U=lU(o),u=U[uI(o,U)],q=num(o.now);return q>0?q*u[1]:0};
 const lRes=o=>{const v=F.toBase(o).v||{},g=lG(o);const w=MAIN4.filter(k=>o.low?.includes(k));return resC(vals({v},g),g>5000?'זה יותר מ-5 קילו. כדאי לבדוק את הכמות':'',1)+(w.length?'<div class="src cno">כדאי להשוות לתווית: '+w.map(k=>L4[k]).join(', ')+'.</div>':'')+liqL({...lF(o),v},num(o.now),uI(o,lU(o)))};
 const lUp=()=>{const o=F.top(),e=document.getElementById('lres');if(e)e.innerHTML=lRes(o);const b=document.querySelector('#fs .stick .pri');if(b)b.textContent=saveT(o)};
-const saveT=o=>o.from||F.srch()?.pick||!(lG(o)>0)?'שמירה':'הוספה ל'+F.mName(o.m);
-V.label=o=>{if(!o.vals)o.vals={};const has=MAIN4.some(k=>String(o.vals[k]??'')!==''),fix=!!(o.old||o.ed),TT=fix?'תיקון הערכים':'מוצר חדש';let h='';
+// a new product, typed: its amount is asked on the next screen
+const hdL=o=>!!o.hand&&!o.read&&!o.old&&!o.ed;
+const saveT=o=>hdL(o)?'שמירה והמשך':o.from||F.srch()?.pick||!(lG(o)>0)?'שמירה':'הוספה ל'+F.mName(o.m);
+V.label=o=>{if(!o.vals)o.vals={};const has=MAIN4.some(k=>String(o.vals[k]??'')!==''),fix=!!(o.old||o.ed),TT=fix?'תיקון הערכים':'מוצר חדש',hd=hdL(o);let h='';
   if(o.ask&&o.alt){const v=F.toBase(o).v||{},L=o.st?[[o.st,F.ST[o.st],v.k],[F.STO(o.st),F.ST[F.STO(o.st)],o.alt.v.k]].sort((a,b)=>a[0]<b[0]?-1:1):[['1','העמודה הראשונה',v.k],['2','העמודה השנייה',o.alt.v.k]];return[TT,askSt(o.n.trim()||'קראתי את התווית','lask',L,o.st?'איך שקלת אותו?':'בתווית יש שתי עמודות. איזו מתאימה?')]}
-  if(o.miss&&!has&&!o.busy)h+='<div class="cnf">'+(o.n?esc(o.n):'המוצר עוד לא אצלנו')+'</div>';else if(fix&&!has)h+='<div class="cnf">'+esc(o.n)+'</div>';
+  if(o.miss&&!has&&!o.busy&&!o.hand)h+='<div class="cnf">'+(o.n?esc(o.n):'המוצר עוד לא אצלנו')+'</div>';else if(fix&&!has)h+='<div class="cnf">'+esc(o.n)+'</div>';
   if(F.readLabel&&!has&&!o.hand){h+=photo('cpic','צילום טבלת הערכים','ישר, קרוב וחד. הערכים נכנסים לבד',o.busy);
-    if(o.msg)h+='<div class="warn" role="status">'+esc(o.msg)+'</div>';if(o.busy)h+=nameRow(o);else h+=line('lab.hand','הקלדה במקום צילום')+(o.pick||fix?'':line('cgen','בחירת מאכל דומה מהרשימה'));return[TT,h]}
+    if(o.msg)h+='<div class="warn" role="status">'+esc(o.msg)+'</div>';if(o.busy)h+=nameRow(o);else h+=lnks([['lab.hand','הקלדה במקום צילום'],...(o.pick||fix?[]:[['cgen','בחירת מאכל דומה']])]);return[TT,h]}
+  const ms=mis(o);if(F.readLabel&&o.kt===1&&ms.length&&!o.hand){return[TT,h+'<div class="cnf">'+(ms.length===1&&ms[0]==='k'?'הקלוריות לא נקראו':'לא נקראו: '+ms.map(k=>L4[k]).join(', '))+'</div>'+photo('cpic','עוד צילום של הטבלה','קרוב, ישר וחד, כשכל הטבלה בתמונה',o.busy)+'<section class="card cgot"><small>מה שכבר נקרא</small>'+MAIN4.filter(k=>!ms.includes(k)).map(k=>'<span>'+L4[k]+' <b class="num">'+esc(o.vals[k])+'</b></span>').join('')+'</section>'+(o.busy?'':lnks([['lab.go','להמשיך בלי עוד צילום']]))]}
   if(o.msg)h+='<div class="warn" role="status">'+esc(o.msg)+'</div>';
   if(o.prop){const v=o.prop.v;h+='<section class="card cprp" role="status"><b>בתמונה קראתי מספרים אחרים</b><span>'+MAIN4.filter(k=>v[k]!=null).map(k=>L4[k]+' '+N1(v[k],1)).join(', ')+'</span><div>'+btn('lprop|1','להחליף','btn pri')+btn('lprop|0','להשאיר את שלי','btn')+'</div></section>'}
-  h+=nameRow(o);const s=lst(o),dk=o.alt&&o.st||s||F.dryK(o.n);if(dk)h+=seg('lst',['d','p'].map(k=>[k,F.ST[k],'']),s,'המספרים הם של המוצר היבש או המוכן')+stBad(o);
-  let am='';if(!o.from){const U=lU(o),u=uI(o,U);am='<div class="camt"><button data-f="lq|-1" aria-label="פחות">−</button><div><input id="cnow" inputmode="decimal" dir="ltr" autocomplete="off" data-fi="cnow" data-keep="1" style="width:'+aw(o.now)+'" value="'+esc(o.now??'')+'" aria-label="כמה אכלת"><span class="cun">'+U[u][0]+'</span></div><button data-f="lq|1" aria-label="יותר">+</button></div>'+(U.length>1?seg('lu',mz(lF(o),U),u,'מידה'):'')+'<div id="lres">'+lRes(o)+'</div>'}
-  const hd=o.hand&&!o.read&&!fix;if(!hd)h+=am;if(hd&&F.readLabel&&!o.busy)h+=photoL('cpic','צילום הטבלה, והערכים נכנסים לבד');h+='<div class="ccap r"><label class="cun"><select data-fc="cper" aria-label="המספרים בתווית הם">'+PER.map(([k,l])=>'<option value="'+k+'"'+(o.per===k?' selected':'')+'>'+l+'</option>').join('')+'</select><span>מהתווית, '+PER.find(x=>x[0]===o.per)[1]+'</span>'+DN+'</label></div>'+(o.colq?'<div class="warn" role="status">'+(o.colq==='two'?'בתווית יש כמה עמודות, ולא ראיתי איזו היא ל-100 גרם. כדאי לוודא שהמספרים ממנה.':'לא ראיתי בתווית שהמספרים הם ל-100 גרם. כדאי לוודא.')+'</div>':'')+'<section class="card">'+MAIN4.map(k=>inp(k,L4[k],o)).join('')+'</section><div id="labc">'+F.labSay(o)+'</div>';
-  if(hd)h+=am;if(F.readLabel&&(!hd||o.busy))h+=o.busy?'<div class="card cln cpl2"><span>קורא את התווית…</span><span class="csp" aria-hidden="true"></span></div>':photoL('cpic',o.read?'צילום הטבלה מחדש':'צילום הטבלה, והערכים נכנסים לבד');
-  h+=line('lab.scan',o.code?'הברקוד נשמר':'הוספת ברקוד, כדי שהסריקה תמצא אותו',BC);
-  const un=o.per==='serv'?'מנה':F.unOf(o);h+='<section class="card"><label class="cir"><span>'+(o.per==='serv'?'כמה גרם במנה':'<select class="cus" data-fc="cun2" aria-label="יחידה">'+F.UN.map(([k])=>'<option'+(k===un?' selected':'')+'>'+k+'</option>').join('')+'</select> אחת, ב'+(o.per==='ml'?'מ״ל':'גרמים')+'<small>לא חובה</small>')+'</span><input id="serv" inputmode="decimal" dir="ltr" autocomplete="off" data-keep="1" data-fi="labv|serv" value="'+esc(o.serv)+'"></label></section>';
-  h+=btn('cmx',(o.mx?'פחות פרטים ':'עוד פרטים'+(S4.some(k=>o.low?.includes(k))?', '+S4.filter(k=>o.low?.includes(k)).map(k=>({su:'סוכרים',sf:'שומן רווי',fi:'סיבים',na:'נתרן'})[k]).join(' ו')+' לבדיקה ':' '))+DN,'cmb');if(o.mx)h+='<section class="card"><label class="cir w"><span>חברה</span><input id="b" maxlength="60" data-keep="1" data-fi="set|b" value="'+esc(o.b)+'"></label>'+S4.map(k=>inp(k,L4[k],o)).join('')+'</section>'+(dk?'':seg('lst',['d','p'].map(k=>[k,F.ST[k],'']),null,'המספרים הם של המוצר היבש או המוכן'));
+  h+=nameRow(o);const co='<label class="cir w"><span>חברה'+(hd?'<small>אם ידוע</small>':'')+'</span><input id="b" maxlength="60" autocomplete="off" data-keep="1" data-fi="set|b" value="'+esc(o.b)+'"></label>';if(hd)h+='<section class="card">'+co+'</section>';
+  const s=lst(o),dk=o.alt&&o.st||s||F.dryK(o.n);if(dk)h+=seg('lst',['d','p'].map(k=>[k,F.ST[k],'']),s,'המספרים הם של המוצר היבש או המוכן')+stBad(o);
+  if(!o.from&&!hd){const U=lU(o),u=uI(o,U);h+=F.amtBox('<input id="cnow" inputmode="decimal" dir="ltr" autocomplete="off" data-fi="cnow" data-keep="1" style="width:'+aw(o.now)+'" value="'+esc(o.now??'')+'" aria-label="כמה אכלת">','clu',U,u,o.per==='ml')+'<div id="lres">'+lRes(o)+'</div>'}
+  h+='<div class="ccap r"><label class="cun"><select data-fc="cper" aria-label="המספרים בתווית הם">'+PER.map(([k,l])=>'<option value="'+k+'"'+(o.per===k?' selected':'')+'>'+l+'</option>').join('')+'</select><span>מהתווית, '+PER.find(x=>x[0]===o.per)[1]+'</span>'+DN+'</label></div>'+(o.colq?'<div class="warn" role="status">'+(o.colq==='two'?'בתווית יש כמה עמודות, ולא ראיתי איזו היא ל-100 גרם. כדאי לוודא שהמספרים ממנה.':'לא ראיתי בתווית שהמספרים הם ל-100 גרם. כדאי לוודא.')+'</div>':'');
+  const un=o.per==='serv'?'מנה':F.unOf(o),sv='<label class="cir"><span>'+(o.per==='serv'?'כמה גרם במנה':'<select class="cus" data-fc="cun2" aria-label="יחידה">'+F.UN.map(([k])=>'<option'+(k===un?' selected':'')+'>'+k+'</option>').join('')+'</select> אחת, ב'+(o.per==='ml'?'מ״ל':'גרמים')+'<small>לא חובה</small>')+'</span><input id="serv" inputmode="decimal" dir="ltr" autocomplete="off" data-keep="1" data-fi="labv|serv" value="'+esc(o.serv)+'"></label>';
+  h+='<section class="card">'+(o.per==='serv'?sv:'')+(hd?['p','c','f','k']:MAIN4).map(k=>inp(k,L4[k],o)).join('')+'</section><div id="labc">'+F.labSay(o)+'</div>';
+  if(F.readLabel)h+=o.busy?'<div class="card cln cpl2"><span>קורא את התווית…</span><span class="csp" aria-hidden="true"></span></div>':photoL('cpic',o.read?'צילום הטבלה מחדש':hd?'צילום הטבלה, במקום להקליד':'צילום הטבלה, והערכים נכנסים לבד');
+  const bar=line('lab.scan',o.code?'הברקוד נשמר':'הוספת ברקוד, כדי שהסריקה תמצא אותו',BC);if(!o.code&&!hd)h+=bar;
+  h+=btn('cmx',(o.mx?'פחות פרטים ':'עוד פרטים'+(S4.some(k=>o.low?.includes(k))?', '+S4.filter(k=>o.low?.includes(k)).map(k=>({su:'סוכרים',sf:'שומן רווי',fi:'סיבים',na:'נתרן'})[k]).join(' ו')+' לבדיקה ':' '))+DN,'cmb');if(o.mx)h+=(o.code||hd?bar:'')+'<section class="card">'+(hd?'':co)+(o.per==='serv'?'':sv)+S4.map(k=>inp(k,L4[k],o)).join('')+'</section>'+(dk?'':seg('lst',['d','p'].map(k=>[k,F.ST[k],'']),null,'המספרים הם של המוצר היבש או המוכן'));
   return[TT,h,'',btn('lab.save',esc(saveT(o)),'btn pri')]};
-const nameRow=o=>{const ph=F.readFront&&!o.old&&!o.ed;return'<div class="cf"><input id="n" maxlength="120" data-keep="1" data-fi="set|n" value="'+esc(o.n)+'" placeholder="'+(o.fb?'קורא את החזית…':'שם המוצר')+'" aria-label="שם המוצר">'+(ph&&(o.n||o.fb)?'<label class="cfp'+(o.fb?' on':'')+'" title="צילום החזית">'+(o.fb?'<span class="csp" aria-hidden="true"></span>':CAM)+'<input type="file" accept="image/*" capture="environment" data-fc="cfr" aria-label="צילום החזית, כדי שהשם ייכתב לבד"></label>':'')+'</div>'+(ph&&!o.n&&!o.fb?photoL('cfr','צילום החזית, רק בשביל השם'):'')+(o.fm?'<div class="src cno">'+esc(o.fm)+'</div>':'')};
+IN.clu=v=>X.lu(v);
+const nameRow=o=>{const ph=F.readFront&&!o.old&&!o.ed;return'<div class="cf"><input id="n" maxlength="120" data-keep="1" data-fi="set|n" value="'+esc(o.n)+'" placeholder="'+(o.fb?'קורא את החזית…':'שם המוצר')+'" aria-label="שם המוצר">'+(ph&&(o.n||o.fb||hdL(o))?'<label class="cfp'+(o.fb?' on':'')+'" title="צילום החזית">'+(o.fb?'<span class="csp" aria-hidden="true"></span>':CAM)+'<input type="file" accept="image/*" capture="environment" data-fc="cfr" aria-label="צילום החזית, כדי שהשם ייכתב לבד"></label>':'')+'</div>'+(ph&&!o.n&&!o.fb&&!hdL(o)?photoL('cfr','צילום החזית, רק בשביל השם'):'')+(o.fm?'<div class="src cno">'+esc(o.fm)+'</div>':'')};
 X.lst=k=>{const o=F.top(),s=lst(o);if(k===s&&o.stx)return;if(o.alt&&o.st&&k!==s)swapAlt(o);o.st=k;o.stx=1;F.draw()};
 const swapAlt=o=>{const v=F.toBase(o).v||{},a=o.alt;o.alt={v,low:o.low||[]};o.vals=Object.fromEntries(LX.filter(([k])=>a.v[k]!=null).map(([k])=>[k,String(a.v[k])]));if(o.per==='serv')o.per='g';o.low=a.low||[]};
 X.lask=k=>{const o=F.top();o.ask=0;if(o.st){if(k!==o.st){swapAlt(o);o.st=k}o.stx=1}else{if(k==='2')swapAlt(o);o.alt=null}o.colq=null;F.draw()};
 X.lprop=y=>{const o=F.top(),r=o.prop;o.prop=null;if(+y&&r)take(o,r);F.draw()};
 X.lu=i=>{const o=F.top(),U=lU(o),q=num(o.now);if(+i===uI(o,U)||!U[+i])return;const a=U[uI(o,U)],b=U[+i];o.now=F.isB(b)?F.isB(a)?o.now:String(q===1&&!F.liq(lF(o))?100:F.r((q||0)*a[1]/b[1],0)||100):'1';o.nu=U[+i][0];F.draw()};
-X.lq=d=>{const o=F.top(),U=lU(o),g=F.isB(U[uI(o,U)]),st=g?10:.5;o.now=String(Math.max(g?10:.5,Math.round(((num(o.now)||0)+d*st)*100)/100));F.draw()};
 // correcting a product that is open on the screen: the photo comes first, and what is known about its other state stays
-F.fixLab=(x,o={})=>{const f=x.o,pid=f.pid||f.id,own=f.src==='own'&&D.mine[pid],sib=f.sb&&F.food(f.src,f.sb),kn={};if(f.s)kn[f.s]=f.v;if(sib)kn[sib.s]=sib.v;const u=(f.us||[])[0],U=F.units(f)[x.u],g=(num(x.q)||0)*(U?.[1]||1);
-  return F.newLab({hand:!!o.hand,old:1,ed:own?pid:undefined,n:f.n0||f.n,cn:f.n0||f.n,b:f.b||'',code:f.code||(own?'':/^\d{8,13}$/.test(pid)?pid:''),per:f.ml?'ml':'g',serv:u?String(u[1]):'',un:u?.[0],vals:o.hand&&!x.want?Object.fromEntries(LX.filter(([k])=>f.v[k]!=null).map(([k])=>[k,String(f.v[k])])):{},st:x.want||f.s||null,stx:x.want?1:0,kn,from:x.ed||x.rm||x.pick?x:null,m:x.m,now:g>0?String(F.r(g,0)):'100'})};
+F.fixLab=(x,o={})=>{const f=x.o,pid=f.pid||f.id,own=f.src==='own'&&D.mine[pid],sib=f.sb&&F.food(f.src,f.sb),kn={},kc0={};if(f.s){kn[f.s]=f.v;kc0[f.s]=f.kc}if(sib){kn[sib.s]=sib.v;kc0[sib.s]=sib.kc}const u=(f.us||[])[0],U=F.units(f)[x.u],g=(num(x.q)||0)*(U?.[1]||1);
+  return F.newLab({hand:!!o.hand,old:1,ed:own?pid:undefined,n:f.n0||f.n,cn:f.n0||f.n,b:f.b||'',code:f.code||(own?'':/^\d{8,13}$/.test(pid)?pid:''),per:f.ml?'ml':'g',serv:u?String(u[1]):'',un:u?.[0],vals:o.hand&&!x.want?Object.fromEntries(LX.filter(([k])=>f.v[k]!=null&&!(k==='k'&&f.kc)).map(([k])=>[k,String(f.v[k])])):{},st:x.want||f.s||null,stx:x.want?1:0,kn,kc0,from:x.ed||x.rm||x.pick?x:null,m:x.m,now:g>0?String(F.r(g,0)):'100'})};
 X.ffix=()=>{const o=F.top();F.open('label',F.fixLab(o,{hand:1}))};
 X.wrong=(src,id)=>{const f=F.food(src,id);if(f){const o=F.top();F.open('label',F.fixLab(o?.v==='food'?o:{o:f,q:'100',u:F.units(f).length-1,m:F.srch()?.m||F.meals()[0].id}))}};
 IN.fpic=async(v,el)=>{const f=el.files&&el.files[0];el.value='';if(!f)return;F.open('label',F.fixLab(F.top()));await readIn(f)};
 // what goes into the saved product besides the numbers on the screen: the state, the other state's numbers, and what the reader was not sure of
-F.labPack=(o,p,id)=>{const s=lst(o),z=oth(o),m=D.mine[id],lo=k=>k?.length?k.filter(x=>MAIN4.includes(x)):null,a=lo(o.low),b=lo(o.alt?.low);if(s)p.s=s;const first=z?m?.s||'d':s;if(z&&first!==s){p.v2=p.v;p.v=z;p.s=first;if(a?.length)p.lo2=a;if(b?.length)p.lo=b}else{if(z)p.v2=z;if(a?.length)p.lo=a;if(z&&b?.length)p.lo2=b}o.sid=z&&first!==s?id+'~2':id};
+F.labPack=(o,p,id)=>{const s=lst(o),z=oth(o),m=D.mine[id],lo=k=>k?.length?k.filter(x=>MAIN4.includes(x)):null,a=lo(o.low),b=lo(o.alt?.low);if(s)p.s=s;const first=z?m?.s||'d':s;if(z&&first!==s){p.v2=p.v;p.v=z;p.s=first;if(a?.length)p.lo2=a;if(b?.length)p.lo=b}else{if(z)p.v2=z;if(a?.length)p.lo=a;if(z&&b?.length)p.lo2=b}o.sid=z&&first!==s?id+'~2':id;let kc=0;const sw=z&&first!==s;if(F.toBase(o).kc||o.kn?.[s]&&o.kc0?.[s]&&String(o.vals.k??'').trim()==='')kc|=sw?2:1;if(z&&(F.n(z.k)==null||o.kc0?.[F.STO(s)]&&!o.alt)){const[key,b]=sw?['v',1]:['v2',2],q=F.n(z.k)??F.kc(F.n(z.p),F.n(z.c),F.n(z.f));if(q==null){if(!sw)delete p.v2}else{p[key]={...p[key],k:q};kc|=b}}if(kc){p.kc=kc;p.chk={k:'calc',w:o.read?'label':'hand',t:o.kt||0,at:Date.now()}}};
 IN.cper=v=>{F.top().colq=null;F.top().per=v;F.draw()};IN.cun2=v=>{F.top().un=v;F.draw()};X.cmx=()=>{const o=F.top();o.mx=!o.mx;F.draw()};
 IN.cnow=v=>{const o=F.top(),i=document.getElementById('cnow');o.now=v;if(i)i.style.width=aw(v);lUp()};
 // nothing to confirm: a number the reader was not sure of stays marked on the screen and in the product. Without a name it is saved too, and can be named later
 const sv0=X['lab.save'];X['lab.save']=async()=>{const o=F.top();if(o?.v!=='label')return;if(o.busy){F.app().toast('עוד רגע, התווית עוד נקראת');return}if(!Object.keys(o.vals||{}).some(k=>String(o.vals[k]??'').trim())){F.app().toast('חסרים הערכים. אפשר לצלם את הטבלה');return}if(!o.from&&lG(o)>5000){F.app().toast('זה יותר מ-5 קילו. כדאי לבדוק את הכמות');return}if(!o.n.trim())o.n='מוצר בלי שם'+(o.b?.trim()?', '+o.b.trim():'');if(!o.ty)o.sure=1;else if(!o.okd){const u=usT(o);if(u){o.okd=1;F.app().toast(u+'. אם זה מה שכתוב בתווית, אפשר לשמור');return}}return sv0()};
 let usW=0;document.addEventListener('input',e=>{if(e.target?.id==='n'&&F.top()?.v==='label'){clearTimeout(usW);usW=setTimeout(()=>{if(F.top()?.v==='label')usUp()},250)}});
-const lv0=IN.labv;IN.labv=(v,k)=>{lv0(v,k);const o=F.top();if(k!=='serv')(o.ty=o.ty||{})[k]=1;if(o.low?.includes(k)){o.low=o.low.filter(x=>x!==k);document.getElementById('lv'+k)?.closest('.cir')?.classList.remove('lw')}if(k==='k')usUp();if(k==='serv'){const y=num(o.serv)>0;if(y!==!!o.sy){o.sy=y;if(!y&&o.nu&&!lU(o).some(u=>u[0]===o.nu)){o.nu=null;if(num(o.now)<=20)o.now='100'}F.draw()}}lUp()};
+const lv0=IN.labv;IN.labv=(v,k)=>{lv0(v,k);const o=F.top();if(k!=='serv')(o.ty=o.ty||{})[k]=1;if(o.low?.includes(k)){o.low=o.low.filter(x=>x!==k);document.getElementById('lv'+k)?.closest('.cir')?.classList.remove('lw')}{const t=kcT(o),a=document.getElementById('kcs'),b=document.getElementById('lvk');if(a)a.textContent=t?.[1]||'';if(b&&a)b.placeholder=t?.[0]||''}if(k==='k')usUp();if(k==='serv'){const y=num(o.serv)>0;if(y!==!!o.sy){o.sy=y;if(!y&&o.nu&&!lU(o).some(u=>u[0]===o.nu)){o.nu=null;if(num(o.now)<=20)o.now='100'}F.draw()}}lUp()};
 F.afterSave=(o,f0)=>{const f=F.food('own',o.sid||f0.id)||f0,A=F.app();
   if(o.from){while(D.stack.length&&F.top()!==o.from)D.stack.pop();const x=F.top();if(x){setU(x,f,(num(x.q)||0)*(F.units(x.o)[x.u]?.[1]||1));x.ask=0;F.draw();A.toast('הערכים תוקנו')}return true}
   const s=F.srch();if(s?.pick){while(D.stack.length&&F.top()!==s)D.stack.pop();F.openFood(f,{...F.g100(f),m:o.m,pick:s.pick,sc:1});return true}
-  const g=lG(o);if(!(g>0)){while(D.stack.length&&F.top()!==s)D.stack.pop();A.toast('נשמר אצלך. אפשר להשתמש בו כבר עכשיו');F.openFood(f,{...F.g100(f),m:o.m,sc:1});return true}
+  const g=lG(o);if(hdL(o)||!(g>0)){while(D.stack.length&&F.top()!==s)D.stack.pop();if(!hdL(o))A.toast('נשמר אצלך. אפשר להשתמש בו כבר עכשיו');F.openFood(f,{...F.g100(f),m:o.m,sc:1});return true}
   const us=F.units(f),U=lU(o),u=U[uI(o,U)];let i=us.findIndex(x=>x[0]===u[0]&&x[1]===u[1]),q=num(o.now);if(i<0){i=us.length-1;q=g}const it=F.item(f,q,i,o.m);F.closeAll();F.addItems([it],D.date);A.render();return true};
 X['lab.scan']=()=>{const m=F.top().m;X.scan(m);X.cam&&X.cam()};
 X.cgen=()=>{const m=F.top().m;F.back();X.add(m)};
 IN.cpic=async(v,el)=>{const f=el.files&&el.files[0];el.value='';if(f&&!F.top().busy)await readIn(f)};
+const mis=o=>MAIN4.filter(k=>String(o.vals?.[k]??'').trim()==='');
+X['lab.go']=()=>{const o=F.top();o.kt=2;F.draw()};
 const take=(o,r)=>{o.vals={};for(const[k]of LX)if(r.v[k]!=null)o.vals[k]=String(r.v[k]);o.ty=null;o.low=[...new Set([...(r.low||[]),...MAIN4.filter(k=>r.v[k]==null)])];o.per=r.per||'g';o.colq=r.col||null;if(r.serv&&!o.serv){o.serv=String(r.serv);if(r.un)o.un=r.un}if(r.code&&!o.code)o.code=r.code;
   o.alt=null;o.ask=0;const a=r.alt;if(a&&a.v.k!=null){const hi=r.v.k>=a.v.k?'d':'p',far=Math.max(r.v.k,a.v.k)>=1.6*Math.min(r.v.k,a.v.k);const s=r.st||(F.dryK(o.n)||far?hi:null);o.alt={v:a.v,low:a.low||[]};o.colq=null;if(o.stx&&s){if(s!==o.st)swapAlt(o)}else{o.st=s;o.ask=1}}
   if(o.per==='ml'&&!o.nz&&String(o.now)==='100'&&o.nu==null){const f=F.first(lF(o));o.nu=lU(o)[f.u][0];o.now=String(f.q)}
   o.read=F.toBase(o).v||null;o.msg=r.note||''};
-const readIn=async f=>{const o=F.top();o.busy=true;o.msg='';o.prop=null;F.draw();try{const r=await F.readLabel(f,o),n=MAIN4.filter(k=>r.v[k]!=null).length,has=MAIN4.some(k=>String(o.vals?.[k]??'').trim()!=='');
-    if(n<2)o.msg=r.why||'לא הצלחתי לקרוא את הטבלה. אפשר לצלם שוב, ישר וקרוב, או להקליד.';
+const readIn=async f=>{const o=F.top();o.busy=true;o.msg='';o.prop=null;F.draw();try{const r=await F.readLabel(f,o);if(o.kt===1&&r.v.k==null&&r.k1!=null){r.v={...r.v,k:r.k1};r.low=[...(r.low||[]),'k']}const n=MAIN4.filter(k=>r.v[k]!=null).length,has=MAIN4.some(k=>String(o.vals?.[k]??'').trim()!=='');
+    // a main number that was not read: one more picture is asked for. Only when that fails too is the form shown, with the calories calculated
+    if(n<2&&!(o.kt===1&&mis(o).some(k=>r.v[k]!=null))){if(o.kt===1)o.kt=2;else o.msg=r.why||'לא הצלחתי לקרוא את הטבלה. אפשר לצלם שוב, ישר וקרוב.'}
+    else if(o.kt===1){if(n===4)take(o,r);else{for(const[k]of LX)if(r.v[k]!=null&&String(o.vals[k]??'').trim()===''){o.vals[k]=String(r.v[k]);if(!(r.low||[]).includes(k))o.low=(o.low||[]).filter(x=>x!==k)}}o.kt=mis(o).length?2:0;o.read=F.toBase(o).v||o.read}
     else if(has&&o.ty&&Object.keys(o.ty).some(k=>String(o.vals[k]??'').trim()!==''&&r.v[k]!=null&&num(o.vals[k])!==r.v[k]))o.prop=r; // what was typed is not replaced without asking
-    else take(o,r)}
+    else{take(o,r);o.kt=mis(o).length?1:0}}
   catch(e){console.error(e);o.msg='הקורא לא נטען. אפשר להקליד את המספרים.';o.hand=true}o.busy=false;if(F.top()===o)F.draw()};
 IN.cfr=async(v,el)=>{const f=el.files&&el.files[0];el.value='';if(!f)return;const o=F.top();if(o.fb)return;const was=o.n;o.fb=1;o.fm='';F.draw();try{const r=await F.readFront(f);const own=o.n!==was&&o.n.trim();if(r.n&&!own)o.n=r.n;if(r.b)o.b=r.b;o.fm=own?'':r.n?(r.b?'חברה: '+r.b+'. ':'')+(MAIN4.some(k=>String(o.vals?.[k]??'')!=='')?'':'זה רק השם. הערכים נכנסים מצילום הטבלה.'):'לא הצלחתי לקרוא את השם. אפשר להקליד.'}catch(e){console.error(e);o.fm='הקורא לא נטען. אפשר להקליד את השם.'}o.fb=0;if(F.top()===o){document.activeElement?.blur?.();F.draw()}};
 })();
@@ -1667,7 +1701,7 @@ const kept=(k,u)=>{let a=null;for(const d of Object.values(D.days))for(const i o
 // ---------- one drink: how much, caffeine, when ----------
 const pad=n=>String(n).padStart(2,'0'),hmOf=t=>{const x=new Date(t);return pad(x.getHours())+':'+pad(x.getMinutes())},dayOf=t=>{const x=new Date(t);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())},tsOf=(day,hm)=>{const[y,m,d]=day.split('-').map(Number),[a,b]=hm.split(':').map(Number);return new Date(y,m-1,d,a,b).getTime()};
 const nice=dt=>{const a=A0(),T=a.today();return dt===T?'היום':dt===a.addDays(T,-1)?'אתמול':a.heDay(dt)+' '+a.heDate(dt)};
-F.openDrink=x=>{const T=A0().today(),day=x.day||D.date,o={o:x.o||null,dc:x.dc||'',z:0,q:'',qu:'ml',cf:null,day,base:day,hm:day===T&&!x.ed?hmOf(Date.now()):'',at0:Date.now(),ht:0,...x.set,ed:x.ed};
+F.openDrink=x=>{const T=A0().today(),day=x.day||D.date,o={o:x.o||null,dc:x.dc||'',z:0,q:'',qu:'ml',cf:null,day,base:day,m:x.m||F.srch()?.m||'',hm:day===T&&!x.ed?hmOf(Date.now()):'',at0:Date.now(),ht:0,...x.set,ed:x.ed};
   if(x.size!=null){const i=x.dc?DB[x.dc].z.findIndex(z=>z[0]===x.size):-1;o.z=i}
   return F.open('drink',o)};
 // from an amount in the food's own measures: a whole can is the can, anything else is told in ml or grams
@@ -1680,7 +1714,7 @@ const vals=k=>{const{f,c,G}=k;if(!f||c&&c.w)return'';const v=x=>{const a=F.n(f.v
   return'<div class="dkr"><span>קלוריות</span><b class="num">'+nf(v('k'))+'</b></div>'+[['p','חלבון'],['c','פחמימות'],['f','שומן']].filter(([x])=>v(x)>=1).map(([x,l])=>'<div class="dkr"><span>'+l+'</span><b><span class="num">'+nf(v(x))+'</span> ג׳</b></div>').join('')};
 // the caffeine row, on a drink's screen and on a food's screen
 const cafRow=(c,o,pw)=>'<div class="dkr"><span>קפאין'+(c.s&&!o.ce?'<small>'+c.s+'</small>':'')+'</span>'+(o.ce?'<span class="dki"><input id="dkc" class="fin" inputmode="decimal" dir="ltr" autocomplete="off" data-fi="dkc" data-fenter="dk.cok" data-keep="1" value="'+esc(o.cf??(c.v??''))+'" aria-label="קפאין, במיליגרם"> מ״ג</span>':'<b id="dkv">'+mgT(c)+'</b><button type="button" class="dkb" data-f="dk.ce" aria-label="תיקון הקפאין">'+(c.v==null?'הקלדה':'תיקון')+'</button>')+'</div>'+(pw&&o.ce?'<div class="dkn">כמה מיליגרם כתוב על האריזה למנה שלך?</div>':'');
-const body=o=>{const k=calc(o),w=k.c&&k.c.w;return(k.bad&&(o.z>=0||String(o.q).trim()!=='')?'<div class="err" role="alert">'+k.bad+'</div>':'')+'<section class="card dkc">'+vals(k)+(w?'':cafRow(k.cf,o,k.c&&k.c.pw))+hourRow(o)+'</section><div class="src cno">'+(k.ml>0&&!w?nf(k.ml)+' מ״ל נוספים גם לשתייה של <span id="dkto">'+toDay(o)+'</span>.'+(o.ce?' מה שתתקן ייזכר לפעם הבאה.':''):'')+(k.f&&k.f.v&&k.f.v.k==null&&!w?' הקלוריות לא נספרות, כי הן לא ידועות.':'')+'</div>'};
+const body=o=>{const k=calc(o),w=k.c&&k.c.w;return(k.bad&&(o.z>=0||String(o.q).trim()!=='')?'<div class="err" role="alert">'+k.bad+'</div>':'')+'<section class="card dkc">'+vals(k)+(w?'':cafRow(k.cf,o,k.c&&k.c.pw))+hourRow(o)+'</section><div class="src cno">'+(k.ml>0&&!w?nf(k.ml)+' מ״ל נכנסים גם לרשימת המים של <span id="dkto">'+toDay(o)+'</span>.'+(o.ce?' מה שתתקן ייזכר לפעם הבאה.':''):'')+(k.f&&k.f.v&&k.f.v.k==null&&!w?' הקלוריות לא נספרות, כי הן לא ידועות.':'')+'</div>'};
 const toDay=o=>nice(o.day);
 const twoDays=o=>{const a=A0(),T=a.today(),Y=a.addDays(T,-1);return o.base===T||o.base===Y?[T,Y]:null};
 const hourRow=o=>{const t=o.hm?(o.day===A0().today()?'':nice(o.day)+', ')+'<span class="num">'+o.hm+'</span>':'לא נרשמה',L=twoDays(o);if(!o.he)return'<div class="dkr"><span>שעה</span><b>'+t+'</b><button type="button" class="dkb" data-f="dk.he" aria-label="שינוי השעה">'+(o.hm?'שינוי':'הוספה')+'</button></div>';
@@ -1706,7 +1740,7 @@ X['dk.save']=()=>{const a=A0(),o=F.top();if(o?.v!=='drink')return;const T=a.toda
   const w=k.c&&k.c.w,old=o.ed&&F.day(o.ed.day),was=old&&(old.items.find(i=>i.id===o.ed.id)||old.wat.find(i=>i.id===o.ed.id));if(o.ed&&!was){a.toast('המשקה הזה כבר לא ביומן');F.back();return}
   const same=o.ed&&o.ed.day===o.day,ml=Math.round(k.ml),b4=same?+(was.wm??was.ml??was.g)||0:0;if(F.water(F.day(o.day))-b4+ml>15000){a.toast('זה יותר מ-15 ליטר ביום אחד. כדאי לבדוק את המספר');return}
   const now=Date.now(),h=o.hm?!o.ht&&(o.ed?wh(was):o.day===T?o.at0:0)||tsOf(o.day,o.hm):0,id=same?was.id:F.id();let x;
-  if(w)x={id,ml,t:now,...(h?{h}:{})};else{const u=k.z?k.z[0]:k.u,q=k.z?1:F.r(num(o.q),2);x={id,m:'dr',n:k.n,src:k.f.src,ref:k.f.id,q,u,ug:F.r(k.G/q,4),g:F.r(k.G,2),v:k.f.v,t:now,dr:1,wm:ml,...(h?{h}:{}),...(o.dc?{dc:o.dc}:{}),...(k.f.b?{b:k.f.b}:{}),...(k.f.ml?{ml:1}:{}),...(F.n(k.f.v.k)==null?{nv:1}:{})};if(k.cf.v==null)x.cf=null;else if(k.cf.v>0||k.cf.m){x.cf=k.cf.v;if(k.cf.m)x.cfm=1;else x.cfe=1}}
+  if(w)x={id,ml,t:now,...(h?{h}:{})};else{const u=k.z?k.z[0]:k.u,q=k.z?1:F.r(num(o.q),2);x={id,m:was?.m||o.m||F.nextMeal(F.day(o.day)),n:k.n,src:k.f.src,ref:k.f.id,q,u,ug:F.r(k.G/q,4),g:F.r(k.G,2),v:k.f.v,t:now,dr:1,wm:ml,...(h?{h}:{}),...(o.dc?{dc:o.dc}:{}),...(k.f.b?{b:k.f.b}:{}),...(k.f.ml?{ml:1}:{}),...(F.n(k.f.v.k)==null?{nv:1}:{})};if(k.cf.v==null)x.cf=null;else if(k.cf.v>0||k.cf.m){x.cf=k.cf.v;if(k.cf.m)x.cfm=1;else x.cfe=1}}
   const d=F.day(o.day),L=w?'wat':'items',i=d[L].findIndex(y=>y.id===id);if(i>=0)d[L][i]=x;else d[L].push(x);if(o.ed&&!same){drop(old,o.ed.id)}F.putDay(d);if(o.ed&&!same)F.putDay(old); // the new day first: with no connection in the middle a drink may show twice for a moment, never get lost
   const day=o.day,nm=k.n,mv=day!==D.date?', '+nice(day)+(o.hm?' ב-'+o.hm:''):'';
   if(o.ed){F.back();a.toast(mv?'הועבר: '+nm+mv:'נשמר');return}
@@ -1737,10 +1771,12 @@ V.drinks=o=>['מה שתית?','<div class="dks"><input id="dkq" class="fin" type
 // Jan 2, his note: why are the drinks apart. They come up in the same search and stand in the same list as the food
 const dRow=(f,n,sub)=>'<div class="crw"><button class="cr" data-f="'+esc(f)+'"><span><b>'+esc(n)+'</b><small>'+sub+'</small></span></button><button class="cpl" data-f="'+esc(f)+'" aria-label="הוספת '+esc(n)+'">'+PLD+'</button></div>',PLD='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const drHit=q=>{const P=F.parse(q),W=P.w.map(x=>x.replace(/^~/,''));return W.length?DR.filter(c=>{const n=F.norm(c.n+(c.id==='hf'?' קפוצ׳ינו קפוצינו לאטה קפה':c.id==='pw'?' פרה וורקאאוט אבקה לפני אימון pre workout':c.id==='en'||c.id==='ez'?' רד בול xl בלו מונסטר':c.id==='cl'||c.id==='cz'?' פפסי':c.id==='es'?' קפה':'')).split(' ');const t=F.norm(c.n.split(' עם ')[1]||'').split(' ');return W.every(w=>n.some(x=>x.startsWith(w)))&&(!t[0]||!W.every(w=>t.some(x=>x.startsWith(w))))}):[]};
-const resF=F.results;F.results=o=>{let h=resF(o);if(o.ri||o.pick||!on('water')||!F.moh&&!F.loadErr)return h;const q=o.q.trim();
-  if(q){const C=drHit(q).slice(0,4);if(!C.length)return h;const r=C.map(c=>dRow('dk.o|'+c.id,c.n,esc(c.sub))).join('');if(h.includes('<section class="card clst"'))return h.replace(/(<section class="card clst"[^>]*>)/,(m,a)=>a+r);return'<section class="card clst" style="margin-top:12px">'+r+'</section>'+h.replace(/<div class="cnf">.*?<\/div>/,'')}
-  if(o.tab!=='rec')return h;const L=last().slice(0,3),T=A0().today(),r=L.map(([k,i])=>dRow('dk.again|'+k+'|'+i.id,i.n,nf(i.wm??i.g)+' מ״ל')).join('')+(L.some(([,i])=>i.dc==='w')?'':dRow('dk.o|w','מים','כל כמות'))+'<div class="crw"><button class="cr" data-f="dk"><span><b>קפה, תה ועוד משקאות</b><small>הרשימה המלאה, עם קפאין</small></span><span class="chev" aria-hidden="true">‹</span></button></div>';
-  const z=h.indexOf('</section>',Math.max(0,h.indexOf('card clst')));return h.includes('card clst')&&z>0?h.slice(0,z)+r+h.slice(z):h+'<section class="card clst" style="margin-top:12px">'+r+'</section>'};
+const resF=F.results;F.results=o=>{const h=resF(o),q=o.q.trim();if(o.ri||o.pick||!on('water')||!F.moh&&!F.loadErr||q.length<2)return h;
+  // plain water has its own quick add; a pre-workout powder has no row in the food table. Every other drink is a food like any other
+  const C=drHit(q).filter(c=>c.w||c.pw);if(!C.length)return h;const r=C.map(c=>c.w?F.watRow():dRow('dk.o|'+c.id,c.n,esc(c.sub))).join('');
+  if(h.includes('<section class="card clst"'))return h.replace(/(<section class="card clst"[^>]*>)/,(m,a)=>a+r);return'<section class="card clst" style="margin-top:12px">'+r+'</section>'+h.replace(/<div class="cnf">.*?<\/div>/,'')};
+F.watRow=()=>'<div class="crw"><button class="cr" data-f="w.goal"><span><b>מים</b><small>'+nf(F.wQ())+' מ״ל</small></span></button><button class="cpl" data-f="w.one" aria-label="הוספת '+nf(F.wQ())+' מ״ל מים">'+PLD+'</button></div>';
+X['w.one']=()=>{F.closeAll();X['w.add'](F.wQ());A0().render()};
 let sT;IN.dkq=v=>{const o=F.top();o.q=v;o.more=0;clearTimeout(sT);sT=setTimeout(()=>{const e=document.getElementById('dkr');if(e&&F.top()===o)e.innerHTML=results(o)},80)};
 X['dk.more']=()=>{const o=F.top();o.more=(o.more||12)+20;F.draw()};
 X['dk.scan']=()=>{X.scan('dr');X.cam&&X.cam()};X['dk.new']=()=>{const q=F.top().q.trim();F.open('label',F.newLab({hand:!F.readLabel,n:/^[\d\s-]*$/.test(q)?'':q,m:'dr'}))};
@@ -1750,21 +1786,21 @@ const lastOf=c=>{let a=null;for(const d of Object.values(D.days))for(const i of 
 X['dk.f']=(src,id,q,u)=>{const f=F.food(src,id);if(f)F.openDrink({o:f,set:fromUnit(f,+q,+u)})};
 X['dk.again']=(k,id)=>{const i=F.day(k).items.find(x=>x.id===id);if(!i)return;if(i.dc&&DB[i.dc]){const c=DB[i.dc],z=i.q===1?c.z.findIndex(y=>y[0]===i.u):-1;F.openDrink({dc:i.dc,set:{z,q:String(i.u==='גרם'?i.q:F.r(+i.wm,0)),qu:i.u==='גרם'?'g':'ml'}});return}const n=F.food(i.src,i.ref),{o,u}=F.foodOf(i),f=n||o,us=F.units(f),j=n?us.findIndex(x=>x[0]===i.u):u;F.openDrink({o:f,set:fromUnit(f,i.q,j<0?us.length-1:j)})};
 // a scan or a photo that began at the cup comes back to a drink; what is not a drink goes to the meal
-const of0=F.openFood;F.openFood=(f,x={})=>{if(x.m==='dr'&&!x.pick&&!x.ed){if(F.liq(f)?.dr){F.openDrink({o:f,set:x.q!=null?fromUnit(f,+x.q,+x.u):{}});return}x={...x,m:F.nextMeal(F.day(D.date))}}return of0(f,x)};
-const ad0=X.add;X.add=m=>m==='dr'?X.dk():ad0(m);
+const of0=F.openFood;F.openFood=(f,x={})=>of0(f,x.m==='dr'&&!x.ed?{...x,m:F.nextMeal(F.day(D.date))}:x);
+const ad0=X.add;X.add=m=>ad0(m==='dr'?F.nextMeal(F.day(D.date)):m);
 const mn0=F.mName;F.mName=(id,d)=>id==='dr'?'שתייה':mn0(id,d);
 
 // ---------- food that is a drink ----------
 // a drink added as food, by search or by a scan, counts in the water and in the caffeine like one from the cup. Milk, yoghurt drinks, soup and alcohol stay food only: milk mostly goes into something
 F.mark=(it,typed)=>{if(!it||it.src==='quick'||it.src==='rec')return it;const f=F.food(it.src,it.ref)||{src:it.src,id:it.ref,n:it.n,b:it.b,v:it.v||{},ml:it.ml,us:[]},L=F.liq(f);
   if(it.m==='dr'&&it.dr===undefined){if(L?.dr)it.dr=1;else it.m=F.nextMeal(F.day(D.date))}
-  if(it.dr===undefined&&L?.dr&&L.bv)it.dr=1;if(it.dr&&it.wm===undefined&&L&&!it.pl)it.wm=Math.round(it.ml?it.g:it.g/L.d);
+  if(it.dr===undefined&&L?.dr&&F.bev(f,L))it.dr=1;if(it.dr&&it.wm===undefined&&L&&(!it.pl||it.u!=='מ״ל'||it.ug!==1))it.wm=Math.round(it.ml?it.g:it.g/L.d);
   if(typed!=null){it.cf=typed;it.cfm=1;delete it.cfe}else if(it.cf===undefined&&(it.dr||L?.dr||!L)){const r=F.cafOf(f,it.pl?it.n:0);if(r!==undefined){const ml=it.wm??(it.ml||!L?it.g:it.g/L.d),w=kept(keyOf(it),it.u);if(w){it.cf=Math.round(w.cf*(it.g/w.g));it.cfm=1}else{const c=cafAt(r,ml);if(c.v===null)it.cf=null;else if(c.v>0){it.cf=c.v;it.cfe=1}}}}return it};
 // on the food's own screen
 const tyC=o=>{const v=String(o.cf??'').trim();return v===''?null:num(v)};
 F.cafBox=o=>{if(o.pick||o.rm||o.o.src==='rec')return'';const f=o.o,u=F.units(f)[o.u],q=num(o.q);if(!u||!(q>0))return'';const L=F.liq(f),was=o.ed&&F.day(D.date).items.find(i=>i.id===o.ed);if(was&&was.cfm&&o.cf==null&&!o.cfx){o.cf=String(was.cf);o.cfx=1}
-  const g=q*u[1],ml=L?f.ml?g:g/L.d:g,r=F.cafOf(f),w=was?null:kept(f.src+':'+f.id,u[0]),t=tyC(o);if(r===undefined&&t==null&&!w)return'';const c=t!=null?{v:t}:w?{v:Math.round(w.cf*g/w.g),s:'לפי התיקון האחרון שלך'}:cafAt(r??0,ml),dr=was?was.dr:L?.dr&&L.bv;if(r===null&&t==null&&!w)c.v=null;
-  return(c.v===0&&t==null?'':'<section class="card dkc">'+cafRow(c,o,!L)+'</section>')+(dr&&g<=5000?'<div class="src cno">'+nf(ml)+' מ״ל נספרים גם בשתייה של '+(D.date===A0().today()?'היום':nice(D.date))+'.</div>':'')};
+  const g=q*u[1],ml=L?f.ml?g:g/L.d:g,r=F.cafOf(f),w=was?null:kept(f.src+':'+f.id,u[0]),t=tyC(o);if(r===undefined&&t==null&&!w)return'';const c=t!=null?{v:t}:w?{v:Math.round(w.cf*g/w.g),s:'לפי התיקון האחרון שלך'}:cafAt(r??0,ml),dr=was?was.dr:F.bev(f,L);if(r===null&&t==null&&!w)c.v=null;
+  return(c.v===0&&t==null?'':'<section class="card dkc">'+cafRow(c,o,!L)+'</section>')+(dr&&g<=5000?'<div class="src cno">'+nf(ml)+' מ״ל נכנסים גם לרשימת המים'+(D.date===A0().today()?'':' של '+nice(D.date))+'.</div>':'')};
 F.cafUp=()=>{const o=F.top(),e=document.getElementById('fcf');if(e&&!o.ce)e.innerHTML=F.cafBox(o)};
 F.markSave=(it,o)=>{const a=A0(),t=tyC(o),ty=String(o.cf??'').trim();if(ty&&(t==null||t<0||t>2000)){a.toast('קפאין: צריך מספר בין 0 ל-2,000');return false}if(o.pick)return true;
   const was=o.ed&&F.day(D.date).items.find(i=>i.id===o.ed);if(was){if(was.dr)it.dr=was.dr;else it.dr=0;if('cf'in was||was.dr)it.h=wh(was)}F.mark(it,ty?t:null);if(!it.dr)delete it.dr;return true};
@@ -1806,8 +1842,8 @@ F.recAmt=(o,P)=>{if(P&&P.q!=null&&!String(o.n).split(/[\s,()\/+]+/).some(t=>t&&F
 const it0=F.item;F.item=(o,q,u,m)=>{const i=it0(o,q,u,m);if(o.src==='rec'&&o.ing){i.ing=o.ing.map(slim);i.ws=o.ws;if(o.mis)i.mis=o.mis}return i};
 const fo0=F.foodOf;F.foodOf=i=>{if(i.src!=='rec'||!i.ing)return fo0(i);const o=F.mk({id:i.ref,src:'rec',n:i.n,b:i.b||'',v:i.v,us:[['מנה',+i.ws||+i.ug||100]],ing:i.ing.map(x=>({...x})),ws:+i.ws||+i.ug||100,mis:i.mis||null,sr:'מחושב מהמצרכים'});const u=F.units(o).findIndex(x=>x[0]===i.u);return{o,u:u<0?0:u}};
 // caffeine of the coffee or the powder inside. The water inside is not counted as drinking: part of it is cooked away
-const mk0=F.mark;F.mark=(it,t)=>{if(it?.src!=='rec'||!it.ing||t!=null)return mk0(it,t);if(it.cf===undefined){const f=(+it.g||0)/(+it.ws||1);let s=0,z=0;for(const x of it.ing){const y=mk0({...scale(x,f),m:it.m},null);if(y.cf===null)z=1;else if(y.cf>0)s+=y.cf}if(s)Object.assign(it,{cf:Math.round(s),cfe:1});else if(z)it.cf=null}return it};
-const recs=()=>{F.use();return Object.entries(D.meals).filter(([,m])=>m?.kind==='recipe'&&m.items?.length).map(([id,m])=>({id,m,t:Math.max(+m.at||0,+F._last['rec:'+id]?.t||0)})).sort((a,b)=>b.t-a.t)};
+const mk0=F.mark;F.mark=(it,t)=>{if(it?.src!=='rec'||!it.ing||t!=null)return mk0(it,t);if(it.cf===undefined){const f=(+it.g||0)/(+it.ws||1);let s=0,z=0;for(const x of it.ing){const y=mk0({...scale(x,f),m:it.m},null);if(y.cf===null)z=1;else if(y.cf>0)s+=y.cf}if(s)Object.assign(it,{cf:Math.round(s),cfe:1});else if(z)it.cf=null}const M=D.meals[it.ref];if(it.dr===undefined&&M&&!+M.cw&&(M.wh||M.kind!=='recipe')){const f=(+it.g||0)/(+it.ws||1);let w=0;for(const x of it.ing)if(!/^מים(?=$|[ ,])|^מי ברז/.test(x.n)){const y=mk0({...scale(x,f),m:it.m,dr:undefined,wm:undefined},null);if(y.dr)w+=+(y.wm??y.g)||0}if(w>=1)Object.assign(it,{dr:1,wm:Math.round(w)})}return it};
+const recs=()=>{F.use();return Object.entries(D.meals).filter(([,m])=>F.isRec(m)&&m.items?.length).map(([id,m])=>({id,m,t:Math.max(+m.at||0,+F._last['rec:'+id]?.t||0)})).sort((a,b)=>b.t-a.t)};
 
 // ---------- where the recipes are met: the add screen ----------
 // one press and back to the day, where the undo is
@@ -1833,7 +1869,7 @@ X['ri.put']=(src,id,q,u)=>{const s=F.top(),f=F.food(src,id);if(!s?.put||!f)retur
 
 // ---------- the rows of a dish: name, amount, measure ----------
 const unitsI=i=>{if(i.src==='quick')return[[i.u,i.ug]];const{o}=F.foodOf(i);return F.units(o)},uiOf=(i,us)=>{const k=us.findIndex(x=>x[0]===i.u&&Math.abs(x[1]-i.ug)<.01);return k<0?0:k};
-const rowI=(i,k,f=1,t=null)=>{const us=unitsI(i),c=uiOf(i,us);return'<div class="rir"><button type="button" class="rin" data-f="ri|'+k+'"><b>'+esc(i.n)+'</b><small id="rk'+k+'">'+kcI(i,f)+'</small></button><input id="rq'+k+'" inputmode="decimal" dir="ltr" autocomplete="off" data-fi="rq|'+k+'" data-fenter="ri.ok" data-keep="1" value="'+esc(t??String(r(i.q*f,2)))+'" aria-label="כמות, '+esc(i.n)+'"><label class="cun"><select data-fc="ru|'+k+'" aria-label="מידה, '+esc(i.n)+'">'+us.map((u,j)=>'<option value="'+j+'"'+(j===c?' selected':'')+'>'+esc(u[0])+(F.isB(u)?'':' ('+F.fq(u[1])+(i.ml?' מ״ל':' גרם')+')')+'</option>').join('')+'</select><span>'+esc(us[c]?.[0]||i.u)+'</span>'+(us.length>1?DN:'')+'</label><button type="button" class="wx" data-f="ri.x|'+k+'" aria-label="הסרת '+esc(i.n)+'">'+XX+'</button></div>'};
+const rowI=(i,k,f=1,t=null)=>{const us=unitsI(i),c=uiOf(i,us);return'<div class="rir"><button type="button" class="rin" data-f="ri|'+k+'"><b>'+esc(i.n)+'</b><small id="rk'+k+'">'+kcI(i,f)+'</small></button><input id="rq'+k+'" inputmode="decimal" dir="ltr" autocomplete="off" data-fi="rq|'+k+'" data-fenter="ri.ok" data-keep="1" value="'+esc(t??String(r(i.q*f,2)))+'" aria-label="כמות, '+esc(i.n)+'"><label class="cun"><select data-fc="ru|'+k+'" aria-label="מידה, '+esc(i.n)+'">'+F.uOpts(us,c,i.ml,esc)+'</select><span>'+esc(us[c]?.[0]||i.u)+'</span>'+(us.length>1?DN:'')+'</label><button type="button" class="wx" data-f="ri.x|'+k+'" aria-label="הסרת '+esc(i.n)+'">'+XX+'</button></div>'};
 const kcI=(i,f)=>{const v=F.val(i,'k');return v==null?'קלוריות לא ידועות':'<span class="num">'+nf(v*f)+'</span> קלוריות'};
 X['ri.ok']=()=>document.activeElement?.blur?.();
 const bad=(q,ug)=>q==null||q<0?'צריך לרשום כמות':q*ug>20000?'הכמות גדולה מדי. כדאי לבדוק אותה':'';
@@ -1852,25 +1888,25 @@ X.ri=k=>{const o=F.top(),i=LI(o)[+k];if(!i||i.src==='quick')return;const f=fac(o
 const keepT=o=>{const a=o.rt||{};return LI(o).findIndex((i,k)=>k in a&&bad(num(a[k]),i.ug)||i.g>20000)};const why=(o,k,L)=>bad(num(o.rt?.[k]??L[k].q),L[k].ug)||bad(20001,1);
 
 // ---------- a dish on its way into the day, or already there ----------
-F.recBox=o=>{if(!isF(o))return'';const f=fac(o),L=o.o.ing,m=D.meals[o.o.id],may=o.ch&&m?.kind==='recipe'&&!o.pick;
+F.recBox=o=>{if(!isF(o))return'';const f=fac(o),L=o.o.ing,m=D.meals[o.o.id],may=o.ch&&F.isRec(m)&&!o.pick;
   return'<div class="lab">מה יש בפנים</div><section class="card clst ril">'+L.map((i,k)=>rowI(i,k,f)).join('')+'<button type="button" class="ria" data-f="ri.add">'+PL+'<span>עוד מצרך</span></button></section><div id="rch">'+(may?chg(o):'')+'</div>'+(o.pick||o.ed||!m?'':line('rec|'+e_(o.o.id),'עריכת המתכון'))};
 const chg=o=>'<label class="card cln rup"><span>לשנות גם במתכון השמור<small>בלי סימון, השינוי הוא רק '+(near(D.date)==='היום'?'להיום':'ליום הזה')+'</small></span><input type="checkbox" data-fc="rup"'+(o.upd?' checked':'')+'><i aria-hidden="true">'+VV+'</i></label>';
 IN.rup=v=>{F.top().upd=v};
-const upF=o=>{const f=fac(o),e=document.getElementById('famt');if(e&&F.isB(F.units(o.o)[o.u])){e.value=o.q}IN.amt0(o.q);o.o.ing.forEach((i,k)=>{const s=document.getElementById('rk'+k);if(s)s.innerHTML=kcI(i,f)});const c=document.getElementById('rch');if(c&&!c.innerHTML&&D.meals[o.o.id]?.kind==='recipe'&&!o.pick)c.innerHTML=chg(o)};
+const upF=o=>{const f=fac(o),e=document.getElementById('famt');if(e&&F.isB(F.units(o.o)[o.u])){e.value=o.q}IN.amt0(o.q);o.o.ing.forEach((i,k)=>{const s=document.getElementById('rk'+k);if(s)s.innerHTML=kcI(i,f)});const c=document.getElementById('rch');if(c&&!c.innerHTML&&F.isRec(D.meals[o.o.id])&&!o.pick)c.innerHTML=chg(o)};
 IN.amt0=IN.amt;IN.amt=(v,...a)=>{IN.amt0(v,...a);const o=F.top();if(!isF(o))return;const f=fac(o);o.rt=null;o.o.ing.forEach((i,k)=>{const e=document.getElementById('rq'+k),s=document.getElementById('rk'+k);if(e)e.value=String(r(i.q*f,2));if(s)s.innerHTML=kcI(i,f)})};
 const fs0=X.fsave;X.fsave=()=>{const o=F.top();if(!isF(o))return fs0();const k=keepT(o),a=A0();if(k>=0){a.toast(why(o,k,o.o.ing));document.getElementById('rq'+k)?.focus();return}
   if(o.ch){const L=o.o.ing.filter(i=>i.g>0);if(!L.length){a.toast('צריך לפחות מצרך אחד');return}if(L.length!==o.o.ing.length)o.o={...o.o,ing:L}}
   const m=D.meals[o.o.id];fs0();if(D.stack.includes(o))return;
-  if(o.ch&&o.upd&&m?.kind==='recipe'){const N=+m.serv>0?+m.serv:1,n={...m,items:o.o.ing.map(i=>slim(scale(i,N))),at:Date.now()};if(+m.cw>0)n.cw=r(o.o.ws*N,0);put(o.o.id,n);a.toast('נוסף, והמתכון עודכן')}
+  if(o.ch&&o.upd&&F.isRec(m)){const N=+m.serv>0?+m.serv:1,n={...m,kind:'recipe',items:o.o.ing.map(i=>slim(scale(i,N))),at:Date.now()};if(+m.cw>0)n.cw=r(o.o.ws*N,0);put(o.o.id,n);a.toast('נוסף, והמתכון עודכן')}
   if(!o.ed&&!o.pick){F.closeAll();a.render()}};
 
 // ---------- building a recipe ----------
 const put=(id,m)=>{D.meals[id]=m;F._lists=null;F.put(F.H.base()+'meals/'+id,m)};
 // what was built and not saved yet waits on this phone, also when the app is closed in the middle
-const dk=()=>'recD_'+D.cid,keep=o=>{if(o.v==='rec')A0().store.set(dk(),{id:o.id,n:o.n,serv:o.serv,cw:o.cw,items:o.items})},drop=()=>A0().store.set(dk(),null);
+const dk=()=>'recD_'+D.cid,keep=o=>{if(o.v==='rec')A0().store.set(dk(),{id:o.id,n:o.n,serv:o.serv,cw:o.cw,items:o.items,wh:o.wh})},drop=()=>A0().store.set(dk(),null);
 const draft=id=>{const d=A0().store.get(dk(),null);return d&&typeof d==='object'&&Array.isArray(d.items)&&(d.id||null)===(id||null)&&(d.items.length||String(d.n||'').trim())?d:null};
 const blank=(id,m)=>({id:id||null,n:m?.n||'',serv:String(m?.serv||1),cw:m?.cw?String(m.cw):'',items:(m?.items||[]).map(i=>({...fresh(i)})),rt:null,dirty:0});
-X.rec=(id,m)=>{const M=D.meals[id],ok=M?.kind==='recipe'?M:null,k=ok?id:null,d=draft(k);F.open('rec',{...blank(k,ok),...(d?{n:d.n,serv:d.serv,cw:d.cw,items:d.items,dirty:1,old:1}:{}),m:m||F.srch()?.m||''});if(!k&&!d)document.getElementById('n')?.focus({preventScroll:true})};
+X.rec=(id,m)=>{const M=D.meals[id],ok=F.isRec(M)?M:null,k=ok?id:null,d=draft(k);F.open('rec',{...blank(k,ok),...(d?{n:d.n,serv:d.serv,cw:d.cw,items:d.items,wh:d.wh,dirty:1,old:1}:{}),m:m||F.srch()?.m||''});if(!k&&!d)document.getElementById('n')?.focus({preventScroll:true})};
 X['rec.fresh']=()=>{const o=F.top();drop();Object.assign(o,blank(o.id,D.meals[o.id]),{old:0});F.draw()};
 const per=o=>{const N=num(o.serv)>0?num(o.serv):1,t=F.tot(o.items),x={};for(const k of F.NK)x[k]=t[k]==null?null:t[k]/N;return x};
 const resR=o=>F.four(per(o)).replace('<span>קלוריות</span>','<span>קלוריות'+(num(o.serv)>0&&num(o.serv)!==1?' למנה':'')+'</span>');
@@ -1883,11 +1919,11 @@ V.rec=o=>{const has=o.items.length;return[o.id?'עריכת מתכון':'מתכו
   !has?'':o.id||o.its?btn('rec.save','שמירה','btn pri'):btn('rec.save|1','שמירה והוספה ל'+esc(F.mName(o.m||F.nextMeal(F.day(D.date)))),'btn pri')+btn('rec.save','רק שמירה')]};
 IN.rf=(v,k)=>{const o=F.top();o[k]=v;o.dirty=1;keep(o);if(k==='serv')upR(o)};
 X['rec.save']=log=>{const o=F.top(),a=A0();if(o?.v!=='rec')return;const n=o.n.replace(/\s+/g,' ').trim(),s=String(o.serv).trim()===''?1:num(o.serv),c=String(o.cw).trim()===''?0:num(o.cw),say=(t,id)=>{a.toast(t);const e=document.getElementById(id);e?.focus();e?.scrollIntoView({block:'center'})};
-  if(!n)return say('איך קוראים למתכון?','n');if(Object.entries(D.meals).some(([id,m])=>id!==o.id&&m?.kind==='recipe'&&F.norm(m.n)===F.norm(n)))return say('כבר יש מתכון בשם הזה','n');
+  if(!n)return say('איך קוראים למתכון?','n');if(Object.entries(D.meals).some(([id,m])=>id!==o.id&&F.isRec(m)&&F.norm(m.n)===F.norm(n)&&!(o.id&&F.norm(D.meals[o.id]?.n||'')===F.norm(n))))return say('כבר יש מתכון בשם הזה','n');
   const k=keepT(o);if(k>=0)return say(why(o,k,o.items),'rq'+k);const L=o.items.filter(i=>i.g>0);if(!L.length)return say('צריך לפחות מצרך אחד','rq0');
   if(!(s>=.5&&s<=100))return say('כמה מנות? מספר בין 1 ל-100','rsv');if(c==null||c!==0&&!(c>=1&&c<=50000))return say('צריך משקל בגרם, או להשאיר ריק','rcw');
   if((c||sumW(L))/s>5000)return say('מנה אחת יוצאת יותר מ-5 קילו. כדאי לבדוק את הכמויות','rsv');
-  const id=o.id||'r'+F.id(),old=D.meals[id],m={kind:'recipe',n,serv:s,items:L.map(slim),...(c?{cw:c}:{}),...(old?.st?{st:old.st}:{}),at:Date.now()};put(id,m);drop();
+  const id=o.id||'r'+F.id(),old=D.meals[id],m={kind:'recipe',n,serv:s,items:L.map(slim),...(o.wh||old&&(old.wh||old.kind!=='recipe')?{wh:1}:{}),...(c?{cw:c}:{}),...(old?.st?{st:old.st}:{}),at:Date.now()};put(id,m);drop();
   if(log){const f=F.food('rec',id);logR(f,1,0,o.m||F.nextMeal(F.day(D.date)));a.toast(n+' נשמר ונוסף');return}
   F.back();while(F.top()?.v==='mp')F.back();const t=F.top();if(t?.v==='food'&&t.o.id===id&&!t.ed){const f=F.food('rec',id);if(f){t.o=f;t.ch=0;t.upd=0;t.u=Math.min(t.u,F.units(f).length-1)}}else if(t?.v==='search'&&!t.pick){t.q='';t.tab='dish'}if(t)F.draw();a.toast('המתכון נשמר ✓')};
 X['rec.del']=()=>{F.top().del=1;F.draw()};X['rec.no']=()=>{F.top().del=0;F.draw()};
@@ -1903,7 +1939,7 @@ V.mp=o=>{const P=pickd(o),all=P.length===o.L.length,tk=(k,v,n,s,c)=>'<button typ
   return[near(o.date)+', '+F.mName(o.m,F.day(o.date)),'<section class="card clst">'+tk('a',all,'הכול','',kc(F.tot(P).k))+o.L.map((i,k)=>tk(k,o.on[k],i.n,F.amt(i),kc(F.val(i,'k')))).join('')+'</section>','',P.length?btn('mp.go',o.act==='save'?'שמירה כמתכון':o.act==='to'?'לאיזו ארוחה?':'הוספה ל'+esc(F.mName(o.to)),'btn pri'):'']};
 X['mp.t']=k=>{const o=F.top();if(k==='a'){const v=pickd(o).length<o.L.length;o.on=o.L.map(()=>v)}else o.on[+k]=!o.on[+k];F.draw()};
 X['mp.go']=()=>{const o=F.top(),P=pickd(o);if(!P.length)return;if(o.act==='add')return goAdd(P,o.to,D.date);if(o.act==='to')return F.open('mto',{P,m:o.m,from:o.date,date:A0().today()});
-  const one=P.length===1&&P[0].src==='rec'&&P[0].ing;F.open('rec',{...blank(null,null),items:(one?P[0].ing.map(i=>scale(i,(+P[0].g||0)/(+P[0].ws||1))):P).map(slim),its:1,m:o.m});document.getElementById('n')?.focus({preventScroll:true})};
+  const one=P.length===1&&P[0].src==='rec'&&P[0].ing;F.open('rec',{...blank(null,null),items:(one?P[0].ing.map(i=>scale(i,(+P[0].g||0)/(+P[0].ws||1))):P).map(slim),its:1,wh:one?D.meals[P[0].ref]?.wh:1,m:o.m});document.getElementById('n')?.focus({preventScroll:true})};
 V.mto=o=>{const a=A0(),T=a.today(),L=[...new Set([a.addDays(T,-1),T,a.addDays(T,1),o.date])].sort();return['לאיזו ארוחה','<div class="cseg" role="group" aria-label="יום">'+L.map(d=>'<button type="button" data-f="mto.d|'+d+'" aria-pressed="'+(d===o.date)+'">'+esc(near(d))+'</button>').join('')+'</div>'+F.meals().filter(m=>!(m.id===o.m&&o.date===o.from)).map(m=>line('mto.m|'+e_(m.id),esc(m.n),PL)).join('')]};
 X['mto.d']=d=>{F.top().date=d;F.draw()};X['mto.m']=m=>{const o=F.top();goAdd(o.P,m,o.date)};
 
@@ -1939,7 +1975,7 @@ AA.judge=(d,code)=>{const v=d[d.ev?.w==='v2'?'v2':'v'];if(!AA.code(code))return'
 const skip=new WeakSet(),rp0=F.readPhoto;F.readPhoto=f=>f&&skip.has(f)?Promise.resolve(null):rp0(f);
 const rl0=F.readLabel;F.readLabel=async(f,o)=>{const t=performance.now();if(o?.code)skip.add(f);const r=await rl0(f,o);if(o)o.ev0={r:{...r.v},low:[...(r.low||[])],col:r.col?0:1,alt:r.alt?{v:{...r.alt.v},low:[...(r.alt.low||[])]}:null,sv:r.serv||null,un:r.un||null,ms:Math.round(performance.now()-t)};return r};
 const words=()=>{if(AA._w&&AA._wl===F._lists)return AA._w;const s=new Set();for(const L of F.lists())for(const o of L)if(o.src!=='own')for(const w of String(o.n).split(/[\s,()\/+\-."'״׳]+/))if(w.length>2&&!/^\d/.test(w))s.add(w.toLowerCase());AA._wl=F._lists;return AA._w=s};
-AA.ev=(o,p)=>{const z=o.ev0,T=F.toBase(o).v||{},e={yes:o.aaYes?1:0,w:p.v2&&M4.every(k=>p.v2[k]===T[k])&&!M4.every(k=>p.v[k]===T[k])?'v2':'v'};
+AA.ev=(o,p)=>{const z=o.ev0,T=F.toBase(o).v||{},e={yes:o.aaYes&&!F.toBase(o).kc?1:0,w:p.v2&&M4.every(k=>p.v2[k]===T[k])&&!M4.every(k=>p.v[k]===T[k])?'v2':'v'};
   const was=o.old&&p.code&&(F.BARC?.get(p.code)||(F.OFF||[]).find(x=>x.code===p.code));if(was&&was.v?.k!=null)e.was=Object.fromEntries(M4.filter(k=>was.v[k]!=null).map(k=>[k,was.v[k]]));
   if(o.aaOff)e.off=o.aaOff;if(!z||!Object.keys(z.r).length)return e;
   // two columns: the one on the screen is the one that counts
@@ -1973,14 +2009,14 @@ html #fs .aai{display:flex;align-items:flex-start;gap:8px;font-size:15px;line-he
 @media(max-width:340px){html #fs .aaq .aat{font-size:15px}}`;document.head.appendChild(st);
 const SV=p=>'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>',OKI=SV('<path d="M4 12.500l5 5L20 6.500"/>'),EYE=SV('<path d="M12 8v5M12 16.500v.1"/><circle cx="12" cy="12" r="9"/>');
 // the line under the numbers: what the phone makes of them
-AA.say=o=>{const T=F.toBase(o).v||{},miss=M4.filter(k=>n(T[k])==null),e={};if(miss.length)return[0,'חסר מהתווית: <b>'+miss.map(k=>L4[k]).join(', ')+'</b>'];const low=M4.filter(k=>o.low?.includes(k));
+AA.say=o=>{const T=F.toBase(o).v||{};if(F.toBase(o).kc)return[0,'הקלוריות לא נקראו, אז הן <b>מחושבות</b>. כדאי להשוות את השאר לתווית'];const miss=M4.filter(k=>n(T[k])==null),e={};if(miss.length)return[0,'חסר מהתווית: <b>'+miss.map(k=>L4[k]).join(', ')+'</b>'];const low=M4.filter(k=>o.low?.includes(k));
   if(AA.bad(T))return[0,'המספרים האלה לא אפשריים ל-100 גרם'];if(o.colq)return[0,'כדאי לוודא שאלה הערכים <b>ל-100 גרם</b>'];if(!AA.fits(T,o.ev0?.r?.po,1))return[0,'הקלוריות לא מסתדרות עם שאר המספרים'+(low.length&&low.length<4?'. כדאי לבדוק: <b>'+low.map(k=>L4[k]).join(', ')+'</b>':'')];
   if(low.length)return[0,low.length===4?'לא הכול היה ברור בתמונה. כדאי להשוות לתווית':'לא היה ברור בתמונה: <b>'+low.map(k=>L4[k]).join(', ')+'</b>'];if(AA.kindBad(o.n,T.k))return[0,'הקלוריות לא מתאימות למוצר בשם הזה'];return[1,'הקלוריות מסתדרות עם החלבון, הפחמימות והשומן']};
 // one number in doubt and the sum agrees: the question is about that number, so his yes means something
-AA.ask=o=>{const T=F.toBase(o).v||{},low=M4.filter(k=>o.low?.includes(k)&&n(T[k])!=null);return low.length===1&&AA.say(o)[1].includes('לא היה ברור')?L4[low[0]]+' <span class="num">'+T[low[0]]+'</span>, זה מה שכתוב?':'זה מה שכתוב בתווית?'};
+AA.ask=o=>{const T=F.toBase(o).v||{};if(F.toBase(o).kc)return'שאר המספרים כמו בתווית?';const low=M4.filter(k=>o.low?.includes(k)&&n(T[k])!=null);return low.length===1&&AA.say(o)[1].includes('לא היה ברור')?L4[low[0]]+' <span class="num">'+T[low[0]]+'</span>, זה מה שכתוב?':'זה מה שכתוב בתווית?'};
 const sayH=o=>{const[g,t]=AA.say(o);return(g?OKI:EYE)+'<span>'+t+'</span>'};
 const amT=o=>{return F.app().esc(String(o.now||'?'))+' '+F.app().esc(AA.un||'גרם')};
-const lab0=V.label;V.label=o=>{const r=lab0(o);if(!o.ev0||!o.read||o.ask||o.busy||o.prop||!r[3])return r;const t=document.createElement('template');t.innerHTML=r[1];const q=s=>t.content.querySelector(s);AA.un=q('.camt .cun')?.textContent||'גרם';const cap=q('.ccap.r'),labc=q('#labc'),am=q('.camt');if(!cap||!labc)return r;
+const lab0=V.label;V.label=o=>{const r=lab0(o);if(!o.ev0||!o.read||o.ask||o.busy||o.prop||!r[3])return r;const t=document.createElement('template');t.innerHTML=r[1];const q=s=>t.content.querySelector(s);AA.un=q('.camt .cun>span')?.textContent||'גרם';const cap=q('.ccap.r'),labc=q('#labc'),am=q('.camt');if(!cap||!labc)return r;
   // the numbers of the label first, so they can be held against the package; the amount after them
   if(am){const A=[am];let e=am.nextElementSibling;if(e?.classList.contains('cseg')){A.push(e);e=e.nextElementSibling}if(e?.id==='lres')A.push(e);if(am.compareDocumentPosition(cap)&4)labc.after(...A)}
   // the picture of the front is a small camera inside the name, so the four numbers fit on the screen
@@ -1994,7 +2030,61 @@ const li0=IN.labv;IN.labv=(v,k)=>{li0(v,k);const o=F.top(),e=document.getElement
 const cn0=IN.cnow;IN.cnow=v=>{cn0(v);const e=document.getElementById('aam');if(e)e.textContent=(v||'?')+' '+(AA.un||'גרם')};
 // ---------- one line on the product's own screen: where it stands
 F.ownLine=f=>{if(f.src!=='own')return'';const id=f.pid||f.id,p=D.mine[id],s=p?.sh;if(!p)return'';const say=t=>'<div class="src" role="status">'+t+'</div>';if(s?.s==='ok')return say('עבר בדיקה ונמצא במאגר לכולם.');
-  const W={barcode:'בלי ברקוד הוא נשאר רק אצלך.',name:'כדי שייכנס למאגר לכולם, חסר לו שם.',sum:'הקלוריות לא מסתדרות עם שאר המספרים, אז הוא נשאר רק אצלך.',kind:'הקלוריות לא מתאימות למוצר בשם הזה, אז הוא נשאר רק אצלך.',differs:'במאגר יש לו ערכים אחרים. אצלך נשארים הערכים שלך.'};return say('נשמר אצלך. '+(s?W[s.y]||'למאגר לכולם הוא ייכנס כשעוד מקור יראה את אותם מספרים.':''))};
+  if(p.kc)return say('נשמר אצלך. הקלוריות מחושבות, אז הוא מסומן אצלנו לבדיקה.');const W={barcode:'בלי ברקוד הוא נשאר רק אצלך.',name:'כדי שייכנס למאגר לכולם, חסר לו שם.',sum:'הקלוריות לא מסתדרות עם שאר המספרים, אז הוא נשאר רק אצלך.',kind:'הקלוריות לא מתאימות למוצר בשם הזה, אז הוא נשאר רק אצלך.',differs:'במאגר יש לו ערכים אחרים. אצלך נשארים הערכים שלך.'};return say('נשמר אצלך. '+(s?W[s.y]||'למאגר לכולם הוא ייכנס כשעוד מקור יראה את אותם מספרים.':''))};
 // ---------- start
 const sub0=F.sub;F.sub=id=>{const r=sub0(id);listen();return r};if(D.cid)listen();
+})();
+
+;/* ==== review.js (food diary fixes, Jan 2 2027) ==== */
+/* Food diary, Omri's fixes from the call of Jan 2 2027. Most of them change the diary in place (tools: review_patch.py); what is new stands here. */
+(function(){'use strict';const F=window.FOOD;if(!F||F.stub||!F.amtBox)return;
+const D=F.D,X=F.X,IN=F.IN,num=F.H.num,esc=v=>F.app().esc(v);
+// ---------- choosing another measure ----------
+// the same amount, told in the other measure, and going back brings back the number that was there. Only the 100 a food opens on, which nobody typed, becomes one slice and not three and a half
+F.swU=i=>{const o=F.top();i=+i;if(o.o.src==='rec')return X.u(i);const us=F.units(o.o),a=us[o.u],b=us[i],q=num(o.q);if(!b||i===o.u)return;if(o.tq)o.mem=null;const M=o.mem=o.mem||{},A=a&&F.isB(a),B=F.isB(b),was=M[b[0]];if(a)M[a[0]]=o.q;
+  if(was!=null)o.q=was;else if(A&&B);else if(!a||!(q>0))o.q=B?'100':'1';else if(A&&q===100&&!o.ed&&!o.rm&&!o.tq)o.q='1';else o.q=B?String(F.r(q*a[1]/b[1],0)||100):String(Math.max(.5,Math.round(q*a[1]/b[1]*2)/2));
+  o.u=i;o.tq=0;F.draw()};
+const am0=IN.amt;IN.amt=(v,...a)=>{const o=F.top();if(o)o.tq=1;return am0(v,...a)};
+document.addEventListener('input',e=>{if(/^(famt|cnow)$/.test(e.target.id))for(const[k,n]of[['lg',4],['xl',7]])e.target.closest('.camt')?.classList.toggle(k,e.target.value.length>n)});
+// a tap on the number marks all of it, so the next digit replaces it
+let pT=0;document.addEventListener('pointerdown',e=>{pT=e.target.closest&&e.target.closest('#fs .cnum')?Date.now():0},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(!/^(famt|cnow)$/.test(t.id)||Date.now()-pT>900)return;setTimeout(()=>{if(document.activeElement===t)try{t.setSelectionRange(0,t.value.length)}catch{}},0)});
+// ---------- after a food was added from the list ----------
+// it is in the diary already: the line says so, with a way back out, and the list stays for the next food
+F.addBar=o=>{const a=o.ad;if(o.pick||!a||!F.day(a.d).items.some(i=>i.id===a.id))return'';return'<div class="sad"><div role="status"><span><b>'+esc(a.n)+'</b><small>'+esc(a.q)+', נוסף ל'+esc(F.mName(a.m))+'</small></span>'+F.btn('ad.x','ביטול','flnk')+'</div>'+F.btn('ad.ok','חזרה ליומן','btn pri')+'</div>'};
+X['ad.x']=()=>{const o=F.top(),a=o?.ad;if(!a)return;const it=F.day(a.d).items.find(i=>i.id===a.id);o.ad=null;if(it&&o.dn)o.dn=o.dn.filter((k,j,L)=>!(k===it.src+':'+it.ref&&j===L.lastIndexOf(k)));if(it)F.rm([a.id],a.d,true);D.undo=null;F.draw()};
+X['ad.ok']=()=>{F.closeAll();F.app().render()};
+// ---------- look ----------
+const st=document.createElement('style');st.textContent=`
+/* the amount: one large number, the measure beside it */
+.fclean #fs .camt{display:flex;align-items:stretch;gap:0;margin:18px 0 14px;background:var(--card);border-radius:24px!important;min-height:112px;box-shadow:0 1px 2px rgb(var(--tint,0 0 0)/.08);overflow:hidden}
+.fclean #fs .camt .cnum{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px 10px 12px;cursor:text}
+.fclean #fs .camt .cnum input{display:block;min-width:1.2ch;max-width:100%;height:auto;margin:0;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;text-align:center;font:700 64px/1 var(--f);letter-spacing:-1.5px;color:var(--ink);padding:0;border-radius:0!important;caret-color:var(--acc)}
+.fclean #fs .camt .cnum input::selection{background:var(--cs);color:var(--acc)}
+.fclean #fs .camt .cnum i{display:block;height:3px;width:34px;border-radius:3px!important;background:var(--acc);opacity:.4;transition:width .25s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.fclean #fs .camt .cnum:focus-within i{width:96px;opacity:1}
+.fclean #fs .camt .cnum:has([aria-invalid=true]) i{width:96px;opacity:1}
+.fclean #fs .camt .cun{flex:0 1 42%;max-width:48%;min-width:104px;justify-content:center;gap:6px;padding:0 14px;font-size:19px;font-weight:600;color:var(--ink);background:var(--cs);border-radius:0!important}
+.fclean #fs .camt .cun.one{background:none;flex-basis:34%;color:var(--cm)}
+.fclean #fs .camt .cun>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2;text-align:center}
+.fclean #fs .camt .cun:focus-within{outline:2px solid var(--acc);outline-offset:-3px;border-radius:24px!important}
+.fclean #fs .camt.lg .cnum input{font-size:40px;letter-spacing:-.5px}
+.fclean #fs .camt.xl .cnum input{font-size:24px;letter-spacing:0}
+@media (max-width:340px){.fclean #fs .camt:not(.lg) .cnum input{font-size:54px}.fclean #fs .camt .cun{min-width:92px;padding:0 10px;font-size:17px}}
+@media (prefers-reduced-motion:reduce){.fclean #fs .camt .cnum i{transition:none}}
+/* the lists */
+.fclean #fs .crw .cr em{flex:none;font-size:17px;font-weight:500;padding-inline-start:10px}
+.fclean #fs .crw .cr{display:flex;align-items:center}.fclean #fs .crw .cr>span{flex:1;min-width:0}
+.fclean #fs .cpl.ok{background:var(--acc);color:var(--onacc,#fff)}
+.fclean #fs .sad{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}.fclean #fs .sad>div{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px!important;padding:8px 18px;box-shadow:0 4px 18px -8px rgb(var(--tint,0 0 0)/.35)}.fclean #fs .sad>div>span{flex:1;min-width:0}.fclean #fs .sad b{display:block;font-size:16px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fclean #fs .sad small{display:block;font-size:14px;color:var(--cm)}.fclean #fs .sad .flnk{flex:none;min-height:44px}
+.fclean #fs:has(.sad) .fb{padding-bottom:190px}
+.fclean .csv{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;border:0;border-top:1px solid var(--line);background:none;color:var(--acc);font:600 16px var(--f);padding:0;text-align:start}.fclean .csv svg{flex:none}
+/* all the values */
+html.fclean #fs table.nfl .hd td{font-weight:700;border-bottom:0;padding-top:18px;text-align:start}html.fclean #fs table.nfl .mno{color:var(--cm)}html.fclean #fs table.nfl tr:first-child td{font-weight:700}
+html.fclean #fs .cso{font-size:14px;color:var(--cm);margin-top:8px}
+html.fclean #fs .clk{display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:center;margin-top:4px}html.fclean #fs .clk .flnk{min-height:44px}
+/* a product from its label */
+.fclean #fs .kcl::placeholder{color:var(--ink);opacity:1}
+html.fclean #fs .cgot{display:flex;flex-wrap:wrap;gap:6px 18px;padding:14px 18px;font-size:16px}.fclean #fs .cgot small{flex:0 0 100%;color:var(--cm);font-size:14px}.fclean #fs .cgot b{font-weight:700}
+`;document.head.appendChild(st);
 })();
