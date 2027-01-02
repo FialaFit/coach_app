@@ -129,7 +129,7 @@ const score=q=>q.t.ok?Object.values(q.t.val).reduce((s,e)=>s+(MAIN.includes(e.k)
 const MODE=(typeof process!=='undefined'&&process.env.MODE)||'even';
 L.label=async(S,im0,o={})=>{const T0=Date.now(),big=Math.max(im0.w,im0.h);
   // small look first: is it lying on its side, are the letters light or dark
-  const sm=big>760?L.resize(im0,Math.round(im0.w*736/big),Math.round(im0.h*736/big)):im0,E0=L.even(sm,Math.max(12,Math.round(Math.max(sm.w,sm.h)*.028))),pr=[await L.detect(S,E0[0],736),await L.detect(S,E0[1],736)],sz=B=>B.reduce((a,b)=>a+b.w*b.h*b.s,0),dark=sz(pr[1])>sz(pr[0])*1.03?1:0,pre=pr[dark];
+  const sm=big>760?L.resize(im0,Math.round(im0.w*736/big),Math.round(im0.h*736/big)):im0,E0=L.even(sm,Math.max(12,Math.round(Math.max(sm.w,sm.h)*.028))),pr=await(async()=>{const b=L.detect(S,E0[1],736,{aside:1}),a=L.detect(S,E0[0],736);return[await a,await b]})(),sz=B=>B.reduce((a,b)=>a+b.w*b.h*b.s,0),dark=sz(pr[1])>sz(pr[0])*1.03?1:0,pre=pr[dark];
   const wb=pre.filter(b=>b.w>b.h*2.2),tl=wb.length>4?med(wb.map(b=>Math.tan(b.t||0))):0;if(o.flat!==false&&Math.abs(tl)>.09&&Math.abs(tl)<.6&&!(pre.filter(b=>b.h>b.w*1.5).length>wb.length))return L.label(S,L.shear(im0,tl),{...o,flat:false});
   const tall=pre.filter(b=>b.h>b.w*1.5).length,wide=pre.filter(b=>b.w>b.h*1.5).length,turns=tall>wide*1.2?[1,3]:[0];let best=null;const seen=[];
   const look=async(g,q,op)=>{const m=MODE==='raw'?g:L.even(g,Math.max(14,Math.round((op.h||Math.max(g.w,g.h)*.028)*1.1)))[dark],a=await L.pass(S,m,{...op,g});a.g=g;a.q=q;a.v={};if(a.t.ok)for(const[k,e]of Object.entries(a.t.val))a.v[k]=e.c.v;a.add=L.adds(a.v);a.s=score(a)+(a.add?1.5:a.add===false?-.7:0);seen.push(a);return a};

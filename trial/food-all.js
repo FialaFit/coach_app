@@ -1880,3 +1880,90 @@ const st=document.createElement('style');st.textContent="/* recipes */\n.fclean 
 })();
 
 ;window.FOOD_READY&&FOOD_READY();
+
+;/* ==== auto-add.js (nutrition/auto-add) ==== */
+/* A product a client adds goes to everyone by itself (Omri's ask, Jan 2 2027). Joined after food-all.js, changes nothing in it.
+   1. After a photo of the label: one small question under the numbers, "is this what the label says?". Yes also adds the product, so it is not one more step.
+   2. What the phone saw (numbers read, numbers in doubt, numbers changed) is saved inside the client's own product. The database decides by itself, in the same save (sql/auto_add.sql).
+      Here the same rule only tells the person how the label looks; it never lets anything in.
+   3. The shared list is read, so a product that got in is found by the next person's scan.
+   Before the SQL is run: everything works the same, and a product stays with whoever added it. */
+(function(){'use strict';const F=window.FOOD;if(!F||F.stub||!F.labPack||!F.readLabel||F.AA)return;
+const V=F.V,X=F.X,IN=F.IN,D=F.D,M4=['k','p','c','f'],ALL=['k','p','c','f','su','sf','fi','na'],n=F.n,L4={k:'קלוריות',p:'חלבון',c:'פחמימות',f:'שומן'};
+const KINDS=[["^שמן ",780,902],["^שוקולד (?!חם|להמסה|לשתי|פינט)",330,660],["^(במבה|ביסלי|תפוצ|דוריטוס|צ'יפס)",330,620],["^(עוגיות|עוגיית|קרקר|ופל|וופל)",300,620],["^(חמאת בוטנים(?! מופחת| דיאט| אבק)|טחינה גולמית|אגוזי|שקדים|בוטנים|קשיו|פיסטוק)",420,760],["^(קורנפלקס|דגני בוקר|כריות|גרנולה)",300,560],["^קמח",280,680],["^(לחם|לחמני|פיתה|פיתות)",150,420],["^מים ",0,35],["^(קולה|קוקה קולה|פפסי|ספרייט|פאנטה|מיץ|נקטר|לימונדה|תה קר)",0,90],["^חלב (?!מרוכז|אבק)",25,120],["^משקה (סויה|שקדים|שיבולת|אורז)",8,95],["^יוגורט",25,230],["^(קוטג|גבינת קוטג)",55,190],["^(גבינה לבנה|גבינת קוורק)",40,200],["^(גבינה צהובה|גאודה|גבינת (עמק|גאודה|צהובה))",170,430],["^שמנת ",80,430],["^(מעדן|פודינג|מוס )",50,330],["^חמאה",300,780],["^(פסטרמה|נקניק|נקניקיות)",60,560],["^טונה",60,420],["^(חטיף חלבון|חטיף אנרגיה)",250,620],["^אבקת חלבון",280,460],["^דבש",270,345],["^סוכר (?!וניל)",370,402],["^ריבת",40,300],["^(נוטלה|ממרח (שוקולד|אגוזי לוז|קקאו|לוטוס))",380,640],["^(חומוס (?!יבש|גרגר)|סלט חומוס)",90,430],["^מיונז",90,760],["^קטשופ",25,200],["^ביצים (?!קינדר)",110,175],["^(פריכיות|פתית)",300,480],["^(בייגלה|פופקורן|חטיף)",230,640],["^חלווה",380,620],["^(אורז|פסטה|ספגטי|פתיתים|קוסקוס|קינואה|בורגול)",60,420],["^(גלידה|גלידת|ארטיק|קרטיב)",40,400],["^(טופו)",50,260],["^(סלט )",15,500],["^(זיתים|מלפפון חמוץ|מלפפונים)",5,330]].map(([r,a,b])=>[new RegExp(r),a,b]),BAD=/(^|[^א-ת])(זין|כוס ?אמ[א-ת]*|שרמוט[א-ת]*|זונה|מניאק|חרא|קקי|פיפי|תחת|סקס|מפגר[א-ת]*|טסט|בדיקה|סתם)($|[^א-ת])|(^|[^a-z])(fuck|shit|dick|porn|sex|bitch|test|asdf|qwerty)[a-z]*($|[^a-z])/;
+const AA=F.AA={log:[]};
+// ---------- the rule (the same as in the database)
+AA.code=c=>{c=String(c||'');if(!/^(\d{8}|\d{13})$/.test(c)||/^0+$/.test(c)||c.length===13&&c[0]==='2')return false;const d=[...c].map(Number),z=d.pop();let t=0;d.reverse().forEach((x,i)=>{t+=x*(i%2?1:3)});return(10-t%10)%10===z};
+AA.bad=v=>{const g=k=>n(v?.[k]);if(M4.some(k=>g(k)==null))return'missing';if(ALL.some(k=>g(k)<0))return'impossible';return g('k')>902||g('p')>100||g('c')>100||g('f')>100||g('p')+g('c')+g('f')>101.5+1e-9||g('su')>g('c')+.6+1e-9||g('sf')>g('f')+.6+1e-9||g('fi')>100||g('na')>40000?'impossible':null};
+AA.fits=(v,po,tight)=>{const k=n(v.k),f=n(v.fi)||0,q=Math.min(Math.max(n(po)||0,0),n(v.c)||0),s=4*v.p+4*v.c+9*v.f;if(k==null||!isFinite(s))return false;if(!tight)return k<=(s+2*f)*1.2+15&&k>=s*.78-15-2.4*q&&!(k===0&&s>8);const L=[s,s-2*f,s-4*f,s+2*f];if(q>0)L.push(s-1.6*q,s-1.6*q-2*f,s-1.6*q+2*f);return Math.min(...L.map(x=>Math.abs(x-k)))<=1.6+.009*k+1e-9};
+AA.same=(a,b,t)=>[['k',2,.015,12,.1],['p',.15,.02,1.5,.12],['c',.15,.02,2,.12],['f',.15,.02,1.5,.12]].every(([k,a1,r1,a2,r2])=>{const x=n(a?.[k]),y=n(b?.[k]);return x!=null&&y!=null&&Math.abs(x-y)<=(t?Math.max(a1,x*r1):Math.max(a2,x*r2))+1e-9});
+AA.kindBad=(nm,k)=>KINDS.some(([r,a,b])=>r.test(String(nm||'').toLowerCase())&&(k<a||k>b));
+AA.name=nm=>{nm=String(nm||'');return nm.length>1&&nm.length<=120&&/[א-תa-zA-Z].*[א-תa-zA-Z]/.test(nm)&&!/^(מוצר בלי שם|ללא שם)/.test(nm)&&!/(https?:|www\.|<|>|@|\.com)/i.test(nm)&&!BAD.test(nm.toLowerCase())};
+AA.alone=(d,v)=>{const e=d.ev||{},b=AA.bad(v);if(b)return b;if(!AA.fits(v,e.po))return'sum';if(AA.kindBad(d.n,v.k))return'kind';
+  if(e.r&&e.yes===1&&e.col===1&&AA.fits(v,e.po,1)){const m=e.m||[],c=e.ch||[],s=M4.filter(k=>n(e.r[k])!=null&&e.r[k]===v[k]&&!m.includes(k)&&!c.includes(k)).length;if(s===4||s===3&&c.length+m.length===1)return'proven'}return'typed'};
+// for the one who judges alone, without the database: would this product get in by its label?
+AA.judge=(d,code)=>{const v=d[d.ev?.w==='v2'?'v2':'v'];if(!AA.code(code))return'barcode';const a=AA.alone(d,v);return a==='typed'?'source':a!=='proven'?a:!AA.name(d.n)?'name':'ok'};
+// ---------- what the reader saw is kept beside the screen it filled
+// when the barcode is already known it is not searched for again in the label's photo: that alone could take two and a half seconds
+const skip=new WeakSet(),rp0=F.readPhoto;F.readPhoto=f=>f&&skip.has(f)?Promise.resolve(null):rp0(f);
+const rl0=F.readLabel;F.readLabel=async(f,o)=>{const t=performance.now();if(o?.code)skip.add(f);const r=await rl0(f,o);if(o)o.ev0={r:{...r.v},low:[...(r.low||[])],col:r.col?0:1,alt:r.alt?{v:{...r.alt.v},low:[...(r.alt.low||[])]}:null,sv:r.serv||null,un:r.un||null,ms:Math.round(performance.now()-t)};return r};
+const words=()=>{if(AA._w&&AA._wl===F._lists)return AA._w;const s=new Set();for(const L of F.lists())for(const o of L)if(o.src!=='own')for(const w of String(o.n).split(/[\s,()\/+\-."'״׳]+/))if(w.length>2&&!/^\d/.test(w))s.add(w.toLowerCase());AA._wl=F._lists;return AA._w=s};
+AA.ev=(o,p)=>{const z=o.ev0,T=F.toBase(o).v||{},e={yes:o.aaYes?1:0,w:p.v2&&M4.every(k=>p.v2[k]===T[k])&&!M4.every(k=>p.v[k]===T[k])?'v2':'v'};
+  const was=o.old&&p.code&&(F.BARC?.get(p.code)||(F.OFF||[]).find(x=>x.code===p.code));if(was&&was.v?.k!=null)e.was=Object.fromEntries(M4.filter(k=>was.v[k]!=null).map(k=>[k,was.v[k]]));
+  if(o.aaOff)e.off=o.aaOff;if(!z||!Object.keys(z.r).length)return e;
+  // two columns: the one on the screen is the one that counts
+  const hit=q=>M4.filter(k=>q[k]!=null&&q[k]===T[k]).length,alt=z.alt&&hit(z.alt.v)>hit(z.r)?1:0,R=alt?z.alt.v:z.r,low=alt?z.alt.low:z.low,ty=o.ty||{},B=alt?{v:z.r,low:z.low}:z.alt;
+  e.r=Object.fromEntries(M4.filter(k=>R[k]!=null).map(k=>[k,R[k]]));e.ch=M4.filter(k=>T[k]!==R[k]||low.includes(k)&&ty[k]);e.m=M4.filter(k=>low.includes(k)&&!e.ch.includes(k));e.x=ALL.slice(4).filter(k=>T[k]!=null&&(low.includes(k)&&!ty[k]||T[k]!==R[k]&&!ty[k]));
+  e.col=o.per==='serv'?0:z.col||(z.alt?1:0);if(z.alt&&!p.v2)e.col=0; /* two columns that are two flavours, not dry and prepared: the barcode does not say which one was eaten */if(z.r.po!=null)e.po=z.r.po;if(z.sv){e.sv=z.sv;if(z.un)e.un=z.un}if(B&&p.v2&&!B.low.some(k=>M4.includes(k)))e.b=1;if(String(p.n).toLowerCase().split(/[\s,()\/+\-."'״׳]+/).some(w=>words().has(w)))e.kn=1;return e};
+const lp0=F.labPack;F.labPack=(o,p,id)=>{lp0(o,p,id);try{const e=AA.ev(o,p);if(o.old&&D.mine[id]?.code&&!p.code)p.code=D.mine[id].code;p.ev=e;AA.last={id,t:performance.now(),read:o.ev0?.ms||null};setTimeout(()=>follow(id),0)}catch(x){console.error(x)}};
+// ---------- after the save: what did the database decide
+const nap=ms=>new Promise(r=>setTimeout(r,ms)),db=()=>F.app().S.db;
+const follow=async id=>{const t=performance.now(),cid=D.cid,path='clients/'+cid+'/foods/'+id;if(!AA.code(id))return;for(let i=0;i<120&&F.app().store.get('fq',{})?.[path];i++)await nap(i<20?50:500);let d=null;try{const s=await db().doc(path).get();d=s.exists?s.data():null}catch{return}
+  if(!d||D.cid!==cid)return;const ms=Math.round(performance.now()-t);AA.log.push({id,ms,sh:d.sh||null});if(D.mine[id]&&d.sh){D.mine[id]={...D.mine[id],sh:d.sh};F._lists=null}
+  if(d.sh?.s==='ok')F.app().toast(d.sh.y==='same'?'המוצר כבר נמצא במאגר לכולם':'התווית נבדקה. המוצר נכנס למאגר לכולם');
+  else if((!d.sh||d.sh.y==='source')&&!d.ev?.off)web(id,path,cid,d)};
+// another source, asked by itself and for free: Open Food Facts. Only for a product its own label did not prove
+const web=async(id,path,cid,d)=>{const w=d.ev?.w==='v2'?'v2':'v';if(!d.sh||!window.APP_OFF_LIVE)return;try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+id+'.json?fields=product_name_he,product_name,brands,nutriments,nutrition_data_per,product_quantity_unit',{signal:AbortSignal.timeout?.(8000)}),p=F.offMap(id,(await r.json()).product);const q=p&&[p.v,p.v2].find(x=>x&&AA.same(d[w],x));AA.asked={...(AA.asked||{}),[id]:Date.now()};if(!q||D.cid!==cid)return;
+  const ev={...(d.ev||{}),off:Object.fromEntries(M4.map(k=>[k,q[k]]))};if(D.mine[id])D.mine[id]={...D.mine[id],ev};F.put(path,{ev},{patch:1,quiet:1});await nap(600);const s=await db().doc(path).get();if(s.exists&&s.data().sh?.s==='ok'&&D.mine[id]){D.mine[id]={...D.mine[id],sh:s.data().sh};F._lists=null}}catch{}};
+// products that wait are looked up again by themselves: at most three each time the diary opens, each one once a day
+AA.again=async()=>{const W=Object.entries(D.mine).filter(([id,p])=>p?.sh?.s==='wait'&&p.sh.y==='source'&&!p.ev?.off&&AA.code(id)),T=F.app().store.get('aaT',{})||{},now=Date.now(),cid=D.cid;for(const[id,p]of W.filter(([id])=>now-(T[id]||0)>864e5).slice(0,3)){T[id]=now;F.app().store.set('aaT',T);await web(id,'clients/'+cid+'/foods/'+id,cid,p)}};
+// ---------- the shared list on this phone
+let live=0;const listen=()=>{if(live||!F.app()?.S?.db||!D.cid)return;live=1;try{db().collection('products').onSnapshot(q=>{D.prod=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]).filter(([,p])=>p&&p.v));F._lists=null;F._use=null;F.redraw(true)},()=>{})}catch{live=0}setTimeout(()=>AA.again().catch(()=>{}),6000)};
+// a name nobody knows is found by a scan only
+const ls0=F.lists;F.lists=()=>{const L=ls0();if(AA._h!==L){AA._h=L;for(const l of L)for(const o of l)if(o.src==='prod'&&D.prod[o.pid||o.id]?.dup)o.hid=1}return L};
+// ---------- one small question on the screen of the label
+const st=document.createElement('style');st.textContent=`
+html #fs .aaq{display:flex;flex-direction:column;gap:10px;flex:1;min-width:0}
+html #fs .aaq .aat{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:17px;line-height:1.3;color:var(--ink)}html #fs .aaq .aat b{font-weight:700}html #fs .aaq .aam{border:0;background:none;color:var(--mut);font:inherit;font-size:16px;text-decoration:underline;text-underline-offset:3px;padding:6px 0;margin:-6px 0;white-space:nowrap}
+html #fs .stick:has(.aaq),html.fclean[data-look] #fs .stick:has(.aaq){background:var(--card);border-radius:26px 26px 0 0!important;box-shadow:0 -10px 30px -14px rgb(var(--tint,0 0 0)/.28);padding-top:16px}html #fs:has(.aaq) .fb{padding-bottom:190px}
+html #fs .aaq .aab{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}html #fs .aaq .aab .btn{margin:0;width:auto;min-height:50px;padding-inline:18px}
+html #fs .aaq .aay::before{content:'כן, '}
+html #fs .aai{display:flex;align-items:flex-start;gap:8px;font-size:15px;line-height:1.4;color:var(--mut);padding:10px 4px 0}html #fs .aai svg{flex:0 0 auto;margin-top:1px}html #fs .aai b{font-weight:500;color:var(--ink)}
+@media(max-width:340px){html #fs .aaq .aat{font-size:15px}}`;document.head.appendChild(st);
+const SV=p=>'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>',OKI=SV('<path d="M4 12.500l5 5L20 6.500"/>'),EYE=SV('<path d="M12 8v5M12 16.500v.1"/><circle cx="12" cy="12" r="9"/>');
+// the line under the numbers: what the phone makes of them
+AA.say=o=>{const T=F.toBase(o).v||{},miss=M4.filter(k=>n(T[k])==null),e={};if(miss.length)return[0,'חסר מהתווית: <b>'+miss.map(k=>L4[k]).join(', ')+'</b>'];const low=M4.filter(k=>o.low?.includes(k));
+  if(AA.bad(T))return[0,'המספרים האלה לא אפשריים ל-100 גרם'];if(o.colq)return[0,'כדאי לוודא שאלה הערכים <b>ל-100 גרם</b>'];if(!AA.fits(T,o.ev0?.r?.po,1))return[0,'הקלוריות לא מסתדרות עם שאר המספרים'+(low.length&&low.length<4?'. כדאי לבדוק: <b>'+low.map(k=>L4[k]).join(', ')+'</b>':'')];
+  if(low.length)return[0,low.length===4?'לא הכול היה ברור בתמונה. כדאי להשוות לתווית':'לא היה ברור בתמונה: <b>'+low.map(k=>L4[k]).join(', ')+'</b>'];if(AA.kindBad(o.n,T.k))return[0,'הקלוריות לא מתאימות למוצר בשם הזה'];return[1,'הקלוריות מסתדרות עם החלבון, הפחמימות והשומן']};
+// one number in doubt and the sum agrees: the question is about that number, so his yes means something
+AA.ask=o=>{const T=F.toBase(o).v||{},low=M4.filter(k=>o.low?.includes(k)&&n(T[k])!=null);return low.length===1&&AA.say(o)[1].includes('לא היה ברור')?L4[low[0]]+' <span class="num">'+T[low[0]]+'</span>, זה מה שכתוב?':'זה מה שכתוב בתווית?'};
+const sayH=o=>{const[g,t]=AA.say(o);return(g?OKI:EYE)+'<span>'+t+'</span>'};
+const amT=o=>{return F.app().esc(String(o.now||'?'))+' '+F.app().esc(AA.un||'גרם')};
+const lab0=V.label;V.label=o=>{const r=lab0(o);if(!o.ev0||!o.read||o.ask||o.busy||o.prop||!r[3])return r;const t=document.createElement('template');t.innerHTML=r[1];const q=s=>t.content.querySelector(s);AA.un=q('.camt .cun')?.textContent||'גרם';const cap=q('.ccap.r'),labc=q('#labc'),am=q('.camt');if(!cap||!labc)return r;
+  // the numbers of the label first, so they can be held against the package; the amount after them
+  if(am){const A=[am];let e=am.nextElementSibling;if(e?.classList.contains('cseg')){A.push(e);e=e.nextElementSibling}if(e?.id==='lres')A.push(e);if(am.compareDocumentPosition(cap)&4)labc.after(...A)}
+  // the picture of the front is a small camera inside the name, so the four numbers fit on the screen
+  const fr=q('label.cpl2 input[data-fc=cfr]')?.closest('label'),cf=q('.cf');if(fr&&cf&&!cf.querySelector('.cfp')){const l=document.createElement('label');l.className='cfp';l.title='צילום החזית';l.append(...[fr.querySelector('svg'),fr.querySelector('input')].filter(Boolean));cf.append(l);fr.remove();const nI=cf.querySelector('#n');if(nI)nI.placeholder='שם המוצר, או צילום החזית'}
+  const i=document.createElement('div');i.className='aai';i.id='aai';i.setAttribute('role','status');i.innerHTML=sayH(o);labc.after(i);const c=q('#lres .src.cno');if(c&&/כדאי להשוות לתווית/.test(c.textContent))c.remove();
+  const b=document.createElement('template');b.innerHTML=r[3];const y=b.content.querySelector('.pri');if(!y)return[r[0],t.innerHTML,r[2],r[3]];y.classList.add('aay');y.dataset.f='aa.yes';return[r[0],t.innerHTML,r[2],'<div class="aaq"><div class="aat"><b id="aaq1">'+AA.ask(o)+'</b>'+(am?'<button type="button" class="aam" id="aam" data-f="aa.amt" aria-label="הכמות: '+amT(o)+', לשינוי">'+amT(o)+'</button>':'')+'</div><div class="aab">'+y.outerHTML+F.btn('aa.fix','לתקן')+'</div></div>']};
+X['aa.yes']=()=>{const o=F.top();if(o?.v!=='label')return;o.aaYes=1;return X['lab.save']()};
+X['aa.amt']=()=>{const e=document.getElementById('cnow');if(e){e.scrollIntoView({block:'center'});e.focus({preventScroll:true});try{e.select()}catch{}}};
+X['aa.fix']=()=>{const o=F.top();if(o?.v!=='label')return;const T=F.toBase(o).v||{},k=M4.find(k=>n(T[k])==null)||M4.find(k=>o.low?.includes(k))||'k',e=document.getElementById('lv'+k);if(!e)return;e.scrollIntoView({block:'center'});e.focus({preventScroll:true});try{e.select()}catch{}};
+const li0=IN.labv;IN.labv=(v,k)=>{li0(v,k);const o=F.top(),e=document.getElementById('aai');if(e&&o)e.innerHTML=sayH(o);const q=document.getElementById('aaq1');if(q&&o)q.innerHTML=AA.ask(o)};
+const cn0=IN.cnow;IN.cnow=v=>{cn0(v);const e=document.getElementById('aam');if(e)e.textContent=(v||'?')+' '+(AA.un||'גרם')};
+// ---------- one line on the product's own screen: where it stands
+F.ownLine=f=>{if(f.src!=='own')return'';const id=f.pid||f.id,p=D.mine[id],s=p?.sh;if(!p)return'';const say=t=>'<div class="src" role="status">'+t+'</div>';if(s?.s==='ok')return say('עבר בדיקה ונמצא במאגר לכולם.');
+  const W={barcode:'בלי ברקוד הוא נשאר רק אצלך.',name:'כדי שייכנס למאגר לכולם, חסר לו שם.',sum:'הקלוריות לא מסתדרות עם שאר המספרים, אז הוא נשאר רק אצלך.',kind:'הקלוריות לא מתאימות למוצר בשם הזה, אז הוא נשאר רק אצלך.',differs:'במאגר יש לו ערכים אחרים. אצלך נשארים הערכים שלך.'};return say('נשמר אצלך. '+(s?W[s.y]||'למאגר לכולם הוא ייכנס כשעוד מקור יראה את אותם מספרים.':''))};
+// ---------- start
+const sub0=F.sub;F.sub=id=>{const r=sub0(id);listen();return r};if(D.cid)listen();
+})();
